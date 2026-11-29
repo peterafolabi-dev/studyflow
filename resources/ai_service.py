@@ -408,3 +408,120 @@ def explain_cbt_answer_with_ai(question_text, option_a, option_b, option_c, opti
     except Exception as e:
         logger.error(f"Error fetching AI explanation: {e}")
         return base_explanation or "The correct option is derived from standard syllabus principles."
+
+
+STUDIO_KINDS = {
+    'mindmap': (
+        'a mind map',
+        '{"center": "Main topic", "branches": [{"title": "Branch", "children": ["Detail", "Detail"]}]}',
+        'Use 4 to 6 branches with 2 to 4 short children each (max 6 words per item).',
+    ),
+    'report': (
+        'a study report',
+        '{"title": "Report title", "intro": "1 short paragraph", "sections": [{"heading": "Heading", "body": "1-2 paragraphs"}], "conclusion": "1 short paragraph"}',
+        'Use 3 to 5 sections. Write clearly for a university student revising for an exam.',
+    ),
+    'infographic': (
+        'an infographic',
+        '{"title": "Short title", "tagline": "One line", "stats": [{"value": "3", "label": "what it counts"}], '
+        '"steps": [{"title": "Step", "text": "One short sentence"}], "takeaways": ["Short takeaway"]}',
+        'Use 3 stats (numbers or short facts taken from the material, never invented), 4 steps and 3 takeaways.',
+    ),
+    'audio': (
+        'a short two-person podcast script',
+        '{"script": [{"speaker": "Ada", "line": "What she says"}, {"speaker": "Tunde", "line": "What he says"}]}',
+        'Ada asks curious questions and Tunde explains. 10 to 14 lines total, each under 40 words, friendly and clear, no stage directions.',
+    ),
+    'video': (
+        'a narrated slide explainer',
+        '{"slides": [{"title": "Slide title", "bullets": ["Short bullet"], "narration": "What the narrator says, 1 to 3 sentences"}]}',
+        'Use 5 to 7 slides: an intro, the main ideas, and a recap. Max 4 bullets per slide, each under 10 words.',
+    ),
+}
+STUDIO_MAX_TOKENS = {'mindmap': 1500, 'report': 2500, 'infographic': 1500, 'audio': 2200, 'video': 2200}
+
+
+def generate_study_asset(kind, text, title="Study Material"):
+    """Builds one study asset (mindmap, report, infographic, audio script, video slides) as JSON."""
+    if kind not in STUDIO_KINDS:
+        raise AIProcessingError("Unknown study tool.")
+    what, schema, rules = STUDIO_KINDS[kind]
+    system_prompt = (
+        f"You are an expert university study coach. Turn the study material into {what}. "
+        "Only use facts that appear in the material. "
+        f"Return STRICTLY valid raw JSON matching this schema, with no markdown and no commentary:\n{schema}\n{rules}"
+    )
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": f"Material Title: {title}\n\nContent:\n{_clip(text)}"},
+    ]
+    client = get_groq_client()
+    content = ''
+    try:
+        content = _chat(client, messages, 0.4, max_tokens=STUDIO_MAX_TOKENS[kind])
+        return _validate_studio(kind, parse_strict_json(content))
+    except (json.JSONDecodeError, ValueError, KeyError, TypeError) as err:
+        logger.warning("Studio %s unreadable (%s); retrying once", kind, err)
+        messages += [
+            {"role": "assistant", "content": content or ""},
+            {"role": "user", "content": f"That was not valid JSON for the schema. Re-output only valid raw JSON: {schema}"},
+        ]
+        try:
+            return _validate_studio(kind, parse_strict_json(_chat(client, messages, 0.1, max_tokens=STUDIO_MAX_TOKENS[kind])))
+        except Exception as retry_err:  # noqa: BLE001
+            logger.error("Studio retry failed: %s", retry_err)
+            if _is_model_problem(retry_err):
+                raise AIProcessingError(FRIENDLY_BUSY)
+            raise AIProcessingError("The AI gave an unreadable answer. Please try again.")
+    except Exception as e:  # noqa: BLE001
+        logger.error("Studio API error: %s", e)
+        if _is_model_problem(e):
+            raise AIProcessingError(FRIENDLY_BUSY)
+        raise AIProcessingError("The AI service had a problem. Please try again in a moment.")
+
+
+def _s(value, limit=400):
+    return str(value or '').strip()[:limit]
+
+
+def _validate_studio(kind, data):
+    """Keep only the expected shape so the page never breaks on odd model output."""
+    if not isinstance(data, dict):
+        raise ValueError("not an object")
+    if kind == 'mindmap':
+        branches = [{'title': _s(b.get('title'), 80), 'children': [_s(c, 80) for c in (b.get('children') or [])[:5]]}
+                    for b in (data.get('branches') or [])[:7] if isinstance(b, dict) and b.get('title')]
+        if not branches:
+            raise ValueError("no branches")
+        return {'center': _s(data.get('center'), 80) or 'Topic', 'branches': branches}
+    if kind == 'report':
+        sections = [{'heading': _s(s.get('heading'), 120), 'body': _s(s.get('body'), 1500)}
+                    for s in (data.get('sections') or [])[:6] if isinstance(s, dict) and s.get('body')]
+        if not sections:
+            raise ValueError("no sections")
+        return {'title': _s(data.get('title'), 150), 'intro': _s(data.get('intro'), 1200), 'sections': sections,
+                'conclusion': _s(data.get('conclusion'), 1200)}
+    if kind == 'infographic':
+        out = {
+            'title': _s(data.get('title'), 120), 'tagline': _s(data.get('tagline'), 160),
+            'stats': [{'value': _s(s.get('value'), 14), 'label': _s(s.get('label'), 80)}
+                      for s in (data.get('stats') or [])[:4] if isinstance(s, dict)],
+            'steps': [{'title': _s(s.get('title'), 60), 'text': _s(s.get('text'), 160)}
+                      for s in (data.get('steps') or [])[:6] if isinstance(s, dict)],
+            'takeaways': [_s(t, 160) for t in (data.get('takeaways') or [])[:5]],
+        }
+        if not (out['stats'] or out['steps'] or out['takeaways']):
+            raise ValueError("empty infographic")
+        return out
+    if kind == 'audio':
+        lines = [{'speaker': 'Tunde' if 'tunde' in _s(l.get('speaker'), 20).lower() else 'Ada', 'line': _s(l.get('line'), 400)}
+                 for l in (data.get('script') or [])[:20] if isinstance(l, dict) and l.get('line')]
+        if len(lines) < 2:
+            raise ValueError("script too short")
+        return {'script': lines}
+    slides = [{'title': _s(s.get('title'), 90), 'bullets': [_s(b, 120) for b in (s.get('bullets') or [])[:4]],
+               'narration': _s(s.get('narration'), 500)}
+              for s in (data.get('slides') or [])[:8] if isinstance(s, dict) and s.get('title')]
+    if not slides:
+        raise ValueError("no slides")
+    return {'slides': slides}
