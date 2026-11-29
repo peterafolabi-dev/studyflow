@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import F, Q
 from django.http import FileResponse, Http404, JsonResponse
@@ -344,6 +345,34 @@ def resource_ai_summarize(request, pk):
         return JsonResponse({'success': True, 'data': data})
     except AIProcessingError as e:
         return JsonResponse({'error': str(e)}, status=500)
+
+
+@login_required
+def resource_studio(request, pk):
+    """Study Studio page: flashcards, quiz, mind map, report, infographic, audio and video overviews."""
+    resource = get_object_or_404(Resource, pk=pk)
+    return render(request, 'resources/studio.html', {'resource': resource})
+
+
+@login_required
+@require_POST
+def resource_ai_studio(request, pk, kind):
+    from .ai_service import STUDIO_KINDS, generate_study_asset
+    if kind not in STUDIO_KINDS:
+        return JsonResponse({'error': 'Unknown study tool.'}, status=404)
+    cache_key = f'studio:{pk}:{kind}'
+    cached = cache.get(cache_key)
+    if cached:
+        return JsonResponse({'success': True, 'data': cached, 'cached': True})
+    resource, text, err_resp = _extract_pdf_with_rate_limit(request, pk)
+    if err_resp:
+        return err_resp
+    try:
+        data = generate_study_asset(kind, text, title=resource.title)
+    except AIProcessingError as e:
+        return JsonResponse({'error': str(e)}, status=503 if 'busy' in str(e).lower() else 500)
+    cache.set(cache_key, data, 60 * 60 * 24)
+    return JsonResponse({'success': True, 'data': data})
 
 
 @login_required

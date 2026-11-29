@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Study Studio · {{ resource.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'resource_detail' resource.pk %}" class="text-sm text-slate-500 hover:underline">&larr; Back to resource</a>
+<header class="mt-3 mb-6">
+  <p class="text-xs uppercase tracking-widest font-bold text-brand-600 dark:text-brand-300">Study Studio</p>
+  <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">{{ resource.title }}</h1>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-2xl">Turn this PDF into a mind map, report, infographic, audio overview or video overview. Free, and built from your document only. Flashcards, quizzes and CBT tests are on the resource page.</p>
+</header>
+
+<div id="studio" data-resource="{{ resource.pk }}" data-base="/resources/{{ resource.pk }}/ai/studio/"
+     class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 mb-6">
+  <button data-kind="mindmap" class="studio-tab rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-left hover:border-brand-400 transition"><span class="text-3xl">🧠</span><span class="block font-bold mt-2">Mind map</span><span class="block text-xs text-slate-500">Branches of the big ideas</span></button>
+  <button data-kind="report" class="studio-tab rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-left hover:border-brand-400 transition"><span class="text-3xl">📄</span><span class="block font-bold mt-2">Report</span><span class="block text-xs text-slate-500">Structured study notes</span></button>
+  <button data-kind="infographic" class="studio-tab rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-left hover:border-brand-400 transition"><span class="text-3xl">📊</span><span class="block font-bold mt-2">Infographic</span><span class="block text-xs text-slate-500">One shareable picture</span></button>
+  <button data-kind="audio" class="studio-tab rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-left hover:border-brand-400 transition"><span class="text-3xl">🎧</span><span class="block font-bold mt-2">Audio overview</span><span class="block text-xs text-slate-500">Two voices talk it through</span></button>
+  <button data-kind="video" class="studio-tab rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-left hover:border-brand-400 transition"><span class="text-3xl">🎬</span><span class="block font-bold mt-2">Video overview</span><span class="block text-xs text-slate-500">Narrated slides</span></button>
+</div>
+
+<section id="studio-out" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-6 min-h-[12rem]">
+  <p class="text-sm text-slate-500 dark:text-slate-400">Pick a tool above to generate it from this document. It takes a few seconds.</p>
+</section>
+<script src="{% static "vendor/html2canvas.min.js" %}"></script>
+<script src="{% static 'js/studio.js' %}"></script>
+{% endblock %}
