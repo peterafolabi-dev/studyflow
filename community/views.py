@@ -505,9 +505,11 @@ def feedback_reply(request, pk):
     from django.contrib import messages
     from .models import Feedback
     from .feedback_reply import save_feedback_reply
-    if not request.user.is_staff or request.method != 'POST':
+    if not request.user.is_staff:
         raise Http404
     fb = get_object_or_404(Feedback, pk=pk)
+    if request.method != 'POST':
+        return redirect('feedback_detail', pk=fb.pk)
     save_feedback_reply(fb, request.user, request.POST.get('reply', ''))
     messages.success(request, 'Reply saved' + (' and the student was notified.' if fb.user_id and fb.reply else '.'))
     return redirect('admin_dashboard')

@@ -42,11 +42,11 @@
     err.classList.add('hidden');
     fetch(urlSend, {method: 'POST', headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded'},
       body: 'text=' + encodeURIComponent(text), credentials: 'same-origin'})
-      .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
+      .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }, function () { return [false, {error: r.status === 404 ? 'This person cannot receive messages right now.' : r.status === 403 ? 'Please refresh the page and try again.' : 'Could not send. Please try again.'}]; }); })
       .then(function (res) {
-        if (res[0]) { input.value = ''; add(res[1].message); }
+        if (res[0]) { input.value = ''; add(res[1].message); input.focus(); }
         else { err.textContent = res[1].error || 'Could not send.'; err.classList.remove('hidden'); }
-      });
+      }).catch(function () { err.textContent = 'No connection. Your message was not sent.'; err.classList.remove('hidden'); });
   });
   setInterval(function () {
     if (document.hidden) return;

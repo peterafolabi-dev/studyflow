@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import include, path
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 from django.views.decorators.cache import never_cache
 
 from . import pwa
@@ -92,6 +92,7 @@ def about(request):
 
 urlpatterns = [
     path('robots.txt', robots_txt, name='robots_txt'),
+    path('favicon.ico', RedirectView.as_view(url=settings.STATIC_URL + 'icons/icon-192.png', permanent=True)),
     path('sitemap.xml', sitemap_xml, name='sitemap_xml'),
     path('healthz/', healthz, name='healthz'),
     path('healthz/db/', healthz_db, name='healthz_db'),

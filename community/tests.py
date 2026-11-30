@@ -367,3 +367,32 @@ class FeedbackCsvExportTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp['Content-Type'], 'text/csv')
         self.assertIn('Great app', resp.content.decode())
+
+
+class MessagingPolishTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from .models import Feedback
+        User = get_user_model()
+        self.staff = User.objects.create_user('mod', 'm@example.com', 'pass12345!', is_staff=True)
+        self.student = User.objects.create_user('kid', 'k@example.com', 'pass12345!')
+        self.fb = Feedback.objects.create(user=self.student, rating=4, message='hello')
+
+    def test_favicon_redirects_instead_of_404(self):
+        resp = self.client.get('/favicon.ico')
+        self.assertEqual(resp.status_code, 301)
+        self.assertIn('icons/icon-192.png', resp['Location'])
+
+    def test_get_on_reply_url_returns_to_feedback_not_404(self):
+        self.client.force_login(self.staff)
+        resp = self.client.get(reverse('feedback_reply', args=[self.fb.pk]))
+        self.assertRedirects(resp, reverse('feedback_detail', args=[self.fb.pk]))
+
+    def test_reply_post_goes_back_to_analytics(self):
+        self.client.force_login(self.staff)
+        resp = self.client.post(reverse('feedback_reply', args=[self.fb.pk]), {'reply': 'Thanks!'})
+        self.assertRedirects(resp, reverse('admin_dashboard'))
+
+    def test_student_cannot_use_reply_url(self):
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.post(reverse('feedback_reply', args=[self.fb.pk]), {'reply': 'x'}).status_code, 404)
