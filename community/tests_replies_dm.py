@@ -35,7 +35,7 @@ class FeedbackReplyTests(TestCase):
 
     def test_non_staff_cannot_reply(self):
         self.client.force_login(self.stu)
-        self.assertEqual(self.client.post(reverse('feedback_reply', args=[self.fb.pk]), {'reply': 'x'}).status_code, 404)
+        self.assertEqual(self.client.post(reverse('feedback_reply', args=[self.fb.pk]), {'reply': 'x'}).status_code, 403)
 
     def test_student_sees_reply(self):
         self.fb.reply = 'Thanks for the idea'
@@ -106,3 +106,28 @@ class DirectMessageTests(TestCase):
     def test_profile_has_message_button(self):
         self.client.force_login(self.a)
         self.assertContains(self.client.get(reverse('public_profile', args=['bob'])), reverse('dm_thread', args=['bob']))
+
+
+class ReplySessionExpiryTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from community.models import Feedback
+        U = get_user_model()
+        self.staff = U.objects.create_user('staffx', 's@x.com', 'pw-12345-xyz', is_staff=True)
+        self.plain = U.objects.create_user('plainx', 'p@x.com', 'pw-12345-xyz')
+        self.fb = Feedback.objects.create(message='hi', rating=3)
+        self.url = reverse('feedback_reply', args=[self.fb.pk])
+
+    def test_expired_session_redirects_to_login_not_404(self):
+        r = self.client.post(self.url, {'reply': 'thanks'})
+        self.assertEqual(r.status_code, 302)
+        self.assertIn('/login', r['Location'])
+        self.assertIn('next=', r['Location'])
+        self.fb.refresh_from_db()
+        self.assertFalse(self.fb.reply)
+
+    def test_non_staff_gets_403_and_get_gets_405(self):
+        self.client.force_login(self.plain)
+        self.assertEqual(self.client.post(self.url, {'reply': 'x'}).status_code, 403)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(self.url).status_code, 405)
