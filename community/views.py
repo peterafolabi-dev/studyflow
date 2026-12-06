@@ -505,8 +505,18 @@ def feedback_reply(request, pk):
     from django.contrib import messages
     from .models import Feedback
     from .feedback_reply import save_feedback_reply
-    if not request.user.is_staff or request.method != 'POST':
-        raise Http404
+    from django.contrib.auth.views import redirect_to_login
+    from django.core.exceptions import PermissionDenied
+    from django.http import HttpResponseNotAllowed
+    from django.urls import reverse
+    if not request.user.is_authenticated:
+        # An expired session used to look like a 404; send the person to sign in and back to this entry instead.
+        messages.error(request, 'Your session expired, so the reply was not sent. Sign in and send it again.')
+        return redirect_to_login(reverse('feedback_detail', args=[pk]))
+    if not request.user.is_staff:
+        raise PermissionDenied
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
     fb = get_object_or_404(Feedback, pk=pk)
     save_feedback_reply(fb, request.user, request.POST.get('reply', ''))
     messages.success(request, 'Reply saved' + (' and the student was notified.' if fb.user_id and fb.reply else '.'))
