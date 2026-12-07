@@ -116,6 +116,28 @@ def dashboard(request):
     onboarding_percentage = int((onboarding_completed / onboarding_total) * 100)
     show_onboarding = onboarding_completed < onboarding_total
 
+    overdue_count = open_tasks.filter(due_date__lt=today).count()
+    if overdue_count:
+        next_action = {'icon': '⏰', 'title': f'{overdue_count} task{"s" if overdue_count != 1 else ""} overdue',
+                       'text': 'Clear the oldest one first. Even 25 minutes helps.',
+                       'url': reverse('task_list'), 'cta': 'Open tasks'}
+    elif due_flashcards_count:
+        next_action = {'icon': '🃏', 'title': f'{due_flashcards_count} flashcard{"s" if due_flashcards_count != 1 else ""} due',
+                       'text': 'Short reviews now beat long cramming later.',
+                       'url': reverse('flashcards'), 'cta': 'Review now'}
+    elif not has_own_courses:
+        next_action = {'icon': '📚', 'title': 'Add your courses',
+                       'text': 'This unlocks tasks, your weekly plan and flashcards.',
+                       'url': reverse('course_list'), 'cta': 'Add courses'}
+    elif open_tasks.filter(due_date__gte=today, due_date__lte=week_end).exists():
+        next_action = {'icon': '🎧', 'title': 'Start a focus session',
+                       'text': 'You have work due this week. Run a Pomodoro and knock one out.',
+                       'url': reverse('study_room'), 'cta': 'Open Study Room'}
+    else:
+        next_action = {'icon': '📅', 'title': 'Plan ahead',
+                       'text': 'Nothing urgent. Add upcoming deadlines or connect Google Calendar.',
+                       'url': reverse('connected'), 'cta': 'Connect calendar'}
+
     campus_light_spots = []
     latest_notice = None
     try:
@@ -139,6 +161,7 @@ def dashboard(request):
         'has_reviewed_flashcards': has_reviewed_flashcards,
         'has_done_tasks': has_done_tasks,
         'has_pomodoro': has_pomodoro,
+        'next_action': next_action,
         'onboarding_steps': onboarding_steps,
         'onboarding_total': onboarding_total,
         'onboarding_completed': onboarding_completed,
@@ -550,35 +573,10 @@ def timetable_delete(request, pk):
 
 @login_required
 def export_calendar(request):
-    """A minimal .ics feed of the user's task deadlines, hand-built (no external
-    calendar library needed) so it opens in Google Calendar, Apple Calendar, Outlook, etc."""
-    tasks = Task.objects.filter(course__user=request.user, is_done=False).select_related('course')
-
-    lines = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//StudyFlow//Task Deadlines//EN',
-        'CALSCALE:GREGORIAN',
-    ]
-    for task in tasks:
-        date_str = task.due_date.strftime('%Y%m%d')
-        # All-day DTEND is exclusive (RFC 5545), so it must be the next day.
-        end_str = (task.due_date + timedelta(days=1)).strftime('%Y%m%d')
-        summary = (f'{task.course.code or task.course.name}: {task.title}'
-                   .replace('\\', '\\\\').replace(',', '\\,').replace(';', '\\;')
-                   .replace('\n', ' ').replace('\r', ' '))
-        lines += [
-            'BEGIN:VEVENT',
-            f'UID:studyflow-task-{task.pk}@studyflow.local',
-            f'DTSTAMP:{timezone.now().strftime("%Y%m%dT%H%M%SZ")}',
-            f'DTSTART;VALUE=DATE:{date_str}',
-            f'DTEND;VALUE=DATE:{end_str}',
-            f'SUMMARY:{summary}',
-            'END:VEVENT',
-        ]
-    lines.append('END:VCALENDAR')
-
-    response = HttpResponse('\r\n'.join(lines), content_type='text/calendar')
+    """One-off .ics download of the user's task deadlines (opens in Google Calendar, Apple Calendar, Outlook).
+    For a live-updating version see the Connected page's subscribe link."""
+    from .ics import build_calendar
+    response = HttpResponse(build_calendar(request.user), content_type='text/calendar')
     response['Content-Disposition'] = 'attachment; filename="studyflow.ics"'
     return response
 
@@ -586,6 +584,8 @@ def export_calendar(request):
 # Pages people commonly search for by name: (label, url name, extra keywords).
 SEARCH_PAGES = [
     ('Dashboard', 'dashboard', 'home overview'),
+    ('Connected (Google Calendar)', 'connected', 'google calendar sync subscribe link connect'),
+    ('Help center', 'help_center', 'help faq complaint problem report contact support'),
     ('Courses', 'course_list', 'my courses subjects'),
     ('Weekly Plan', 'weekly_plan', 'schedule planner week study plan'),
     ('Timetable', 'timetable', 'classes lectures schedule'),

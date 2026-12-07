@@ -1,0 +1,50 @@
+"""Hand-built iCalendar output shared by the one-off download and the live subscribe feed."""
+from datetime import timedelta
+
+from django.utils import timezone
+
+from .models import Task, TimetableEntry
+
+TZ = 'Africa/Lagos'
+
+
+def esc(text):
+    return (str(text).replace('\\', '\\\\').replace(',', '\\,').replace(';', '\;')
+            .replace('\r', ' ').replace('\n', ' '))
+
+
+def build_calendar(user, include_timetable=False, name='StudyFlow'):
+    stamp = timezone.now().strftime('%Y%m%dT%H%M%SZ')
+    lines = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//StudyFlow//Task Deadlines//EN',
+        'CALSCALE:GREGORIAN', f'X-WR-CALNAME:{esc(name)}', f'X-WR-TIMEZONE:{TZ}',
+        'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H',
+    ]
+    tasks = Task.objects.filter(course__user=user, is_done=False).select_related('course')
+    for task in tasks:
+        start = task.due_date.strftime('%Y%m%d')
+        end = (task.due_date + timedelta(days=1)).strftime('%Y%m%d')
+        lines += [
+            'BEGIN:VEVENT', f'UID:studyflow-task-{task.pk}@studyflow.local', f'DTSTAMP:{stamp}',
+            f'DTSTART;VALUE=DATE:{start}', f'DTEND;VALUE=DATE:{end}',
+            f'SUMMARY:{esc(f"{task.course.code or task.course.name}: {task.title}")}',
+            'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Due tomorrow', 'TRIGGER:-P1D', 'END:VALARM',
+            'END:VEVENT',
+        ]
+    if include_timetable:
+        today = timezone.localdate()
+        codes = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
+        for e in TimetableEntry.objects.filter(user=user):
+            first = today + timedelta(days=(e.day_of_week - today.weekday()) % 7)
+            d = first.strftime('%Y%m%d')
+            lines += [
+                'BEGIN:VEVENT', f'UID:studyflow-class-{e.pk}@studyflow.local', f'DTSTAMP:{stamp}',
+                f'DTSTART;TZID={TZ}:{d}T{e.start_time:%H%M%S}', f'DTEND;TZID={TZ}:{d}T{e.end_time:%H%M%S}',
+                f'RRULE:FREQ=WEEKLY;BYDAY={codes[e.day_of_week]}',
+                f'SUMMARY:{esc(e.title)}',
+            ]
+            if e.location:
+                lines.append(f'LOCATION:{esc(e.location)}')
+            lines.append('END:VEVENT')
+    lines.append('END:VCALENDAR')
+    return '\r\n'.join(lines) + '\r\n'

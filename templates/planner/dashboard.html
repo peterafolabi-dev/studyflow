@@ -124,6 +124,18 @@
     <!-- Main Column (Tasks & Courses) -->
     <div class="md:col-span-2 flex flex-col gap-6">
       
+      {% if next_action %}
+        <a href="{{ next_action.url }}" class="flex items-center gap-4 rounded-3xl border border-brand-300/40 bg-brand-500/10 p-5 hover:border-brand-400 transition">
+          <span class="text-3xl" aria-hidden="true">{{ next_action.icon }}</span>
+          <span class="flex-1">
+            <span class="block text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">Do this next</span>
+            <span class="block font-display text-lg font-bold text-slate-900 dark:text-white">{{ next_action.title }}</span>
+            <span class="block text-sm text-slate-600 dark:text-slate-400">{{ next_action.text }}</span>
+          </span>
+          <span class="rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white">{{ next_action.cta }}</span>
+        </a>
+      {% endif %}
+
       {% if show_onboarding %}
         <!-- GAMIFIED ONBOARDING PROGRESS -->
         <div class="rounded-[2.5rem] border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 backdrop-blur-xl p-8 sm:p-10 shadow-xl shadow-slate-200/20 dark:shadow-none fade-in-up relative overflow-hidden mb-6">
@@ -241,6 +253,36 @@
 
     </div>
   </div>
+
+<div id="welcome-tour" style="display:none" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+  <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl">
+    <h2 id="tour-title" class="font-display text-2xl font-bold text-slate-900 dark:text-white mb-1">Welcome to StudyFlow 👋</h2>
+    <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Everything here is connected. Here is the 30-second version:</p>
+    <ol class="space-y-2 text-sm text-slate-700 dark:text-slate-300 mb-5 list-decimal pl-5">
+      <li><strong>Add your courses.</strong> Tasks, flashcards and your weekly plan all come from them.</li>
+      <li><strong>Add deadlines.</strong> They land on your dashboard and in Google Calendar.</li>
+      <li><strong>Study with the timer.</strong> Sessions build your streak and progress.</li>
+      <li><strong>Explore campus.</strong> Power updates, past questions, notices and more.</li>
+      <li><strong>Stuck?</strong> Every page has a tip at the top, and there is a Help center.</li>
+    </ol>
+    <div class="flex gap-2">
+      <a href="{% url 'course_list' %}" class="flex-1 rounded-xl bg-brand-600 px-4 py-2 text-center text-sm font-semibold text-white">Add my courses</a>
+      <button type="button" id="tour-close" class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300">Later</button>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    var box = document.getElementById('welcome-tour'), k = 'sf_tour_v1', seen = false;
+    {% if not is_new_user %}try { localStorage.setItem(k, '1'); } catch (e) {}{% endif %}
+    try { seen = localStorage.getItem(k) === '1'; } catch (e) {}
+    if (!seen) box.style.display = '';
+    function close() { box.style.display = 'none'; try { localStorage.setItem(k, '1'); } catch (e) {} }
+    document.getElementById('tour-close').addEventListener('click', close);
+    box.addEventListener('click', function (e) { if (e.target === box) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  })();
+</script>
 {% endblock %}
 
 {% block extra_js %}

@@ -5,7 +5,13 @@ from django.urls import path, reverse_lazy
 from . import views
 from .forms import StudyFlowPasswordResetForm
 
+from . import connected as connected_views
+
 urlpatterns = [
+    path('connected/', connected_views.connected, name='connected'),
+    path('connected/calendar/reset/', connected_views.calendar_reset, name='calendar_reset'),
+    path('calendar/<str:token>.ics', connected_views.calendar_feed, name='calendar_feed'),
+    path('help/', connected_views.help_center, name='help_center'),
     path('signup/', views.signup, name='signup'),
     path('invite/', views.invite, name='invite'),
     path('verify-email/', views.verify_email_sent, name='verify_email_sent'),
