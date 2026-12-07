@@ -551,6 +551,7 @@
           <a href="{% url 'notifications' %}" class="hover:text-white transition-colors">Notifications 🔔</a>
           <a href="{% url 'profile' %}" class="hover:text-white transition-colors">My Profile</a>
           <a href="{% url 'edit_profile' %}" class="hover:text-white transition-colors">Edit Profile</a>
+          <a href="{% url 'connected' %}" class="hover:text-white transition-colors">Connected 🔗</a>
           {% if user.is_staff %}
             <a href="{% url 'admin_dashboard' %}" class="hover:text-emerald-400 transition-colors text-emerald-400">Analytics Dashboard 📊</a>
           {% endif %}
@@ -559,6 +560,7 @@
           <a href="{% url 'signup' %}" class="hover:text-white transition-colors">Create Free Account</a>
           <a href="{% url 'login' %}" class="hover:text-white transition-colors">Study Groups</a>
         {% endif %}
+        <a href="{% url 'help_center' %}" class="hover:text-white transition-colors">Help center 🆘</a>
       </nav>
     </div>
 

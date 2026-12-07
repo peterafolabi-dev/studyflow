@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Help center · StudyFlow{% endblock %}
+{% block content %}
+<div class="mb-8 fade-in-up">
+  <h1 class="font-display text-4xl font-bold tracking-tight text-slate-900 dark:text-white mb-2">Help center</h1>
+  <p class="text-lg text-slate-500 dark:text-slate-400">Quick answers, a map of the app, and a direct line to the team.</p>
+</div>
+
+<section class="mb-10">
+  <h2 class="font-display text-xl font-bold text-slate-900 dark:text-white mb-3">Common questions</h2>
+  <div class="space-y-2">
+    {% for q, a in faq %}
+      <details class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-4">
+        <summary class="cursor-pointer font-semibold text-slate-900 dark:text-white">{{ q }}</summary>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">{{ a }}</p>
+      </details>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mb-10">
+  <h2 class="font-display text-xl font-bold text-slate-900 dark:text-white mb-3">Where things are</h2>
+  <div class="grid gap-3 sm:grid-cols-2">
+    {% for label, url, text in sitemap %}
+      <a href="{{ url }}" class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 hover:border-brand-400 transition">
+        <div class="font-semibold text-slate-900 dark:text-white">{{ label }}</div>
+        <div class="text-sm text-slate-500 dark:text-slate-400">{{ text }}</div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mb-10 rounded-3xl border border-brand-300/40 bg-brand-500/10 p-6">
+  <h2 class="font-display text-xl font-bold text-slate-900 dark:text-white mb-1">Tell us about a problem or complaint</h2>
+  <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">We read every message. Our reply shows up in <a class="underline" href="{% url 'my_feedback' %}">My feedback</a> and you get a notification.</p>
+  {% if user.is_authenticated %}
+  <form method="post" class="space-y-3">
+    {% csrf_token %}
+    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200" for="rating">How is StudyFlow going for you?</label>
+    <select id="rating" name="rating" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm">
+      <option value="5">5 - Great</option><option value="4">4 - Good</option><option value="3" selected>3 - Okay</option><option value="2">2 - Poor</option><option value="1">1 - Bad</option>
+    </select>
+    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200" for="message">What happened?</label>
+    <textarea id="message" name="message" rows="4" maxlength="1000" required placeholder="Which page, what you did, and what you expected. For a complaint about a person, include their username." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"></textarea>
+    <button type="submit" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Send to the team</button>
+  </form>
+  {% else %}
+    <a class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white" href="{% url 'login' %}?next={% url 'help_center' %}">Log in to send a message</a>
+  {% endif %}
+</section>
+{% endblock %}

@@ -38,6 +38,8 @@ class Profile(models.Model):
         default='flexible',
     )
     university = models.CharField(max_length=60, choices=UNIVERSITY_CHOICES, default='FUT Minna')
+    # Secret in the live calendar-subscribe URL. Blank until the user first opens the Connected page.
+    calendar_token = models.CharField(max_length=40, blank=True, db_index=True)
     spotify_playlist_url = models.URLField(max_length=300, blank=True)
     # Morning email with the day's deadlines and due flashcards (one-click unsubscribe in every email).
     # Email/password sign-ups start unverified until they click the link we email them.
