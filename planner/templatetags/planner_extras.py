@@ -31,3 +31,18 @@ def due_state(task):
     if task.days_left <= 2:
         return 'soon'
     return 'ok'
+
+
+@register.filter
+def gcal_url(task):
+    """Link that opens Google Calendar's "new event" screen pre-filled with the task (all-day on its due date)."""
+    from datetime import timedelta
+    from urllib.parse import urlencode
+    start = task.due_date
+    params = {
+        'action': 'TEMPLATE',
+        'text': f'{task.course.code or task.course.name}: {task.title}',
+        'dates': f'{start:%Y%m%d}/{start + timedelta(days=1):%Y%m%d}',
+        'details': 'Added from StudyFlow',
+    }
+    return 'https://calendar.google.com/calendar/render?' + urlencode(params)

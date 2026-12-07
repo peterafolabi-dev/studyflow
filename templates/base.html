@@ -451,6 +451,30 @@
   {% endif %}
 
   <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    {% if user.is_authenticated and page_help %}
+    <aside id="page-help" data-key="{{ page_help.key }}" hidden
+           class="mb-6 flex items-start gap-3 rounded-2xl border border-brand-500/30 bg-brand-500/10 px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
+      <span aria-hidden="true">💡</span>
+      <div class="flex-1">
+        <strong class="font-semibold">{{ page_help.title }}:</strong> {{ page_help.text }}
+        <div class="mt-1 text-xs opacity-70">{{ page_help.feedback }}</div>
+      </div>
+      <button type="button" id="page-help-close" aria-label="Hide this tip" class="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold opacity-70 hover:opacity-100">Got it</button>
+    </aside>
+    <script>
+      (function () {
+        var box = document.getElementById('page-help');
+        if (!box) return;
+        var k = 'sf_help_' + box.dataset.key, seen = false;
+        try { seen = localStorage.getItem(k) === '1'; } catch (e) {}
+        if (!seen) box.hidden = false;
+        document.getElementById('page-help-close').addEventListener('click', function () {
+          box.hidden = true;
+          try { localStorage.setItem(k, '1'); } catch (e) {}
+        });
+      })();
+    </script>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 

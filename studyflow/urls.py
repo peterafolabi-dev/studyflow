@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import include, path
-from django.views.generic import TemplateView
+from django.views.generic import TemplateView, RedirectView
 from django.views.decorators.cache import never_cache
 
 from . import pwa
@@ -96,6 +96,10 @@ urlpatterns = [
     path('healthz/', healthz, name='healthz'),
     path('healthz/db/', healthz_db, name='healthz_db'),
     path('admin/', admin.site.urls),
+    # allauth's own pages are unstyled; send the ones we have styled versions of to ours.
+    path('accounts/login/', RedirectView.as_view(pattern_name='login', query_string=True)),
+    path('accounts/signup/', RedirectView.as_view(pattern_name='signup', query_string=True)),
+    path('accounts/password/reset/', RedirectView.as_view(pattern_name='password_reset')),
     path('accounts/', include('allauth.urls')),
     path('manifest.webmanifest', pwa.manifest, name='pwa_manifest'),
     path('sw.js', pwa.service_worker, name='pwa_service_worker'),

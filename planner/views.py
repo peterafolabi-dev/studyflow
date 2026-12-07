@@ -91,9 +91,30 @@ def dashboard(request):
     has_done_tasks = Task.objects.filter(course__user=request.user, is_done=True).exists()
     has_pomodoro = StudySession.objects.filter(user=request.user).exists()
     
-    onboarding_completed = sum([has_reviewed_flashcards, has_done_tasks, has_pomodoro])
-    onboarding_percentage = int((onboarding_completed / 3) * 100)
-    show_onboarding = onboarding_completed < 3
+    from .models import Semester
+    profile = getattr(request.user, 'profile', None)
+    has_own_courses = Course.objects.filter(user=request.user).exclude(code='DEMO 101').exists()
+    has_cgpa = Semester.objects.filter(user=request.user).exists()
+    has_profile = bool(profile and profile.department and profile.level)
+
+    onboarding_steps = [
+        {'icon': '📚', 'title': 'Add your courses', 'text': 'Type the courses you take this semester. Everything else builds on them.',
+         'done': has_own_courses, 'url': reverse('course_list'), 'cta': 'Add courses'},
+        {'icon': '🃏', 'title': 'Review a flashcard', 'text': 'Open the demo deck and rate one card. StudyFlow schedules the next review.',
+         'done': has_reviewed_flashcards, 'url': reverse('flashcards'), 'cta': 'Start review'},
+        {'icon': '✅', 'title': 'Finish a task', 'text': 'Tick off your demo task below, or add a real deadline from a course page.',
+         'done': has_done_tasks, 'url': reverse('task_list'), 'cta': 'See tasks'},
+        {'icon': '🎧', 'title': 'Do a focus session', 'text': 'Run one Pomodoro in the Study Room. It counts toward your streak.',
+         'done': has_pomodoro, 'url': reverse('study_room'), 'cta': 'Open Study Room'},
+        {'icon': '🎯', 'title': 'Track your CGPA', 'text': 'Add a semester and your grades to see your CGPA and what you need for your target.',
+         'done': has_cgpa, 'url': reverse('cgpa_tracker'), 'cta': 'Open CGPA tracker'},
+        {'icon': '🙋', 'title': 'Complete your profile', 'text': 'Add your department and level so study buddies and resources match you.',
+         'done': has_profile, 'url': reverse('edit_profile'), 'cta': 'Edit profile'},
+    ]
+    onboarding_total = len(onboarding_steps)
+    onboarding_completed = sum(1 for st in onboarding_steps if st['done'])
+    onboarding_percentage = int((onboarding_completed / onboarding_total) * 100)
+    show_onboarding = onboarding_completed < onboarding_total
 
     campus_light_spots = []
     latest_notice = None
@@ -118,6 +139,8 @@ def dashboard(request):
         'has_reviewed_flashcards': has_reviewed_flashcards,
         'has_done_tasks': has_done_tasks,
         'has_pomodoro': has_pomodoro,
+        'onboarding_steps': onboarding_steps,
+        'onboarding_total': onboarding_total,
         'onboarding_completed': onboarding_completed,
         'onboarding_percentage': onboarding_percentage,
         'show_onboarding': show_onboarding,
@@ -539,13 +562,17 @@ def export_calendar(request):
     ]
     for task in tasks:
         date_str = task.due_date.strftime('%Y%m%d')
-        summary = f'{task.course.code or task.course.name}: {task.title}'.replace(',', '\\,')
+        # All-day DTEND is exclusive (RFC 5545), so it must be the next day.
+        end_str = (task.due_date + timedelta(days=1)).strftime('%Y%m%d')
+        summary = (f'{task.course.code or task.course.name}: {task.title}'
+                   .replace('\\', '\\\\').replace(',', '\\,').replace(';', '\\;')
+                   .replace('\n', ' ').replace('\r', ' '))
         lines += [
             'BEGIN:VEVENT',
             f'UID:studyflow-task-{task.pk}@studyflow.local',
             f'DTSTAMP:{timezone.now().strftime("%Y%m%dT%H%M%SZ")}',
             f'DTSTART;VALUE=DATE:{date_str}',
-            f'DTEND;VALUE=DATE:{date_str}',
+            f'DTEND;VALUE=DATE:{end_str}',
             f'SUMMARY:{summary}',
             'END:VEVENT',
         ]

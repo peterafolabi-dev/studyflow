@@ -26,6 +26,9 @@
   <span class="ml-[2.375rem] sm:ml-0 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap {% if task.is_done %}bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500{% elif task.is_overdue %}bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50{% else %}bg-brand-50 dark:bg-brand-950/50 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-800/40{% endif %}">
     {{ task|due_label }}
   </span>
+  {% if not task.is_done and task.due_date %}
+    <a href="{{ task|gcal_url }}" target="_blank" rel="noopener" title="Add this deadline to Google Calendar" class="text-xs text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition shrink-0">📅 Google Calendar</a>
+  {% endif %}
   {% if show_actions %}
     <div class="flex items-center gap-2 text-xs shrink-0 ml-auto sm:ml-1">
       <a href="{% url 'task_update' task.pk %}" class="text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition">Edit</a>
