@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load planner_extras %}
+{% block title %}Today · StudyFlow{% endblock %}
+{% block content %}
+<div class="mb-6 fade-in-up">
+  <h1 class="font-display text-4xl font-bold tracking-tight text-slate-900 dark:text-white mb-1">Today</h1>
+  <p class="text-lg text-slate-500 dark:text-slate-400">{{ today|date:"l, j F" }}. Everything for today in one place.</p>
+</div>
+
+{% include 'planner/_week_strip.html' %}
+
+<section class="mb-8">
+  <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white mb-3">🗓️ Classes today</h2>
+  {% if class_rows %}
+    <ul class="space-y-2.5">
+    {% for row in class_rows %}
+      <li class="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-3.5 {% if row.state == 'done' %}opacity-70{% endif %}">
+        <div class="text-sm font-semibold text-slate-700 dark:text-slate-200 w-28 shrink-0">{{ row.entry.start_time|time:"H:i" }} – {{ row.entry.end_time|time:"H:i" }}</div>
+        <div class="flex-1 min-w-0">
+          <div class="font-medium text-slate-900 dark:text-white truncate">{{ row.entry.title }}{% if row.state == 'now' %} <span class="ml-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-semibold text-emerald-500">Happening now</span>{% endif %}</div>
+          {% if row.entry.location %}<div class="text-xs text-slate-500">📍 {{ row.entry.location }}</div>{% endif %}
+        </div>
+        {% if row.has_course and row.state != 'upcoming' %}
+          {% if row.marked is None %}
+            <form method="post" action="{% url 'attendance_mark' row.entry.course_id %}" class="flex gap-1.5">
+              {% csrf_token %}
+              <input type="hidden" name="date" value="{{ today|date:'Y-m-d' }}">
+              <button name="attended" value="1" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">I was there</button>
+              <button name="attended" value="0" class="rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300">I missed it</button>
+            </form>
+          {% else %}
+            <span class="text-xs font-semibold {% if row.marked %}text-emerald-500{% else %}text-rose-400{% endif %}">{% if row.marked %}✓ Marked present{% else %}Marked absent{% endif %}</span>
+          {% endif %}
+        {% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-sm text-slate-500 dark:text-slate-400">No classes today. <a class="text-brand-600 dark:text-brand-400 underline" href="{% url 'timetable' %}">Add your timetable</a> and they will show here, with a one-tap attendance mark.</p>
+  {% endif %}
+</section>
+
+{% if overdue %}
+<section class="mb-8">
+  <h2 class="font-display text-lg font-bold text-rose-500 mb-3">⏰ Overdue</h2>
+  <ul class="space-y-2.5">{% for task in overdue %}{% include 'planner/_task_row.html' with next=request.get_full_path show_course=True show_actions=True %}{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="mb-8">
+  <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white mb-3">✅ Due today</h2>
+  {% if due_today %}
+    <ul class="space-y-2.5">{% for task in due_today %}{% include 'planner/_task_row.html' with next=request.get_full_path show_course=True show_actions=True %}{% endfor %}</ul>
+  {% else %}
+    <p class="text-sm text-slate-500 dark:text-slate-400">Nothing due today.</p>
+  {% endif %}
+  {% if upcoming %}
+    <h3 class="mt-5 mb-2 text-sm font-semibold text-slate-600 dark:text-slate-300">Coming up in the next 3 days</h3>
+    <ul class="space-y-2.5">{% for task in upcoming %}{% include 'planner/_task_row.html' with next=request.get_full_path show_course=True show_actions=True %}{% endfor %}</ul>
+  {% endif %}
+</section>
+
+{% if cards_due %}
+<a href="{% url 'flashcards' %}" class="mb-8 flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+  <span class="text-2xl">🃏</span>
+  <span class="flex-1 text-sm text-slate-700 dark:text-slate-200"><strong>{{ cards_due }} flashcard{{ cards_due|pluralize }}</strong> due for review. Takes a few minutes.</span>
+  <span class="text-sm font-semibold text-amber-600">Review →</span>
+</a>
+{% endif %}
+
+<section class="mb-8 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-5">
+  <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white mb-3">⚡ Quick add a task</h2>
+  {% if courses %}
+  <form method="post" action="{% url 'quick_task' %}" class="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto_auto]">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <select name="course" required aria-label="Course" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm">
+      {% for c in courses %}<option value="{{ c.pk }}">{{ c.code|default:c.name }}</option>{% endfor %}
+    </select>
+    <input name="title" required maxlength="200" placeholder="e.g. Finish lab report" aria-label="Task" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm">
+    <input type="date" name="due_date" value="{{ today|date:'Y-m-d' }}" aria-label="Due date" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm">
+    <button class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Add</button>
+  </form>
+  {% else %}
+    <p class="text-sm text-slate-500">Add a course first, then you can add tasks from here. <a class="underline text-brand-600 dark:text-brand-400" href="{% url 'course_list' %}">Add courses</a></p>
+  {% endif %}
+</section>
+{% endblock %}

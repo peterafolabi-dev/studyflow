@@ -1,0 +1,18 @@
+<section class="mb-6 grid gap-3 sm:grid-cols-3" aria-label="This week">
+  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-4">
+    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Study goal this week</div>
+    <div class="font-display text-2xl font-bold text-slate-900 dark:text-white">{{ week.hours }}<span class="text-sm font-medium text-slate-500"> / {{ week.goal_hours }} h</span></div>
+    <div class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600" style="width: {{ week.percent }}%"></div></div>
+    <a href="{% url 'study_room' %}" class="mt-2 inline-block text-xs font-semibold text-brand-600 dark:text-brand-400">Start a session →</a>
+  </div>
+  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-4">
+    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tasks finished this week</div>
+    <div class="font-display text-2xl font-bold text-slate-900 dark:text-white">{{ week.tasks_done }}</div>
+    <a href="{% url 'task_list' %}" class="mt-2 inline-block text-xs font-semibold text-brand-600 dark:text-brand-400">See tasks →</a>
+  </div>
+  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-4">
+    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Day streak</div>
+    <div class="font-display text-2xl font-bold text-slate-900 dark:text-white">{% if week.streak %}🔥 {{ week.streak }}{% else %}0{% endif %}</div>
+    <div class="mt-2 text-xs text-slate-500">{% if week.streak %}Do something today to keep it.{% else %}Finish a task or review a card to start one.{% endif %}</div>
+  </div>
+</section>

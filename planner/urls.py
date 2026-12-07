@@ -2,7 +2,13 @@ from django.urls import path
 
 from . import academic_views, coach_views, games, views
 
+from . import today as today_views
+
 urlpatterns = [
+    path('today/', today_views.today, name='today'),
+    path('today/quick-task/', today_views.quick_task, name='quick_task'),
+    path('tasks/<int:pk>/snooze/', today_views.task_snooze, name='task_snooze'),
+    path('tasks/export.csv', today_views.export_tasks_csv, name='export_tasks_csv'),
     path('break-room/', views.break_room, name='break_room'),
     path('arcade/', games.arcade_hub, name='arcade_hub'),
     path('arcade/submit/', games.arcade_submit, name='arcade_submit'),

@@ -15,6 +15,7 @@
           <a href="{% url 'course_detail' course.pk %}">
             <span class="course-name">{{ course.name }}</span>
             {% if course.code %}<span class="course-code">{{ course.code }}</span>{% endif %}
+            {% if course.task_total %}<span class="block w-full text-xs opacity-70">{{ course.task_done }} of {{ course.task_total }} tasks done</span><span class="block w-full h-1.5 rounded-full bg-slate-500/20 overflow-hidden mt-1"><span class="block h-full rounded-full bg-emerald-500" style="width: {% widthratio course.task_done course.task_total 100 %}%"></span></span>{% endif %}
           </a>
         </li>
       {% endfor %}

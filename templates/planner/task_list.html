@@ -8,7 +8,7 @@
       {% if open_count %}{{ open_count }} task{{ open_count|pluralize }} to finish. Tick one off when it's done.{% else %}Nothing open. Enjoy the free time, or add a task to a course.{% endif %}
     </p>
     <a href="{% url 'export_calendar' %}" class="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-brand-300 dark:border-brand-700 px-3 py-1.5 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-950/40">📅 Export all deadlines to Google Calendar</a>
-    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Downloads a calendar file. In Google Calendar choose Settings → Import &amp; export → Import. Or use the 📅 link on a single task.</p>
+    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Downloads a calendar file. In Google Calendar choose Settings → Import &amp; export → Import. Or use the 📅 link on a single task. <a class="underline" href="{% url 'export_tasks_csv' %}">Download as spreadsheet (CSV)</a>.</p>
   </div>
 
   {% if overdue %}

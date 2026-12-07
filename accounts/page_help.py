@@ -55,6 +55,7 @@ PAGE_HELP = {
     'invite': ("Invite friends", "Share your link. You both get credit when a friend joins."),
     'connected': ("Connected", "See how everything in StudyFlow links up, and subscribe Google Calendar so your deadlines and classes show up there on their own."),
     'help_center': ("Help center", "Answers to common questions, a map of the app, and a form to tell us about any problem or complaint."),
+    'today': ("Today", "Your classes, deadlines and flashcards for today. Mark attendance with one tap and quick-add a task without leaving."),
     'export_my_data': ("Your data", "Download everything StudyFlow holds about you."),
 }
 

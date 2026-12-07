@@ -116,6 +116,9 @@ def dashboard(request):
     onboarding_percentage = int((onboarding_completed / onboarding_total) * 100)
     show_onboarding = onboarding_completed < onboarding_total
 
+    from .today import week_summary, next_class
+    week = week_summary(request.user)
+    upcoming_class, upcoming_offset = next_class(request.user)
     overdue_count = open_tasks.filter(due_date__lt=today).count()
     if overdue_count:
         next_action = {'icon': '⏰', 'title': f'{overdue_count} task{"s" if overdue_count != 1 else ""} overdue',
@@ -162,6 +165,9 @@ def dashboard(request):
         'has_done_tasks': has_done_tasks,
         'has_pomodoro': has_pomodoro,
         'next_action': next_action,
+        'week': week,
+        'upcoming_class': upcoming_class,
+        'upcoming_offset': upcoming_offset,
         'onboarding_steps': onboarding_steps,
         'onboarding_total': onboarding_total,
         'onboarding_completed': onboarding_completed,
@@ -205,7 +211,9 @@ def dashboard(request):
 
 @login_required
 def course_list(request):
-    courses = Course.objects.filter(user=request.user)
+    from django.db.models import Count, Q
+    courses = Course.objects.filter(user=request.user).annotate(
+        task_total=Count('tasks'), task_done=Count('tasks', filter=Q(tasks__is_done=True)))
     return render(request, 'planner/course_list.html', {'courses': courses, 'open_add': courses.count() <= 1})
 
 
@@ -584,6 +592,7 @@ def export_calendar(request):
 # Pages people commonly search for by name: (label, url name, extra keywords).
 SEARCH_PAGES = [
     ('Dashboard', 'dashboard', 'home overview'),
+    ('Today', 'today', 'today agenda classes due now quick add attendance'),
     ('Connected (Google Calendar)', 'connected', 'google calendar sync subscribe link connect'),
     ('Help center', 'help_center', 'help faq complaint problem report contact support'),
     ('Courses', 'course_list', 'my courses subjects'),
