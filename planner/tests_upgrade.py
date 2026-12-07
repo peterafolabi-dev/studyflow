@@ -150,3 +150,91 @@ class HiddenAttrRegressionTests(TestCase):
             tag = html[html.index(marker):].split('>', 1)[0]
             self.assertIn('display:none', tag)
             self.assertNotRegex(tag, r'\shidden[\s>]')
+
+
+class TodayFeatureTests(TestCase):
+    def setUp(self):
+        from datetime import time
+        from django.utils import timezone
+        self.today = timezone.localdate()
+        self.user = get_user_model().objects.create_user('tobi', 't@example.com', 'pw12345!x')
+        self.user.profile.email_verified = True
+        self.user.profile.save()
+        self.client.force_login(self.user)
+        self.course = Course.objects.create(user=self.user, name='Circuits', code='EEE 201')
+        self.other = get_user_model().objects.create_user('other', 'o@example.com', 'pw12345!x')
+        self.other_course = Course.objects.create(user=self.other, name='Secret', code='SEC 1')
+        self.other_task = Task.objects.create(course=self.other_course, title='Not yours', due_date=self.today)
+        from planner.models import TimetableEntry
+        TimetableEntry.objects.create(user=self.user, course=self.course, title='Circuits lecture',
+                                      day_of_week=self.today.weekday(), start_time=time(0, 0),
+                                      end_time=time(0, 1), location='LT1')
+
+    def test_today_page_lists_classes_with_attendance_buttons_and_hides_others_data(self):
+        r = self.client.get(reverse('today'))
+        self.assertContains(r, 'Circuits lecture')
+        self.assertContains(r, 'I was there')
+        self.assertNotContains(r, 'Not yours')
+
+    def test_attendance_button_posts_to_existing_view(self):
+        from planner.models import AttendanceRecord
+        self.client.post(reverse('attendance_mark', args=[self.course.pk]),
+                         {'attended': '1', 'date': self.today.isoformat()})
+        self.assertTrue(AttendanceRecord.objects.get(course=self.course).attended)
+        self.assertContains(self.client.get(reverse('today')), 'Marked present')
+
+    def test_quick_task_creates_for_own_course_only(self):
+        self.client.post(reverse('quick_task'), {'course': self.course.pk, 'title': 'Read ch 3',
+                                                 'due_date': '2026-12-30', 'next': '/today/'})
+        self.assertTrue(Task.objects.filter(course=self.course, title='Read ch 3', due_date=date(2026, 12, 30)).exists())
+        self.client.post(reverse('quick_task'), {'course': self.other_course.pk, 'title': 'Sneaky'})
+        self.assertFalse(Task.objects.filter(title='Sneaky').exists())
+        self.client.post(reverse('quick_task'), {'course': self.course.pk, 'title': '  '})
+        self.assertEqual(Task.objects.filter(course=self.course).count(), 1)
+
+    def test_quick_task_rejects_offsite_redirect(self):
+        r = self.client.post(reverse('quick_task'), {'course': self.course.pk, 'title': 'x', 'next': 'https://evil.example/'})
+        self.assertEqual(r['Location'], reverse('today'))
+
+    def test_snooze_moves_future_task_and_overdue_counts_from_today(self):
+        future = Task.objects.create(course=self.course, title='F', due_date=self.today + timedelta(days=2))
+        late = Task.objects.create(course=self.course, title='L', due_date=self.today - timedelta(days=5))
+        self.client.post(reverse('task_snooze', args=[future.pk]), {'days': '7'})
+        self.client.post(reverse('task_snooze', args=[late.pk]), {'days': '1'})
+        future.refresh_from_db(); late.refresh_from_db()
+        self.assertEqual(future.due_date, self.today + timedelta(days=9))
+        self.assertEqual(late.due_date, self.today + timedelta(days=1))
+
+    def test_snooze_is_post_only_and_owner_only(self):
+        self.assertEqual(self.client.get(reverse('task_snooze', args=[self.other_task.pk])).status_code, 405)
+        self.assertEqual(self.client.post(reverse('task_snooze', args=[self.other_task.pk]), {'days': '1'}).status_code, 404)
+
+    def test_csv_export_is_own_data_and_neutralises_formulas(self):
+        Task.objects.create(course=self.course, title='=HYPERLINK("http://x")', due_date=self.today)
+        r = self.client.get(reverse('export_tasks_csv'))
+        body = r.content.decode()
+        self.assertEqual(r['Content-Type'].split(';')[0], 'text/csv')
+        self.assertIn("'=HYPERLINK", body)
+        self.assertNotIn('Not yours', body)
+
+    def test_week_summary_and_course_progress(self):
+        from planner.models import StudySession
+        from django.utils import timezone
+        StudySession.objects.create(user=self.user, duration_minutes=90)
+        t = Task.objects.create(course=self.course, title='Done one', due_date=self.today, is_done=True,
+                                completed_at=timezone.now())
+        Task.objects.create(course=self.course, title='Open one', due_date=self.today)
+        from planner.today import week_summary
+        w = week_summary(self.user)
+        self.assertEqual((w['hours'], w['tasks_done']), (1.5, 1))
+        self.assertContains(self.client.get(reverse('course_list')), '1 of 2 tasks done')
+        self.assertContains(self.client.get(reverse('dashboard')), 'Study goal this week')
+
+    def test_next_class_looks_ahead_when_nothing_left_today(self):
+        from planner.today import next_class
+        e, offset = next_class(self.user)
+        self.assertEqual(e.title, 'Circuits lecture')
+        self.assertEqual(offset, 7)  # today's class already ended (00:00-00:01), so next week
+
+    def test_shortcuts_overlay_and_help_keys(self):
+        self.assertContains(self.client.get(reverse('dashboard')), 'id="kb-help"')

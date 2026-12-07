@@ -28,6 +28,7 @@ FAQ = [
 ]
 
 MAP = [
+    ("☀️ Today", "today", "Classes, deadlines and cards due today, with one-tap attendance."),
     ("📚 Courses", "course_list", "Your courses. Tasks, notes and flashcards belong to a course."),
     ("✅ Tasks", "task_list", "Deadlines from every course. Feeds the weekly plan and your calendar."),
     ("🗓️ Timetable", "timetable", "Lectures and exams. Feeds the weekly plan and your calendar."),

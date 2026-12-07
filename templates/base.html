@@ -527,6 +527,7 @@
       <nav class="flex flex-col gap-2.5" aria-label="Footer Tools">
         <h4 class="font-semibold text-slate-200 uppercase tracking-wider text-xs mb-1">Academic Tools</h4>
         {% if user.is_authenticated %}
+          <a href="{% url 'today' %}" class="hover:text-white transition-colors font-medium text-brand-300">Today ☀️</a>
           <a href="{% url 'progress' %}" class="hover:text-white transition-colors font-medium text-brand-300">My Progress 📈</a>
           <a href="{% url 'study_room' %}" class="hover:text-white transition-colors">Lo-Fi Study Room</a>
           <a href="{% url 'gpa_calculator' %}" class="hover:text-white transition-colors">GPA Calculator</a>
@@ -1678,5 +1679,36 @@
   })();
 </script>
 
+{% if user.is_authenticated %}
+<div id="kb-help" style="display:none" class="fixed inset-0 z-[70] items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl text-sm text-slate-700 dark:text-slate-200">
+    <h2 class="font-display text-xl font-bold mb-3 text-slate-900 dark:text-white">Keyboard shortcuts</h2>
+    <ul class="space-y-1.5">
+      <li><kbd>?</kbd> Show this list</li>
+      <li><kbd>Ctrl</kbd> + <kbd>K</kbd> Search pages</li>
+      <li><kbd>g</kbd> then <kbd>h</kbd> Dashboard &nbsp;·&nbsp; <kbd>t</kbd> Today</li>
+      <li><kbd>g</kbd> then <kbd>c</kbd> Courses &nbsp;·&nbsp; <kbd>k</kbd> Tasks</li>
+      <li><kbd>g</kbd> then <kbd>s</kbd> Study Room &nbsp;·&nbsp; <kbd>f</kbd> Flashcards</li>
+      <li><kbd>Esc</kbd> Close</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function () {
+  var box = document.getElementById('kb-help'), armed = false, timer;
+  var go = {h: "{% url 'dashboard' %}", t: "{% url 'today' %}", c: "{% url 'course_list' %}", k: "{% url 'task_list' %}", s: "{% url 'study_room' %}", f: "{% url 'flashcards' %}"};
+  function show(v) { box.style.display = v ? 'flex' : 'none'; }
+  box.addEventListener('click', function (e) { if (e.target === box) show(false); });
+  document.addEventListener('keydown', function (e) {
+    var el = e.target, tag = (el.tagName || '').toLowerCase();
+    if (e.key === 'Escape') { show(false); return; }
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '?') { show(box.style.display === 'none'); return; }
+    if (armed && go[e.key]) { armed = false; window.location.href = go[e.key]; return; }
+    if (e.key === 'g') { armed = true; clearTimeout(timer); timer = setTimeout(function () { armed = false; }, 1200); }
+  });
+})();
+</script>
+{% endif %}
 </body>
 </html>
