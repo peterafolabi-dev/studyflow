@@ -889,3 +889,84 @@ class GrowthFoundationTests(TestCase):
                  if l.strip() and not l.startswith('#')]
         unpinned = [l for l in lines if '==' not in l]
         self.assertEqual(unpinned, [])
+
+
+class EngagementFeatureTests(TestCase):
+    def setUp(self):
+        from datetime import date, timedelta
+        from planner.models import Course, StudySession, Task
+        U = get_user_model()
+        self.user = U.objects.create_user('weeka', 'weeka@example.com', 'pw12345!x', first_name='Weeka')
+        self.user.profile.email_verified = True
+        self.user.profile.save()
+        self.course = Course.objects.create(user=self.user, name='Maths', code='MTH 101')
+        Task.objects.create(course=self.course, title='Problem set', due_date=date.today() + timedelta(days=2))
+        StudySession.objects.create(user=self.user, duration_minutes=120)
+
+    def test_share_card_is_a_real_png_of_the_right_size_and_login_only(self):
+        import io
+        from PIL import Image
+        self.assertEqual(self.client.get(reverse('week_card_png')).status_code, 302)
+        self.client.force_login(self.user)
+        r = self.client.get(reverse('week_card_png'))
+        self.assertEqual(r['Content-Type'], 'image/png')
+        self.assertEqual(Image.open(io.BytesIO(r.content)).size, (1080, 1350))
+        self.assertIn('no-store', r['Cache-Control'])
+        page = self.client.get(reverse('share_week'))
+        self.assertContains(page, 'wa.me')
+        self.assertIn('2h studied', page.context['share_text'])
+
+    def test_share_card_handles_long_names_and_zero_week(self):
+        from accounts.share import render_week_card
+        png = render_week_card('A' * 80, {'hours': 0, 'goal_hours': 8, 'tasks_done': 0, 'streak': 0, 'percent': 0}, 'x.example')
+        self.assertTrue(png.startswith(b'\x89PNG'))
+
+    def test_weekly_summary_sends_once_to_opted_in_students_with_something_to_report(self):
+        from django.core import mail
+        from accounts.weekly import send_weekly_summary
+        U = get_user_model()
+        quiet = U.objects.create_user('quiet', 'quiet@example.com', 'pw12345!x')
+        optout = U.objects.create_user('optout', 'optout@example.com', 'pw12345!x')
+        optout.profile.daily_digest = False
+        optout.profile.save()
+        result = send_weekly_summary()
+        self.assertEqual(result['sent'], 1)
+        self.assertEqual([m.to for m in mail.outbox], [['weeka@example.com']])
+        msg = mail.outbox[0]
+        self.assertIn('2h studied', msg.subject)
+        self.assertIn('Problem set', msg.body)
+        self.assertIn('List-Unsubscribe', msg.extra_headers)
+        self.assertEqual(send_weekly_summary()['sent'], 0)   # not twice in one week
+        quiet.profile.refresh_from_db()
+        self.assertIsNotNone(quiet.profile.last_weekly_at)   # checked, nothing to report
+
+    def test_weekly_cron_endpoint_needs_the_secret(self):
+        from django.test import override_settings
+        with override_settings(CRON_SECRET=''):
+            self.assertEqual(self.client.get(reverse('cron_weekly_summary')).status_code, 503)
+        with override_settings(CRON_SECRET='s3cret-value'):
+            self.assertEqual(self.client.get(reverse('cron_weekly_summary')).status_code, 401)
+            r = self.client.get(reverse('cron_weekly_summary'), HTTP_AUTHORIZATION='Bearer s3cret-value')
+            self.assertEqual(r.status_code, 200)
+            self.assertIn('sent', r.json())
+
+    def test_coach_context_mentions_weakest_topics(self):
+        from unittest import mock
+        from planner.coach.context import student_context
+        fake = [{'title': 'Digital Logic CBT', 'percent': 35, 'detail': '7 of 20 answers right'}]
+        with mock.patch('planner.study_insights.weak_topics', return_value=fake):
+            self.assertIn('Weakest topics', student_context(self.user))
+            self.assertIn('Digital Logic CBT 35%', student_context(self.user))
+        with mock.patch('planner.study_insights.weak_topics', side_effect=RuntimeError('boom')):
+            self.assertIn('Courses:', student_context(self.user))  # a failure never breaks the coach
+
+
+class ShareCardLegibilityTests(TestCase):
+    def test_stat_panels_are_translucent_not_solid_white(self):
+        import io
+        from PIL import Image
+        from accounts.share import render_week_card
+        png = render_week_card('Ada', {'hours': 3, 'goal_hours': 8, 'tasks_done': 2, 'streak': 1, 'percent': 40}, 'x.example')
+        img = Image.open(io.BytesIO(png)).convert('RGB')
+        r, g, b = img.getpixel((900, 520))      # empty area inside the first stat panel
+        self.assertLess(r + g + b, 600, 'panel must stay dark so the white numbers are readable')

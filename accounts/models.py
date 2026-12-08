@@ -48,6 +48,8 @@ class Profile(models.Model):
     daily_digest = models.BooleanField(default=True, verbose_name='Daily study email')
     digest_token = models.CharField(max_length=40, blank=True, default='', db_index=True)
     last_digest_at = models.DateTimeField(null=True, blank=True)
+    # When the Sunday weekly summary email was last sent to this student.
+    last_weekly_at = models.DateTimeField(null=True, blank=True)
     # Invite links: a random, non-guessable code per student, and who invited them.
     referral_code = models.CharField(max_length=16, unique=True, null=True, blank=True, editable=False)
     referred_by = models.ForeignKey(

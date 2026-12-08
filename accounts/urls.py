@@ -7,7 +7,12 @@ from .forms import StudyFlowPasswordResetForm
 
 from . import connected as connected_views
 
+from . import share as share_views
+
 urlpatterns = [
+    path('share/week/', share_views.share_week, name='share_week'),
+    path('share/week.png', share_views.week_card_png, name='week_card_png'),
+    path('cron/weekly-summary/', connected_views.cron_weekly_summary, name='cron_weekly_summary'),
     path('connected/', connected_views.connected, name='connected'),
     path('connected/calendar/reset/', connected_views.calendar_reset, name='calendar_reset'),
     path('calendar/<str:token>.ics', connected_views.calendar_feed, name='calendar_feed'),

@@ -86,6 +86,7 @@ PAGE_HELP = {
     'public_profile': ("Student profile", "What this student shares publicly. You can send them a message or a buddy request."),
     'password_change': ("Change password", "Enter your current password, then a new one you do not use anywhere else."),
     'password_reset': ("Reset password", "Enter your email and we will send a link to set a new password. Check spam if it does not arrive."),
+    'share_week': ("Share my week", "Turn your study week into a picture for your WhatsApp status or Instagram story. It carries your invite link."),
     'export_my_data': ("Your data", "Download everything StudyFlow holds about you."),
 }
 

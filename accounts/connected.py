@@ -121,3 +121,17 @@ def help_center(request):
         'faq': FAQ,
         'sitemap': [(label, reverse(name), text) for label, name, text in MAP],
     })
+
+
+def cron_weekly_summary(request):
+    """Called each Sunday by the GitHub Actions workflow with `Authorization: Bearer <CRON_SECRET>`."""
+    import hmac
+    from django.conf import settings
+    from django.http import JsonResponse
+    from .weekly import send_weekly_summary
+    secret = getattr(settings, 'CRON_SECRET', '')
+    if not secret:
+        return JsonResponse({'error': 'CRON_SECRET is not configured'}, status=503)
+    if not hmac.compare_digest(request.headers.get('Authorization', '').encode(), f'Bearer {secret}'.encode()):
+        return JsonResponse({'error': 'unauthorized'}, status=401)
+    return JsonResponse(send_weekly_summary(request=request))

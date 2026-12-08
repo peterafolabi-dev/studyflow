@@ -1,0 +1,23 @@
+Hi {{ name }},
+
+Here is your StudyFlow week.
+
+Studied: {{ week.hours }}h of your {{ week.goal_hours }}h goal ({{ week.percent }}%)
+Tasks finished: {{ week.tasks_done }}
+Day streak: {{ week.streak }}
+{% if overdue %}
+You have {{ overdue }} overdue task{{ overdue|pluralize }}. Clear the oldest one first: {{ dashboard_url }}
+{% endif %}{% if next_week %}
+DUE NEXT WEEK
+{% for t in next_week %}- {{ t.title }} ({{ t.course.name }}), {{ t.due_date|date:"D j M" }}
+{% endfor %}{% endif %}{% if cards_due %}
+{{ cards_due }} flashcard{{ cards_due|pluralize }} ready for review.
+{% endif %}
+Open StudyFlow: {{ dashboard_url }}
+
+Proud of your week? Share it as a picture and bring a friend: {{ share_url }}
+
+Study well,
+StudyFlow
+
+Don't want this email? Turn it off with one click: {{ unsubscribe_url }}

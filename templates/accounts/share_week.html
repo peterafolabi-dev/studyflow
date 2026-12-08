@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Share my week · StudyFlow{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md">
+  <h1 class="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-1">Share my week</h1>
+  <p class="text-slate-500 dark:text-slate-400 mb-5">Post your week on your WhatsApp status or Instagram story. Friends who tap your link can join.</p>
+  <img src="{% url 'week_card_png' %}" alt="Your StudyFlow week card: {{ week.hours }} hours studied, {{ week.tasks_done }} tasks finished, {{ week.streak }} day streak" class="w-full rounded-3xl shadow-xl" width="540" height="675">
+  <div class="mt-5 flex flex-wrap gap-3">
+    <a href="{% url 'week_card_png' %}" download="my-studyflow-week.png" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Save picture</a>
+    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Send on WhatsApp</a>
+  </div>
+  <p class="mt-4 text-xs text-slate-500">The picture only shows numbers from your own dashboard: hours, tasks finished and streak. Study more this week and come back for a better one.</p>
+</div>
+{% endblock %}

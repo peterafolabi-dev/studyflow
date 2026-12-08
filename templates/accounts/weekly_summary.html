@@ -1,0 +1,32 @@
+{% autoescape on %}<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Your StudyFlow week</title></head>
+<body style="margin:0;padding:0;background-color:#f4f2fb;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f2fb;"><tr><td align="center" style="padding:32px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+      <tr><td align="center" style="padding:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;color:#6d28d9;">📚 StudyFlow</td></tr>
+      <tr><td style="background-color:#ffffff;border-radius:16px;border:1px solid #e9e5f5;padding:32px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+        <h1 style="margin:0 0 18px;font-size:24px;line-height:1.3;color:#111827;">Your week, {{ name }}</h1>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>
+          <td align="center" style="padding:14px 6px;background-color:#f8f7fd;border-radius:10px;"><div style="font-size:28px;font-weight:bold;color:#6d28d9;">{{ week.hours }}h</div><div style="font-size:12px;color:#6b7280;">of {{ week.goal_hours }}h goal</div></td>
+          <td width="8"></td>
+          <td align="center" style="padding:14px 6px;background-color:#f8f7fd;border-radius:10px;"><div style="font-size:28px;font-weight:bold;color:#6d28d9;">{{ week.tasks_done }}</div><div style="font-size:12px;color:#6b7280;">tasks finished</div></td>
+          <td width="8"></td>
+          <td align="center" style="padding:14px 6px;background-color:#f8f7fd;border-radius:10px;"><div style="font-size:28px;font-weight:bold;color:#6d28d9;">{{ week.streak }}</div><div style="font-size:12px;color:#6b7280;">day streak</div></td>
+        </tr></table>
+        {% if overdue %}<p style="margin:0 0 16px;font-size:15px;color:#be123c;"><strong>{{ overdue }} overdue task{{ overdue|pluralize }}.</strong> Clear the oldest one first.</p>{% endif %}
+        {% if next_week %}
+        <p style="margin:0 0 8px;font-size:15px;font-weight:bold;color:#111827;">Due next week</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+          {% for t in next_week %}<tr><td style="padding:9px 12px;border-left:3px solid #8b5cf6;background-color:#f8f7fd;font-size:15px;line-height:1.4;"><strong style="color:#111827;">{{ t.title }}</strong><br><span style="font-size:13px;color:#6b7280;">{{ t.course.name }} · {{ t.due_date|date:"D j M" }}</span></td></tr><tr><td style="height:6px;line-height:6px;font-size:0;">&nbsp;</td></tr>{% endfor %}
+        </table>
+        {% endif %}
+        {% if cards_due %}<p style="margin:0 0 18px;font-size:15px;color:#78350f;">🃏 <strong>{{ cards_due }} flashcard{{ cards_due|pluralize }}</strong> ready for review.</p>{% endif %}
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px;"><tr><td align="center" bgcolor="#7c3aed" style="border-radius:10px;"><a href="{{ dashboard_url }}" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:10px;">Open StudyFlow</a></td></tr></table>
+        <p style="margin:0;font-size:14px;color:#4b5563;">Proud of your week? <a href="{{ share_url }}" style="color:#7c3aed;font-weight:bold;">Share it as a picture</a> and bring a friend.</p>
+      </td></tr>
+      <tr><td align="center" style="padding:18px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#9ca3af;">Don't want this email? <a href="{{ unsubscribe_url }}" style="color:#7c3aed;">Turn it off with one click</a>.</td></tr>
+    </table>
+  </td></tr></table>
+</body></html>
+{% endautoescape %}

@@ -272,7 +272,7 @@ class PageHelpCoverageTests(TestCase):
         # public/legal pages (banner is for logged-in users), downloads, file endpoints, exam-taking, reader, infra
         'about', 'login', 'signup', 'privacy', 'terms', 'robots_txt', 'sitemap_xml', 'pwa_manifest',
         'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv',
-        'calendar_feed', 'calendar_reset', 'password_reset_done', 'password_reset_confirm',
+        'calendar_feed', 'calendar_reset', 'week_card_png', 'password_reset_done', 'password_reset_confirm',
         'password_reset_complete', 'password_change_done', 'admin_dashboard', 'feedback_detail',
         'arcade_quiz_questions', 'coach_add_task', 'coach_feedback', 'cbt_explain_answer',
         'respond_buddy_request', 'reserve_holding', 'return_holding', 'update_progress', 'update_status',

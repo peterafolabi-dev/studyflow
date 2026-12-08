@@ -78,6 +78,15 @@ def student_context(user, now=None):
         else:
             lines.append('Attendance: ' + ', '.join(f"{a['course'].code or a['course'].name} {a['percent']}%" for a in att[:8]) + ' (all at or above 75%).')
 
+    try:
+        from planner.study_insights import weak_topics
+        weak = weak_topics(user)[:4]
+    except Exception:  # never let an insights problem stop the coach from answering
+        weak = []
+    if weak:
+        lines.append('Weakest topics (from their own practice): ' + '; '.join(
+            f"{w['title']} {w['percent']}% ({w['detail']})" for w in weak) + '.')
+
     classes = TimetableEntry.objects.filter(user=user, day_of_week=today.weekday()).order_by('start_time')[:6]
     if classes:
         lines.append('Classes today: ' + '; '.join(f"{c.title} {c.start_time:%H:%M}-{c.end_time:%H:%M}" for c in classes) + '.')
