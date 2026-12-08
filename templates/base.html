@@ -95,6 +95,7 @@
     });
   </script>
 
+<style>body.mobile-menu-open #command-palette-trigger,body.mobile-menu-open #feedback-widget,body.mobile-menu-open #ai-chat-widget{display:none !important}</style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased flex flex-col font-sans transition-colors">
 
@@ -136,7 +137,7 @@
             </button>
             <div class="hidden group-hover:block absolute left-0 mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-xl py-2 text-sm z-40">
               <a href="{% url 'campus_hub' %}" class="block px-4 py-2 hover:bg-slate-800 font-semibold text-brand-300">Campus Hub 🏛️</a>
-              <a href="{% url 'campus_life_home' %}" class="block px-4 py-2 hover:bg-slate-800">Study Campus Life</a>
+              <a href="{% url 'campus_life_home' %}" class="block px-4 py-2 hover:bg-slate-800">Campus Life Simulator 🎮</a>
               <div class="border-t border-slate-800 my-1"></div>
               <a href="{% url 'power_tracker' %}" class="block px-4 py-2 hover:bg-slate-800">Where is Light? ⚡</a>
               <a href="{% url 'notice_board' %}" class="block px-4 py-2 hover:bg-slate-800">Notice Board 📢</a>
@@ -225,6 +226,7 @@
         <input type="search" name="q" required aria-label="Search courses, books, resources and discussions" placeholder="Search courses, books, notes..." class="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500">
       </form>
       <a href="{% url 'dashboard' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Dashboard</a>
+      <a href="{% url 'today' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-brand-300 font-medium">Today ☀️</a>
       <a href="{% url 'course_list' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Courses</a>
       <a href="{% url 'catalogue' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Library & Catalogue</a>
       <a href="{% url 'cbt_home' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-amber-300 font-medium">CBT Practice 🎯</a>
@@ -234,7 +236,7 @@
       <!-- Mobile Campus Life Header & Sublinks -->
       <div class="pt-2 border-t border-slate-800/80">
         <a href="{% url 'campus_hub' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-brand-300 font-semibold">Campus Life 🏛️</a>
-        <a href="{% url 'campus_life_home' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Study Campus Life</a>
+        <a href="{% url 'campus_life_home' %}" class="block px-3 py-1.5 rounded-lg hover:bg-slate-800 text-sm text-slate-300 pl-4">Campus Life Simulator 🎮</a>
         <div class="pl-4 space-y-1 mt-1">
           <a href="{% url 'power_tracker' %}" class="block px-3 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-300">Where is Light? ⚡</a>
           <a href="{% url 'notice_board' %}" class="block px-3 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-300">Notice Board 📢</a>
@@ -256,6 +258,9 @@
       <a href="{% url 'revision_plan' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Revision Plan 🗓️</a>
       <a href="{% url 'leaderboard' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Leaderboard 🏅</a>
       <a href="{% url 'notifications' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Notifications 🔔</a>
+      <a href="{% url 'connected' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Connected 🔗</a>
+      <a href="{% url 'help_center' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">Help center 🆘</a>
+      <div class="h-24" aria-hidden="true"></div>
     </div>
     {% endif %}
   </header>
@@ -307,13 +312,14 @@
       if(mobileBtn && mobileMenu) {
         mobileBtn.addEventListener('click', () => {
           mobileMenu.classList.toggle('hidden');
+          document.body.classList.toggle('mobile-menu-open', !mobileMenu.classList.contains('hidden'));
         });
       }
     });
   </script>
 
   {% if user.is_authenticated %}
-  <button id="command-palette-trigger" type="button" class="fixed bottom-6 left-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-slate-600 bg-slate-900/95 text-slate-200 shadow-lg backdrop-blur transition-opacity hover:bg-slate-800 sm:bottom-9 sm:left-auto sm:right-24 sm:h-auto sm:w-auto sm:rounded-xl sm:px-3 sm:py-2 sm:text-xs sm:font-semibold" aria-label="Open page navigator">
+  <button id="command-palette-trigger" type="button" class="fixed bottom-6 left-4 z-40 hidden sm:flex h-11 w-11 items-center justify-center rounded-full border border-slate-600 bg-slate-900/95 text-slate-200 shadow-lg backdrop-blur transition-opacity hover:bg-slate-800 sm:bottom-9 sm:left-auto sm:right-24 sm:h-auto sm:w-auto sm:rounded-xl sm:px-3 sm:py-2 sm:text-xs sm:font-semibold" aria-label="Open page navigator">
     <svg class="h-5 w-5 sm:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
     <span class="hidden sm:inline">Search pages</span>
     <kbd class="ml-2 hidden rounded border border-slate-600 px-1 py-0.5 sm:inline">Ctrl K</kbd>
@@ -335,7 +341,7 @@
         <a data-command-item data-search="timetable schedule" href="{% url 'timetable' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Timetable</a>
         <a data-command-item data-search="weekly plan study schedule" href="{% url 'weekly_plan' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Weekly Plan</a>
         <a data-command-item data-search="profile settings" href="{% url 'profile' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">My Profile</a>
-        <a data-command-item data-search="campus life credits avatar dorm" href="{% url 'campus_life_home' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Study Campus Life</a>
+        <a data-command-item data-search="campus life credits avatar dorm" href="{% url 'campus_life_home' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Campus Life Simulator 🎮</a>
         <a data-command-item data-search="campus hub minna" href="{% url 'campus_hub' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Campus Hub</a>
         <a data-command-item data-search="gpa grade calculator" href="{% url 'gpa_calculator' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">GPA Calculator</a>
         <a data-command-item data-search="cgpa tracker first class target semester results" href="{% url 'cgpa_tracker' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">CGPA Tracker</a>

@@ -6,16 +6,17 @@
   <p class="text-slate-500 dark:text-slate-400 mt-1">Connect with students worldwide or locally at your campus.</p>
 </div>
 
-<div class="bg-white/40 dark:bg-slate-900/40 backdrop-blur-3xl border border-white/60 dark:border-slate-700/50 rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row fade-in-up mb-28 h-[75vh] min-h-[600px] relative">
+<div class="bg-white/40 dark:bg-slate-900/40 backdrop-blur-3xl border border-white/60 dark:border-slate-700/50 rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row fade-in-up mb-4 md:mb-28 h-[calc(100dvh-15rem)] min-h-[380px] md:h-[75vh] md:min-h-[600px] relative">
+<style>@media (max-width:767px){#ai-chat-widget,#feedback-widget,#command-palette-trigger{display:none !important}}</style>
     
     <!-- Sidebar / Room Switcher -->
-    <div class="w-full md:w-72 bg-white/50 dark:bg-slate-950/50 backdrop-blur-md border-b md:border-b-0 md:border-r border-slate-200/50 dark:border-slate-800/50 p-5 flex flex-col gap-3 z-10">
-        <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 px-2 flex items-center gap-2">
+    <div class="w-full md:w-72 bg-white/50 dark:bg-slate-950/50 backdrop-blur-md border-b md:border-b-0 md:border-r border-slate-200/50 dark:border-slate-800/50 p-3 md:p-5 flex flex-col gap-3 z-10 shrink-0">
+        <h3 class="hidden md:flex font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 px-2 items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"></path></svg>
             Chat Rooms
         </h3>
         
-        <div id="room-list" class="flex flex-col gap-3"></div>
+        <div id="room-list" class="flex flex-row md:flex-col gap-2 md:gap-3 overflow-x-auto md:overflow-visible pb-1 md:pb-0"></div>
         
         <!-- Animated decorative element -->
         <div class="mt-auto hidden md:block">
@@ -30,13 +31,13 @@
     <div class="flex-1 flex flex-col relative bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] dark:bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] bg-fixed">
         
         <!-- Glass Header -->
-        <div class="absolute top-0 left-0 right-0 z-20 bg-white/70 dark:bg-slate-950/70 backdrop-blur-xl px-6 py-4 border-b border-slate-200/50 dark:border-slate-800/50 flex justify-between items-center shadow-sm">
+        <div class="absolute top-0 left-0 right-0 z-20 bg-white/70 dark:bg-slate-950/70 backdrop-blur-xl px-4 md:px-6 py-3 md:py-4 border-b border-slate-200/50 dark:border-slate-800/50 flex justify-between items-center shadow-sm">
             <div class="flex items-center gap-3">
                 <div class="relative flex h-3.5 w-3.5">
                   <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white dark:border-slate-900"></span>
                 </div>
-                <h2 id="room-title" class="font-bold text-slate-800 dark:text-white font-display text-lg tracking-wide">🌍 Global Network</h2>
+                <h2 id="room-title" class="font-bold text-slate-800 dark:text-white font-display text-base md:text-lg tracking-wide whitespace-nowrap">🌍 Global Network</h2>
             </div>
             <div class="flex items-center gap-1">
                 <button type="button" id="btn-search" aria-label="Search messages" class="p-2 rounded-xl text-slate-500 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-lg">🔍</button>
@@ -49,7 +50,7 @@
         <button id="chat-pinned" type="button" class="hidden absolute top-[4.25rem] left-4 right-4 z-10 text-left rounded-2xl bg-amber-50/95 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/60 px-4 py-2 text-xs text-amber-900 dark:text-amber-100 shadow-sm"></button>
 
         <!-- Messages Area -->
-        <div id="chat-messages" class="flex-1 p-6 pt-24 overflow-y-auto flex flex-col gap-5 pb-28 scroll-smooth">
+        <div id="chat-messages" class="flex-1 min-h-0 p-4 md:p-6 pt-20 md:pt-24 overflow-y-auto flex flex-col gap-5 pb-28 scroll-smooth">
             <!-- JS will populate -->
             <div class="flex justify-center items-center h-full">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600"></div>
@@ -172,10 +173,10 @@
             const cls = active
                 ? 'bg-gradient-to-r from-brand-500 to-brand-600 text-white font-semibold shadow-lg shadow-brand-500/30'
                 : 'hover:bg-white/60 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-medium border border-transparent hover:border-slate-200 dark:hover:border-slate-700';
-            return `<button type="button" onclick="switchRoom('${r.slug}')" id="btn-${r.slug}" class="room-btn relative w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all text-left ${cls}">
-                <span class="text-2xl">${r.icon}</span><span>${r.title}</span>
-                ${isMuted(r.slug) ? '<span class="absolute right-4 text-sm opacity-70">🔕</span>' : ''}
-                ${unread ? '<span class="absolute right-4 w-2.5 h-2.5 rounded-full bg-rose-500" aria-label="New messages"></span>' : ''}
+            return `<button type="button" onclick="switchRoom('${r.slug}')" id="btn-${r.slug}" class="room-btn relative shrink-0 md:w-full flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-3.5 rounded-2xl transition-all text-left whitespace-nowrap ${cls}">
+                <span class="text-xl md:text-2xl">${r.icon}</span><span class="text-sm md:text-base">${r.title}</span>
+                ${isMuted(r.slug) ? '<span class="ml-1 md:ml-0 md:absolute md:right-4 text-sm opacity-70">🔕</span>' : ''}
+                ${unread ? '<span class="absolute top-1.5 right-2 md:top-auto md:right-4 w-2.5 h-2.5 rounded-full bg-rose-500" aria-label="New messages"></span>' : ''}
             </button>`;
         }).join('');
         document.getElementById('btn-mute').textContent = isMuted(currentRoom) ? '🔕' : '🔔';

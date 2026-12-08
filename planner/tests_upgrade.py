@@ -238,3 +238,73 @@ class TodayFeatureTests(TestCase):
 
     def test_shortcuts_overlay_and_help_keys(self):
         self.assertContains(self.client.get(reverse('dashboard')), 'id="kb-help"')
+
+
+class MobileLayoutRegressionTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('mobi', 'm@example.com', 'pw12345!x')
+        self.user.profile.email_verified = True
+        self.user.profile.save()
+        self.client.force_login(self.user)
+
+    def test_mobile_menu_labels_and_links(self):
+        html = self.client.get(reverse('dashboard')).content.decode()
+        self.assertNotIn('>Study Campus Life<', html)
+        self.assertIn('Campus Life Simulator', html)
+        mobile = html[html.index('id="mobile-menu"'):]
+        for url in (reverse('today'), reverse('connected'), reverse('help_center')):
+            self.assertIn(f'href="{url}"', mobile)
+        self.assertIn('mobile-menu-open', html)
+
+    def test_chat_page_fits_phone_and_hides_floating_buttons(self):
+        r = self.client.get(reverse('global_chat'))
+        html = r.content.decode()
+        self.assertIn('100dvh', html)
+        self.assertIn('#feedback-widget', html)
+        self.assertNotIn('id="page-help"', html)  # tip would push the message box off-screen
+        self.assertIn('id="chat-input"', html)
+
+
+class PageHelpCoverageTests(TestCase):
+    """Every user-facing page should say what it is. Add new pages to PAGE_HELP or to this exemption list."""
+    EXEMPT_PREFIXES = ('admin', 'accounts/', 'healthz', 'reset/', 'emails/', 'calendar/', 'api')
+    EXEMPT_NAMES = {
+        # public/legal pages (banner is for logged-in users), downloads, file endpoints, exam-taking, reader, infra
+        'about', 'login', 'signup', 'privacy', 'terms', 'robots_txt', 'sitemap_xml', 'pwa_manifest',
+        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv',
+        'calendar_feed', 'calendar_reset', 'password_reset_done', 'password_reset_confirm',
+        'password_reset_complete', 'password_change_done', 'admin_dashboard', 'feedback_detail',
+        'arcade_quiz_questions', 'coach_add_task', 'coach_feedback', 'cbt_explain_answer',
+        'respond_buddy_request', 'reserve_holding', 'return_holding', 'update_progress', 'update_status',
+        'resource_ai_flashcards', 'resource_ai_quiz', 'resource_ai_studio', 'resource_ai_summarize',
+    }
+    SKIP_WORDS = ('cron', 'delete', 'toggle', 'api', 'ajax', 'submit', 'save', 'vote', 'like', 'pin', 'report', 'mark',
+                  'send', 'remove', 'reply', 'react', 'poll', 'mute', 'logout', 'verify', 'resend', 'claim',
+                  'cancel', 'approve', 'reject', 'accept', 'decline', 'snooze', 'quick', 'hide', 'block', 'rsvp',
+                  'sync', 'callback', 'stream', 'download', 'json', 'undo', 'redeem', 'resolve', 'forget',
+                  'suggest', 'memory', 'rate_', '_ics', 'unsubscribe', 'log_study', 'visibility', 'chat_',
+                  '_review', 'password_reset')
+
+    def test_every_user_facing_page_has_a_description(self):
+        from django.urls import get_resolver
+        def walk(pats, prefix=''):
+            for p in pats:
+                if hasattr(p, 'url_patterns'):
+                    yield from walk(p.url_patterns, prefix + str(p.pattern))
+                elif p.name:
+                    yield p.name, prefix + str(p.pattern)
+        missing = sorted({n for n, pat in walk(get_resolver().url_patterns)
+                          if not pat.startswith(self.EXEMPT_PREFIXES) and n not in PAGE_HELP
+                          and n not in self.EXEMPT_NAMES and not any(w in n for w in self.SKIP_WORDS)})
+        self.assertEqual(missing, [], 'Pages without a description in accounts/page_help.py')
+
+
+class FloatingSearchTests(TestCase):
+    def test_floating_search_button_is_hidden_on_phones(self):
+        user = get_user_model().objects.create_user('fab', 'f@example.com', 'pw12345!x')
+        user.profile.email_verified = True
+        user.profile.save()
+        self.client.force_login(user)
+        html = self.client.get(reverse('dashboard')).content.decode()
+        tag = html[html.index('id="command-palette-trigger"'):].split('>', 1)[0]
+        self.assertIn('hidden sm:flex', tag)
