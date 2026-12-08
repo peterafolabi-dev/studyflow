@@ -109,6 +109,22 @@
   </section>
 </div>
 
+<section class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-6 shadow-sm mb-6 fade-in-up">
+  <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+    <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">🎯 Activation funnel (people who signed up in the last 30 days)</h2>
+    {% if retention.pct is not None %}<span class="text-sm font-semibold text-slate-600 dark:text-slate-300">Week-one retention: <span class="text-brand-600 dark:text-brand-400">{{ retention.pct }}%</span> <span class="font-normal text-slate-500">({{ retention.returned }} of {{ retention.total }} came back within 7 days)</span></span>{% endif %}
+  </div>
+  <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Each bar is the share of new signups who did that thing. A big drop between two steps shows where people get lost.</p>
+  <div class="space-y-3">
+    {% for step in funnel %}
+    <div>
+      <div class="flex justify-between text-sm text-slate-700 dark:text-slate-300 mb-1"><span>{{ step.label }}</span><span class="font-bold">{{ step.count }} <span class="text-slate-400 font-normal">({{ step.pct }}%)</span></span></div>
+      <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800"><div class="h-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-brand-500" style="width: {{ step.pct }}%"></div></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
 
   <!-- Feature usage -->

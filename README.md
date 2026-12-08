@@ -1,7 +1,7 @@
 # 📚 StudyFlow
 
 [![Tests](https://github.com/peterafolabi-dev/studyflow/actions/workflows/tests.yml/badge.svg)](https://github.com/peterafolabi-dev/studyflow/actions/workflows/tests.yml)
-![Django tests](https://img.shields.io/badge/django%20tests-168%20passing-1F8A4C)
+![Django tests](https://img.shields.io/badge/django%20tests-418%20passing-1F8A4C)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB)
 ![AI](https://img.shields.io/badge/AI-Groq%20LLM-F55036)
 
@@ -10,6 +10,8 @@
 **Live:** [studyflow-xt1x.onrender.com](https://studyflow-xt1x.onrender.com) (free tier, so the first load can take ~30 seconds to wake up)
 
 StudyFlow combines planning, AI help, resource sharing and focus tools in one responsive app. Built for students at FUT Minna, and any student who wants to study smarter.
+
+**In use:** 400+ registered students. Single developer, end to end: product, Django backend, Tailwind front end, CI and deployment.
 
 <p><img src="screenshots/01-landing-mobile.png" width="260" alt="StudyFlow on a phone"> <img src="screenshots/03-research.png" width="520" alt="StudyFlow research page"></p>
 
@@ -21,7 +23,11 @@ StudyFlow combines planning, AI help, resource sharing and focus tools in one re
 - **AI output is treated as untrusted.** Model replies can contain HTML, so they're sanitised with DOMPurify before they touch the page. LaTeX is rendered with KaTeX instead of being trusted as markup.
 - **AI cost and abuse are capped.** Expensive AI features (like asking questions about a PDF) have a per-user rate limit, so one user or script can't run up the API bill.
 - **Two layers of validation.** The browser gives instant feedback on file type and size, and the server repeats every check, because client-side checks are a convenience, not security.
-- **Deploys only after green tests.** GitHub Actions runs `manage.py check`, a missing-migrations check and all 168 tests on every push, and Render can wait for CI before going live.
+- **Every page explains itself.** A dismissible tip at the top of each page says what it is for, and a test fails if a new page ships without one, so new students are never left guessing.
+- **Connected, not isolated.** A private, revocable calendar link lets Google Calendar subscribe to a student's deadlines and weekly classes, with a reminder the day before. No Google API approval needed.
+- **Measured, not guessed.** The admin analytics page has an activation funnel (signed up, added a course, added a task, studied, tracked CGPA, came back) and week-one retention, so the next fix is chosen from data.
+- **Pinned dependencies.** Every package in `requirements.txt` is pinned, and a test keeps it that way, so a rebuild can't silently change what runs in production.
+- **Deploys only after green tests.** GitHub Actions runs `manage.py check`, a missing-migrations check and all 418 tests on every push, and Render can wait for CI before going live.
 
 ---
 

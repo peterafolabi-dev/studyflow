@@ -1,18 +1,18 @@
 asgiref==3.12.1
-Django==6.1.1
+Django==6.1.4
 sqlparse==0.6.0
 reportlab==4.4.10
-dj-database-url
-psycopg[binary]
-whitenoise
-gunicorn
-groq
-django-allauth[socialaccount]
-python-dotenv
+dj-database-url==3.1.2
+psycopg[binary]==3.3.9
+whitenoise==6.12.0
+gunicorn==27.0.1
+groq==1.7.0
+django-allauth[socialaccount]==65.23.1
+python-dotenv==1.2.3
 
-PyJWT
-requests-oauthlib
-pypdf
+PyJWT==2.15.0
+requests-oauthlib==2.0.0
+pypdf==7.3.1
 cloudinary==1.47.0
 django-cloudinary-storage==0.3.0
 

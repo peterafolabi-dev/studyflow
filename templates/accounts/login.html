@@ -37,6 +37,7 @@
     </header>
 
     <div class="rounded-2xl border border-slate-200 bg-white/90 p-6 shadow-2xl shadow-slate-900/10 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80 sm:p-8">
+      {% include 'accounts/_inapp_warning.html' %}
       <a href="{% provider_login_url 'google' %}" data-login-method="google"
          class="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
         <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">

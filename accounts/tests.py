@@ -835,3 +835,57 @@ class DeleteAccountTests(TestCase):
         self.client.logout()
         resp = self.client.get(reverse('delete_account'))
         self.assertEqual(resp.status_code, 302)
+
+
+class GrowthFoundationTests(TestCase):
+    def test_login_and_signup_include_in_app_browser_warning_hidden_by_default(self):
+        for name in ('login', 'signup'):
+            html = self.client.get(reverse(name)).content.decode()
+            tag = html[html.index('id="inapp-warning"'):].split('>', 1)[0]
+            self.assertIn('display:none', tag)
+
+    def test_activation_funnel_counts_real_steps(self):
+        from datetime import date
+        from accounts.funnel import activation_funnel, week_one_retention
+        from planner.models import Course, Task
+        U = get_user_model()
+        a = U.objects.create_user('fa', 'fa@example.com', 'pw12345!x')
+        b = U.objects.create_user('fb', 'fb@example.com', 'pw12345!x')
+        Course.objects.create(user=a, name='Demo', code='DEMO 101')      # demo course does not count
+        real = Course.objects.create(user=b, name='Maths', code='MTH 101')
+        Task.objects.create(course=real, title='T', due_date=date.today())
+        steps = {s['label']: s['count'] for s in activation_funnel(30)}
+        self.assertEqual(steps['Signed up'], 2)
+        self.assertEqual(steps['Added a real course'], 1)
+        self.assertEqual(steps['Added a task'], 1)
+        self.assertEqual(steps['Came back on another day'], 0)
+        self.assertIsNone(week_one_retention(30)['pct'])  # nobody is 8+ days old yet
+
+    def test_week_one_retention_counts_return_visits(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from accounts.funnel import week_one_retention
+        from accounts.models import DailyActivity
+        U = get_user_model()
+        old = timezone.now() - timedelta(days=12)
+        a = U.objects.create_user('ra', 'ra@example.com', 'pw12345!x')
+        b = U.objects.create_user('rb', 'rb@example.com', 'pw12345!x')
+        U.objects.filter(pk__in=[a.pk, b.pk]).update(date_joined=old)
+        DailyActivity.objects.create(user=a, date=(old + timedelta(days=3)).date())
+        r = week_one_retention(30)
+        self.assertEqual((r['total'], r['returned'], r['pct']), (2, 1, 50))
+
+    def test_admin_dashboard_shows_funnel_to_staff_only(self):
+        U = get_user_model()
+        staff = U.objects.create_user('boss', 'boss@example.com', 'pw12345!x', is_staff=True)
+        staff.profile.email_verified = True
+        staff.profile.save()
+        self.client.force_login(staff)
+        self.assertContains(self.client.get(reverse('admin_dashboard')), 'Activation funnel')
+
+    def test_requirements_are_pinned(self):
+        import pathlib
+        lines = [l.strip() for l in pathlib.Path(__file__).resolve().parent.parent.joinpath('requirements.txt').read_text().splitlines()
+                 if l.strip() and not l.startswith('#')]
+        unpinned = [l for l in lines if '==' not in l]
+        self.assertEqual(unpinned, [])

@@ -1,0 +1,20 @@
+<div id="inapp-warning" style="display:none" role="alert"
+     class="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-100">
+  <strong>Opened inside another app?</strong> Google blocks sign-in here. Tap the ⋮ or share menu and choose
+  <em>Open in browser</em> (Chrome), or log in with your username below.
+  <button type="button" id="inapp-copy" class="mt-2 block rounded-lg border border-amber-500/50 px-3 py-1 text-xs font-semibold">Copy this page's link</button>
+</div>
+<script>
+  (function () {
+    var ua = navigator.userAgent || '';
+    // Facebook, Instagram, WhatsApp, TikTok, Snapchat, LINE, WeChat, Telegram and Android WebViews.
+    var inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|TikTok|musical_ly|Snapchat|Line\/|MicroMessenger|Telegram|; wv\)/i.test(ua);
+    if (!inApp) return;
+    document.getElementById('inapp-warning').style.display = '';
+    document.getElementById('inapp-copy').addEventListener('click', function () {
+      var b = this;
+      try { navigator.clipboard.writeText(location.href).then(function () { b.textContent = 'Copied. Paste it in Chrome'; }); }
+      catch (e) { b.textContent = location.href; }
+    });
+  })();
+</script>

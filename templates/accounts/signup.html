@@ -18,6 +18,7 @@
     <div class="bg-white dark:bg-slate-900/60 backdrop-blur-xl py-8 px-4 shadow-2xl sm:rounded-2xl sm:px-10 border border-slate-200 dark:border-white/10">
       
       <!-- Google OAuth Button -->
+      {% include 'accounts/_inapp_warning.html' %}
       <a href="{% provider_login_url 'google' %}" data-login-method="google"
          class="flex items-center justify-center gap-3 w-full bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/50 rounded-xl py-3.5 px-4 text-sm font-semibold transition hover:-translate-y-0.5 hover:shadow-md hover:bg-slate-50 dark:hover:bg-slate-700">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">

@@ -1,3 +1,4 @@
+import hashlib
 import io
 
 from django.conf import settings
@@ -57,7 +58,7 @@ class Resource(models.Model):
 
         if getattr(settings, 'USING_CLOUD_STORAGE', False):
             # Cloud lookups are a network call, so remember the answer for a few minutes.
-            return cache.get_or_set(f'resource-file-ok:{self.pk}:{self.file.name}', _exists, 600)
+            return cache.get_or_set(f'resource-file-ok:{self.pk}:{hashlib.sha1(self.file.name.encode()).hexdigest()}', _exists, 600)
         return _exists()
 
     @property

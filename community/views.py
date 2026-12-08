@@ -465,7 +465,11 @@ def admin_dashboard(request):
     recent_feedback = Feedback.objects.select_related('user')[:20]
     avg_rating = Feedback.objects.aggregate(avg=models.Avg('rating'))['avg'] or 0
 
+    from accounts.funnel import activation_funnel, week_one_retention
+
     context = {
+        'funnel': activation_funnel(30),
+        'retention': week_one_retention(30),
         'total_users': User.objects.filter(is_active=True).count(),
         'active_users': active_user_count(7),
         'active_today': active_user_count(1),
