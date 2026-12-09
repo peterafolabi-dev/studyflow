@@ -14,3 +14,8 @@
   </ul>
 </section>
 {% endif %}
+{% if not exams and missing_exam_count %}
+<section class="mb-6 rounded-2xl border border-dashed border-rose-300/50 p-3 text-sm text-slate-600 dark:text-slate-300">
+  📝 Add your exam dates to see a countdown, get revision plans and calendar reminders. <a class="font-semibold underline" href="{% url 'course_list' %}">Open your courses</a>
+</section>
+{% endif %}

@@ -173,6 +173,7 @@ def dashboard(request):
         'has_pomodoro': has_pomodoro,
         'next_action': next_action,
         'exams': exams,
+        'missing_exam_count': Course.objects.filter(user=request.user, exam_date__isnull=True).exclude(code='DEMO 101').count() if not exams else 0,
         'week': week,
         'upcoming_class': upcoming_class,
         'upcoming_offset': upcoming_offset,

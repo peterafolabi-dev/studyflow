@@ -81,6 +81,7 @@ def today(request):
         'cards_due': Flashcard.objects.filter(deck__course__user=user, next_review_date__lte=d).count(),
         'week': week_summary(user),
         'exams': upcoming_exams(user),
+        'missing_exam_count': Course.objects.filter(user=user, exam_date__isnull=True).exclude(code='DEMO 101').count(),
         'courses': Course.objects.filter(user=user),
     })
 

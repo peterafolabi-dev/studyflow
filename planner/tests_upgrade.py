@@ -349,3 +349,13 @@ class ExamTargetTests(TestCase):
         self.client.login(username='tgt', password='pw12345!x')
         r = self.client.get(reverse('exam_target'))
         self.assertContains(r, 'What do I need in the exam')
+
+
+class ExamNudgeTests(TestCase):
+    def test_nudge_when_courses_have_no_exam_dates(self):
+        from django.contrib.auth.models import User
+        from .models import Course
+        u = User.objects.create_user('nudge', password='pw12345!x')
+        Course.objects.create(user=u, name='Physics', code='PHY 101')
+        self.client.login(username='nudge', password='pw12345!x')
+        self.assertContains(self.client.get(reverse('today')), 'Add your exam dates')
