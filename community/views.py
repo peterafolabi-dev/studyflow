@@ -421,67 +421,36 @@ def admin_dashboard(request):
         from django.core.exceptions import PermissionDenied
         raise PermissionDenied
 
-    User = get_user_model()
-    today = timezone.localdate()
-    thirty_days_ago = today - timedelta(days=30)
+    from .analytics import platform_analytics, series_csv
+    from accounts.funnel import activation_funnel, week_one_retention
 
-    # Signups over last 30 days
-    signups = (
-        User.objects.filter(date_joined__date__gte=thirty_days_ago)
-        .annotate(day=TruncDate('date_joined'))
-        .values('day')
-        .annotate(count=Count('id'))
-        .order_by('day')
-    )
-
-    online_users = get_online_users()
-
-    # Daily active users for the last 14 days, zero-filled so quiet days still show.
-    chart_start = today - timedelta(days=13)
-    dau_counts = dict(
-        DailyActivity.objects.filter(date__gte=chart_start, user__is_active=True)
-        .values('date').annotate(count=Count('user', distinct=True)).values_list('date', 'count')
-    )
-    dau_series = [
-        {'day': chart_start + timedelta(days=i), 'count': dau_counts.get(chart_start + timedelta(days=i), 0)}
-        for i in range(14)
-    ]
-    dau_peak = max([point['count'] for point in dau_series] + [1])
-    for point in dau_series:
-        point['pct'] = round(point['count'] * 100 / dau_peak)
+    try:
+        days = int(request.GET.get('days', 30))
+    except ValueError:
+        days = 30
+    analytics = platform_analytics(days)
+    if request.GET.get('export') == 'csv':
+        from django.http import HttpResponse
+        resp = HttpResponse(series_csv(analytics), content_type='text/csv')
+        resp['Content-Disposition'] = f'attachment; filename="studyflow-analytics-{analytics["days"]}d.csv"'
+        return resp
 
     recent_logins = LoginRecord.objects.select_related('user').order_by('-timestamp')[:25]
-
-    # Feature usage this week
-    week_ago = today - timedelta(days=7)
-    feature_usage = {
-        'Pomodoro sessions': StudySession.objects.filter(date__gte=week_ago).count(),
-        'Flashcard reviews': XPLog.objects.filter(reason='flashcard', created_at__date__gte=week_ago).count(),
-        'Tasks completed': XPLog.objects.filter(reason='task_done', created_at__date__gte=week_ago).count(),
-        'Quizzes done': XPLog.objects.filter(reason='quiz_done', created_at__date__gte=week_ago).count(),
-    }
-
-    # Recent feedback
     recent_feedback = Feedback.objects.select_related('user')[:20]
     avg_rating = Feedback.objects.aggregate(avg=models.Avg('rating'))['avg'] or 0
 
-    from accounts.funnel import activation_funnel, week_one_retention
-
     context = {
+        **analytics,
+        'active_today': analytics['dau'],
+        'active_users': active_user_count(7),
+        'active_30d': analytics['mau'],
+        'dau_series': analytics['series'][-14:],
         'funnel': activation_funnel(30),
         'retention': week_one_retention(30),
-        'total_users': User.objects.filter(is_active=True).count(),
-        'active_users': active_user_count(7),
-        'active_today': active_user_count(1),
-        'active_30d': active_user_count(30),
-        'dau_series': dau_series,
-        'online_users': online_users,
+        'online_users': get_online_users(),
         'recent_logins': recent_logins,
         'total_login_records': LoginRecord.objects.count(),
         'online_window_minutes': int(ONLINE_WINDOW.total_seconds() // 60),
-        'total_signups_30d': User.objects.filter(date_joined__date__gte=thirty_days_ago).count(),
-        'signups': list(signups),
-        'feature_usage': feature_usage,
         'recent_feedback': recent_feedback,
         'avg_rating': round(avg_rating, 1),
         'feedback_count': Feedback.objects.count(),
