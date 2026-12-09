@@ -14,6 +14,7 @@ PAGE_HELP = {
     'timetable': ("Timetable", "Add your lectures and exams. They feed your weekly plan, and you can export the whole thing to Google Calendar."),
     'attendance': ("Attendance", "Mark the lectures you attend so you can see where you stand before exams."),
     'cgpa_tracker': ("CGPA tracker", "Add a semester, then each course's units and grade. It works out your CGPA and what you need to reach your target."),
+    'exam_target': ("What do I need in the exam?", "Type your CA score and the grade you want. It tells you the exam mark you need."),
     'gpa_calculator': ("GPA calculator", "A quick one-off GPA check. To keep results over semesters, use the CGPA tracker."),
     'flashcards': ("Flashcards", "Make cards (or let the AI make them from a PDF). Rate each one honestly and StudyFlow schedules when you see it again."),
     'study_room': ("Study room", "Run a focus timer (Pomodoro). Each finished session is logged to your progress."),

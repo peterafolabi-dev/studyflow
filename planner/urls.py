@@ -34,6 +34,7 @@ urlpatterns = [
     path('tasks/<int:pk>/delete/', views.task_delete, name='task_delete'),
     path('tasks/<int:pk>/toggle/', views.task_toggle, name='task_toggle'),
     path('search/', views.global_search, name='global_search'),
+    path('exam-target/', views.exam_target, name='exam_target'),
     path('gpa-calculator/', views.gpa_calculator, name='gpa_calculator'),
     path('cgpa/', academic_views.cgpa_tracker, name='cgpa_tracker'),
     path('cgpa/semesters/new/', academic_views.semester_create, name='semester_create'),

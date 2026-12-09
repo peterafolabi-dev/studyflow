@@ -339,3 +339,13 @@ class ExamCountdownTests(TestCase):
     def test_coach_context_mentions_exam(self):
         from .coach.context import student_context
         self.assertIn('MTH 101', student_context(self.user))
+
+
+class ExamTargetTests(TestCase):
+    def test_requires_login_and_renders(self):
+        from django.contrib.auth.models import User
+        self.assertEqual(self.client.get(reverse('exam_target')).status_code, 302)
+        User.objects.create_user('tgt', password='pw12345!x')
+        self.client.login(username='tgt', password='pw12345!x')
+        r = self.client.get(reverse('exam_target'))
+        self.assertContains(r, 'What do I need in the exam')

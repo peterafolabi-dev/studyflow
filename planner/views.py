@@ -408,6 +408,11 @@ def gpa_calculator(request):
 
 
 @login_required
+def exam_target(request):
+    return render(request, 'planner/exam_target.html')
+
+
+@login_required
 def timetable(request):
     entries = TimetableEntry.objects.filter(user=request.user).select_related('course')
     days = [

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}What do I need in the exam? · StudyFlow{% endblock %}
+{% block content %}
+<div class="max-w-2xl">
+  <h1 class="font-display text-2xl font-bold text-brand-800 dark:text-brand-200 mb-1">🎯 What do I need in the exam?</h1>
+  <p class="text-slate-500 dark:text-slate-400 mb-6">Enter your continuous assessment (CA) score and pick the grade you want. See the exam score that gets you there.</p>
+  <div class="rounded-2xl border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <label class="text-sm font-medium">CA score earned
+        <input id="et-ca" type="number" min="0" step="0.5" value="20" class="mt-1 w-full rounded-lg border border-brand-200 dark:border-slate-700 bg-transparent px-3 py-2"></label>
+      <label class="text-sm font-medium">CA is out of
+        <input id="et-ca-max" type="number" min="1" value="30" class="mt-1 w-full rounded-lg border border-brand-200 dark:border-slate-700 bg-transparent px-3 py-2"></label>
+    </div>
+    <p class="text-xs text-slate-500">Exam is worth <span id="et-exam-max">70</span> marks (total 100). Most Nigerian universities use 30 CA + 70 exam.</p>
+    <div>
+      <p class="text-sm font-medium mb-1">Grade you want</p>
+      <div id="et-grades" class="flex flex-wrap gap-2"></div>
+    </div>
+    <div id="et-result" class="rounded-xl bg-brand-50 dark:bg-slate-800 p-4" aria-live="polite"></div>
+  </div>
+  <p class="text-xs text-slate-500 mt-3">Uses the common scale A 70+, B 60+, C 50+, D 45+, E 40+. Your school's cut-offs may differ.</p>
+</div>
+<script>
+(function(){
+  var grades=[['A',70],['B',60],['C',50],['D',45],['E',40]], target=70;
+  var wrap=document.getElementById('et-grades'), ca=document.getElementById('et-ca'), cm=document.getElementById('et-ca-max');
+  function render(){
+    var caV=parseFloat(ca.value)||0, caMax=parseFloat(cm.value)||30;
+    if(caMax>100) caMax=100;
+    var examMax=100-caMax; document.getElementById('et-exam-max').textContent=examMax;
+    var need=target-caV, out=document.getElementById('et-result'), g=grades.filter(function(x){return x[1]===target})[0][0];
+    var msg;
+    if(caV>caMax) msg='CA score cannot be more than '+caMax+'.';
+    else if(need<=0) msg='🎉 You already have '+caV+'. That is enough for '+g+' even with 0 in the exam.';
+    else if(need>examMax) msg='Grade '+g+' needs '+need+' in the exam, but it is only out of '+examMax+'. Try a lower grade: '+grades.filter(function(x){return x[1]-caV<=examMax}).map(function(x){return x[0]}).slice(0,1).join('')+' is the best still possible.';
+    else msg='You need <strong>'+need+' / '+examMax+'</strong> ('+Math.round(need/examMax*100)+'%) in the exam to get '+g+'.';
+    out.innerHTML='<p class="font-display text-lg">'+msg+'</p>';
+  }
+  grades.forEach(function(x){
+    var b=document.createElement('button'); b.type='button'; b.textContent=x[0]+' ('+x[1]+'+)';
+    b.className='rounded-lg border border-brand-200 dark:border-slate-700 px-3 py-1.5 text-sm font-semibold';
+    b.onclick=function(){target=x[1];[].forEach.call(wrap.children,function(c){c.classList.remove('bg-brand-600','text-white')});b.classList.add('bg-brand-600','text-white');render();};
+    if(x[1]===70) b.classList.add('bg-brand-600','text-white');
+    wrap.appendChild(b);
+  });
+  ca.oninput=cm.oninput=render; render();
+})();
+</script>
+{% endblock %}
