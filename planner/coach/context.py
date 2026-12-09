@@ -49,6 +49,11 @@ def student_context(user, now=None):
     if not overdue and not upcoming and courses:
         lines.append('No open deadlines in the next 14 days.')
 
+    exams = Course.objects.filter(user=user, exam_date__gte=today).order_by('exam_date')[:5]
+    if exams:
+        lines.append('Exams: ' + '; '.join(
+            f"{c.code or c.name} on {c.exam_date:%a %d %b} ({(c.exam_date - today).days} days)" for c in exams) + '.')
+
     due_cards = Flashcard.objects.filter(deck__course__user=user, next_review_date__lte=today).count()
     if due_cards:
         lines.append(f"{due_cards} flashcard{'s' if due_cards != 1 else ''} due for review today.")

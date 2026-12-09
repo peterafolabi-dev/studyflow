@@ -308,3 +308,34 @@ class FloatingSearchTests(TestCase):
         html = self.client.get(reverse('dashboard')).content.decode()
         tag = html[html.index('id="command-palette-trigger"'):].split('>', 1)[0]
         self.assertIn('hidden sm:flex', tag)
+
+
+class ExamCountdownTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from django.utils import timezone
+        from datetime import timedelta
+        from .models import Course
+        self.user = User.objects.create_user('exam', password='pw12345!x')
+        self.today = timezone.localdate()
+        Course.objects.create(user=self.user, name='Calculus', code='MTH 101', exam_date=self.today + timedelta(days=3))
+        self.client.login(username='exam', password='pw12345!x')
+
+    def test_upcoming_exams_helper(self):
+        from .today import upcoming_exams
+        ex = upcoming_exams(self.user)
+        self.assertEqual(ex[0]['days_left'], 3)
+
+    def test_countdown_on_dashboard_and_today(self):
+        for name in ('dashboard', 'today'):
+            r = self.client.get(reverse(name))
+            self.assertContains(r, 'Exam countdown')
+            self.assertContains(r, 'MTH 101')
+
+    def test_exam_in_calendar_feed(self):
+        from .ics import build_calendar
+        self.assertIn('EXAM: MTH 101', build_calendar(self.user, True, 'x'))
+
+    def test_coach_context_mentions_exam(self):
+        from .coach.context import student_context
+        self.assertIn('MTH 101', student_context(self.user))

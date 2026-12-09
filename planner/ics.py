@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from .models import Task, TimetableEntry
+from .models import Course, Task, TimetableEntry
 
 TZ = 'Africa/Lagos'
 
@@ -29,6 +29,17 @@ def build_calendar(user, include_timetable=False, name='StudyFlow'):
             f'DTSTART;VALUE=DATE:{start}', f'DTEND;VALUE=DATE:{end}',
             f'SUMMARY:{esc(f"{task.course.code or task.course.name}: {task.title}")}',
             'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Due tomorrow', 'TRIGGER:-P1D', 'END:VALARM',
+            'END:VEVENT',
+        ]
+    for c in Course.objects.filter(user=user, exam_date__gte=timezone.localdate()):
+        start = c.exam_date.strftime('%Y%m%d')
+        end = (c.exam_date + timedelta(days=1)).strftime('%Y%m%d')
+        lines += [
+            'BEGIN:VEVENT', f'UID:studyflow-exam-{c.pk}@studyflow.local', f'DTSTAMP:{stamp}',
+            f'DTSTART;VALUE=DATE:{start}', f'DTEND;VALUE=DATE:{end}',
+            f'SUMMARY:{esc(f"EXAM: {c.code or c.name}")}',
+            'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Exam in one week', 'TRIGGER:-P7D', 'END:VALARM',
+            'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Exam tomorrow', 'TRIGGER:-P1D', 'END:VALARM',
             'END:VEVENT',
         ]
     if include_timetable:

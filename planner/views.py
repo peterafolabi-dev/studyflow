@@ -116,7 +116,8 @@ def dashboard(request):
     onboarding_percentage = int((onboarding_completed / onboarding_total) * 100)
     show_onboarding = onboarding_completed < onboarding_total
 
-    from .today import week_summary, next_class
+    from .today import week_summary, next_class, upcoming_exams
+    exams = upcoming_exams(request.user)
     week = week_summary(request.user)
     upcoming_class, upcoming_offset = next_class(request.user)
     overdue_count = open_tasks.filter(due_date__lt=today).count()
@@ -124,6 +125,12 @@ def dashboard(request):
         next_action = {'icon': '⏰', 'title': f'{overdue_count} task{"s" if overdue_count != 1 else ""} overdue',
                        'text': 'Clear the oldest one first. Even 25 minutes helps.',
                        'url': reverse('task_list'), 'cta': 'Open tasks'}
+    elif exams and exams[0]['days_left'] <= 7:
+        e = exams[0]
+        when = 'today' if e['days_left'] == 0 else ('tomorrow' if e['days_left'] == 1 else f"in {e['days_left']} days")
+        next_action = {'icon': '📝', 'title': f"{e['course'].code or e['course'].name} exam {when}",
+                       'text': 'Your revision plan splits your study time across your exams and boosts your weak topics.',
+                       'url': reverse('revision_plan'), 'cta': 'Open revision plan'}
     elif due_flashcards_count:
         next_action = {'icon': '🃏', 'title': f'{due_flashcards_count} flashcard{"s" if due_flashcards_count != 1 else ""} due',
                        'text': 'Short reviews now beat long cramming later.',
@@ -165,6 +172,7 @@ def dashboard(request):
         'has_done_tasks': has_done_tasks,
         'has_pomodoro': has_pomodoro,
         'next_action': next_action,
+        'exams': exams,
         'week': week,
         'upcoming_class': upcoming_class,
         'upcoming_offset': upcoming_offset,

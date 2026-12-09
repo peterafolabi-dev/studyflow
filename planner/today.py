@@ -38,6 +38,13 @@ def week_summary(user):
     }
 
 
+def upcoming_exams(user, limit=3, today=None):
+    """The student's next exams (soonest first), each with how many days are left."""
+    today = today or timezone.localdate()
+    courses = Course.objects.filter(user=user, exam_date__gte=today).order_by('exam_date')[:limit]
+    return [{'course': c, 'days_left': (c.exam_date - today).days} for c in courses]
+
+
 def next_class(user, now=None):
     """The class happening now or next (looks up to a week ahead). Returns (entry, day_offset) or (None, None)."""
     now = now or timezone.localtime()
@@ -73,6 +80,7 @@ def today(request):
         'upcoming': open_tasks.filter(due_date__gt=d, due_date__lte=d + timedelta(days=3)),
         'cards_due': Flashcard.objects.filter(deck__course__user=user, next_review_date__lte=d).count(),
         'week': week_summary(user),
+        'exams': upcoming_exams(user),
         'courses': Course.objects.filter(user=user),
     })
 

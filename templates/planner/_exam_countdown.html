@@ -1,0 +1,16 @@
+{% if exams %}
+<section class="mb-6 rounded-2xl border border-rose-400/30 bg-rose-500/10 p-4" aria-label="Upcoming exams">
+  <div class="flex items-center justify-between mb-2">
+    <h2 class="font-display text-sm font-bold uppercase tracking-wide text-rose-600 dark:text-rose-300">📝 Exam countdown</h2>
+    <a href="{% url 'revision_plan' %}" class="text-xs font-semibold text-rose-600 dark:text-rose-300">Revision plan →</a>
+  </div>
+  <ul class="grid gap-2 sm:grid-cols-3">
+    {% for e in exams %}
+    <li class="rounded-xl bg-white/60 dark:bg-slate-900/50 px-3 py-2">
+      <div class="font-display text-2xl font-bold text-slate-900 dark:text-white">{% if e.days_left == 0 %}Today{% else %}{{ e.days_left }}<span class="text-sm font-medium text-slate-500"> day{{ e.days_left|pluralize }}</span>{% endif %}</div>
+      <div class="text-xs text-slate-600 dark:text-slate-300 truncate">{{ e.course.code|default:e.course.name }} · {{ e.course.exam_date|date:"D j M" }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

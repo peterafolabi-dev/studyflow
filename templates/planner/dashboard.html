@@ -124,6 +124,7 @@
     <!-- Main Column (Tasks & Courses) -->
     <div class="md:col-span-2 flex flex-col gap-6">
       
+{% include 'planner/_exam_countdown.html' %}
       {% include 'planner/_week_strip.html' %}
       {% if upcoming_class %}
         <a href="{% url 'today' %}" class="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-4 hover:border-brand-400 transition">
