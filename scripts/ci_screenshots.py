@@ -58,6 +58,9 @@ def main(out):
         pg.fill('input[type=password]', 'Ci-demo-pass-123')
         pg.keyboard.press('Enter')
         pg.wait_for_timeout(2500)
+        pg.screenshot(path=f'{out}/after-login.png')
+        with open(f'{out}/debug.txt', 'w') as fh:
+            fh.write(pg.url + '\n' + pg.inner_text('body')[:1500])
         for name, path in PAGES:
             pg.goto(BASE + path)
             pg.wait_for_timeout(1000)
