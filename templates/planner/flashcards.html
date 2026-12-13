@@ -162,6 +162,9 @@
             + Add Card
           </button>
 
+          <a href="{% url 'deck_export' deck.pk %}" class="rounded-xl border border-brand-200 dark:border-slate-700 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-slate-800 font-medium px-3 py-2 text-xs transition" title="Download this deck as a CSV file">⬇ CSV</a>
+          <button type="button" onclick="var e=document.getElementById('import-{{ deck.pk }}');e.style.display=e.style.display==='none'?'block':'none'" class="rounded-xl border border-brand-200 dark:border-slate-700 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-slate-800 font-medium px-3 py-2 text-xs transition">⬆ Import</button>
+
           <form method="post" class="inline" onsubmit="return confirm('Delete deck \"{{ deck.title }}\" and all its cards?')">
             {% csrf_token %}
             <input type="hidden" name="action" value="delete_deck">
@@ -172,6 +175,16 @@
             </button>
           </form>
         </div>
+      </div>
+
+      <div id="import-{{ deck.pk }}" style="display:none;" class="mb-5 rounded-2xl bg-brand-50/70 dark:bg-slate-800/70 border border-brand-200 dark:border-slate-700/80 p-5">
+        <form method="post" action="{% url 'deck_import' deck.pk %}" enctype="multipart/form-data" class="space-y-3">
+          {% csrf_token %}
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Import many cards at once</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Paste one card per line as <code>question, answer</code>. Tab-separated text exported from Quizlet or Anki works too. Up to 500 cards.</p>
+          <textarea name="cards" rows="5" class="w-full rounded-xl border border-brand-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" placeholder="What is a limit?, The value a function approaches"></textarea>
+          <div class="flex flex-wrap items-center gap-3"><input type="file" name="file" accept=".csv,.txt" class="text-xs"><button type="submit" class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium px-4 py-2 text-xs">Import cards</button></div>
+        </form>
       </div>
 
       <!-- Add card box (hidden by default) -->

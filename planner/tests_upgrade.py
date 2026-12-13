@@ -271,7 +271,7 @@ class PageHelpCoverageTests(TestCase):
     EXEMPT_NAMES = {
         # public/legal pages (banner is for logged-in users), downloads, file endpoints, exam-taking, reader, infra
         'about', 'login', 'signup', 'privacy', 'terms', 'robots_txt', 'sitemap_xml', 'pwa_manifest',
-        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv',
+        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv', 'deck_export', 'deck_import',
         'calendar_feed', 'calendar_reset', 'week_card_png', 'password_reset_done', 'password_reset_confirm',
         'password_reset_complete', 'password_change_done', 'admin_dashboard', 'feedback_detail',
         'arcade_quiz_questions', 'coach_add_task', 'coach_feedback', 'cbt_explain_answer',
@@ -395,3 +395,38 @@ class HeatmapAndLevelTests(TestCase):
         Course.objects.create(user=self.user, name='Algebra', code='MTH 102', exam_date=timezone.localdate() + timedelta(days=5))
         self.assertNotContains(self.client.get(reverse('dashboard')), 'Exam countdown')
         self.assertContains(self.client.get(reverse('today')), 'Exam countdown')
+
+
+class DeckImportExportTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from .models import Course, FlashcardDeck
+        self.user = User.objects.create_user('deck', password='pw12345!x')
+        self.other = User.objects.create_user('deck2', password='pw12345!x')
+        course = Course.objects.create(user=self.user, name='Bio', code='BIO 101')
+        self.deck = FlashcardDeck.objects.create(course=course, title='Cells')
+        self.client.login(username='deck', password='pw12345!x')
+
+    def test_parse_comma_tab_and_header(self):
+        from .deck_io import parse_cards
+        self.assertEqual(parse_cards('front,back\nA,B\nC,D, more'), [('A', 'B'), ('C', 'D, more')])
+        self.assertEqual(parse_cards('Q1\tA1\nQ2\tA2'), [('Q1', 'A1'), ('Q2', 'A2')])
+        self.assertEqual(parse_cards('only one column\n\n'), [])
+
+    def test_import_then_export(self):
+        r = self.client.post(reverse('deck_import', args=[self.deck.pk]), {'cards': 'Nucleus, Holds DNA\nRibosome, Makes protein'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.deck.cards.count(), 2)
+        csv_out = self.client.get(reverse('deck_export', args=[self.deck.pk])).content.decode()
+        self.assertIn('Nucleus,Holds DNA', csv_out)
+
+    def test_export_blocks_formula_injection(self):
+        from .models import Flashcard
+        Flashcard.objects.create(deck=self.deck, front='=HYPERLINK("x")', back='ok')
+        out = self.client.get(reverse('deck_export', args=[self.deck.pk])).content.decode()
+        self.assertNotIn('\n=HYPERLINK', out)
+
+    def test_other_users_cannot_touch_deck(self):
+        self.client.login(username='deck2', password='pw12345!x')
+        self.assertEqual(self.client.get(reverse('deck_export', args=[self.deck.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('deck_import', args=[self.deck.pk]), {'cards': 'a,b'}).status_code, 404)

@@ -1,0 +1,42 @@
+# Boots the app on a throwaway database, logs in as a demo student and screenshots the key pages.
+# Download the images from the run's "Artifacts" section.
+name: UI screenshots
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SECRET_KEY: ci-only-not-a-real-secret
+      DEBUG: 'True'
+      GROQ_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python manage.py migrate --noinput
+      - name: Start the app
+        run: |
+          python manage.py runserver 127.0.0.1:8000 --noreload > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/healthz/ && break; sleep 1; done
+      - name: Take screenshots
+        run: python scripts/ci_screenshots.py shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: |
+            shots/*.png
+            server.log

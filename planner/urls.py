@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import academic_views, coach_views, games, views
+from . import academic_views, coach_views, deck_io, games, views
 
 from . import today as today_views
 
@@ -49,6 +49,8 @@ urlpatterns = [
     path('study/', views.study_room, name='study_room'),
     path('study/log/', views.log_study, name='log_study'),
     path('flashcards/', views.flashcard_hubs, name='flashcards'),
+    path('flashcards/<int:pk>/export.csv', deck_io.deck_export, name='deck_export'),
+    path('flashcards/<int:pk>/import/', deck_io.deck_import, name='deck_import'),
     path('flashcards/<int:pk>/review/', views.flashcard_rate_review, name='flashcard_rate_review'),
     path('timetable/new/', views.timetable_create, name='timetable_create'),
     path('timetable/<int:pk>/edit/', views.timetable_update, name='timetable_update'),
