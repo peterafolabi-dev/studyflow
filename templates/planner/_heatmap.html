@@ -1,0 +1,20 @@
+<section class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5 sm:p-6 shadow-sm mb-8 fade-in-up" aria-label="Study activity, last {{ heatmap.weeks }} weeks">
+  <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+    <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">🗓️ Your last {{ heatmap.weeks }} weeks</h2>
+    <p class="text-sm text-slate-500 dark:text-slate-400"><strong class="text-slate-900 dark:text-white">{{ heatmap.active_days }}</strong> active days · <strong class="text-slate-900 dark:text-white">{{ heatmap.hours }}</strong> h studied</p>
+  </div>
+  <div class="overflow-x-auto pb-1">
+    <div class="flex gap-1 min-w-[320px]">
+      {% for col in heatmap.columns %}
+      <div class="flex flex-col gap-1 flex-1 min-w-0">
+        <span class="h-3 text-[9px] leading-3 text-slate-400">{{ col.label }}</span>
+        {% for cell in col.cells %}
+        <span title="{{ cell.tip }}" class="block w-full aspect-square max-h-6 rounded-[4px] {% if cell.level is None %}opacity-0{% elif cell.level == 0 %}bg-slate-200 dark:bg-slate-800{% elif cell.level == 1 %}bg-emerald-200 dark:bg-emerald-900{% elif cell.level == 2 %}bg-emerald-400 dark:bg-emerald-700{% elif cell.level == 3 %}bg-emerald-500 dark:bg-emerald-500{% else %}bg-emerald-600 dark:bg-emerald-400{% endif %}"></span>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400">Less
+    <span class="w-3 h-3 rounded-[3px] bg-slate-200 dark:bg-slate-800"></span><span class="w-3 h-3 rounded-[3px] bg-emerald-200 dark:bg-emerald-900"></span><span class="w-3 h-3 rounded-[3px] bg-emerald-400 dark:bg-emerald-700"></span><span class="w-3 h-3 rounded-[3px] bg-emerald-500"></span><span class="w-3 h-3 rounded-[3px] bg-emerald-600 dark:bg-emerald-400"></span> More</p>
+</section>

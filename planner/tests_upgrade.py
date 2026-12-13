@@ -327,10 +327,10 @@ class ExamCountdownTests(TestCase):
         self.assertEqual(ex[0]['days_left'], 3)
 
     def test_countdown_on_dashboard_and_today(self):
-        for name in ('dashboard', 'today'):
-            r = self.client.get(reverse(name))
-            self.assertContains(r, 'Exam countdown')
-            self.assertContains(r, 'MTH 101')
+        r = self.client.get(reverse('today'))
+        self.assertContains(r, 'Exam countdown')
+        self.assertContains(r, 'MTH 101')
+        self.assertContains(self.client.get(reverse('dashboard')), 'MTH 101')  # via the Next exam card
 
     def test_exam_in_calendar_feed(self):
         from .ics import build_calendar
@@ -359,3 +359,39 @@ class ExamNudgeTests(TestCase):
         Course.objects.create(user=u, name='Physics', code='PHY 101')
         self.client.login(username='nudge', password='pw12345!x')
         self.assertContains(self.client.get(reverse('today')), 'Add your exam dates')
+
+
+class HeatmapAndLevelTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.user = User.objects.create_user('heat', password='pw12345!x')
+        self.client.login(username='heat', password='pw12345!x')
+
+    def test_level_info(self):
+        from .heatmap import level_info
+        info = level_info(450)
+        self.assertEqual((info['level'], info['xp_in_level'], info['xp_to_next']), (3, 50, 150))
+
+    def test_heatmap_marks_active_day(self):
+        from .heatmap import activity_heatmap
+        from .models import StudySession, XPLog
+        StudySession.objects.create(user=self.user, duration_minutes=60)
+        XPLog.objects.create(user=self.user, reason='task_done', points=10)
+        h = activity_heatmap(self.user)
+        self.assertEqual(len(h['columns']), 16)
+        self.assertEqual(h['active_days'], 1)
+        self.assertEqual(h['hours'], 1.0)
+        cells = [c for col in h['columns'] for c in col['cells'] if c['level'] is not None]
+        self.assertTrue(any(c['level'] >= 2 for c in cells))
+
+    def test_pages_render(self):
+        self.assertContains(self.client.get(reverse('progress')), 'Your last 16 weeks')
+        self.assertContains(self.client.get(reverse('dashboard')), 'Level 1')
+
+    def test_dashboard_has_no_duplicate_exam_countdown(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Course
+        Course.objects.create(user=self.user, name='Algebra', code='MTH 102', exam_date=timezone.localdate() + timedelta(days=5))
+        self.assertNotContains(self.client.get(reverse('dashboard')), 'Exam countdown')
+        self.assertContains(self.client.get(reverse('today')), 'Exam countdown')

@@ -117,6 +117,8 @@ def dashboard(request):
     show_onboarding = onboarding_completed < onboarding_total
 
     from .today import week_summary, next_class, upcoming_exams
+    from .heatmap import level_info
+    from .models import XPLog
     exams = upcoming_exams(request.user)
     week = week_summary(request.user)
     upcoming_class, upcoming_offset = next_class(request.user)
@@ -173,6 +175,7 @@ def dashboard(request):
         'has_pomodoro': has_pomodoro,
         'next_action': next_action,
         'exams': exams,
+        'lvl': level_info(XPLog.total_xp(request.user)),
         'missing_exam_count': Course.objects.filter(user=request.user, exam_date__isnull=True).exclude(code='DEMO 101').count() if not exams else 0,
         'week': week,
         'upcoming_class': upcoming_class,
@@ -1059,6 +1062,7 @@ def progress(request):
     from django.db.models import Sum, Count
     from datetime import date
     from .models import XPLog, StudyStreak, UserBadge, StudySession
+    from .heatmap import activity_heatmap
 
     today = timezone.localdate()
     week_start = today - timedelta(days=today.weekday())  # Monday
@@ -1099,6 +1103,7 @@ def progress(request):
 
     context = {
         'streak': streak,
+        'heatmap': activity_heatmap(request.user),
         'total_xp': total_xp,
         'level': level,
         'xp_in_level': xp_in_level,

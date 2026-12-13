@@ -8,6 +8,7 @@
     <p class="text-lg text-slate-500 dark:text-slate-400">
       You have <a href="{% if only_task %}{% url 'task_list' %}?focus={{ only_task.pk }}#task-{{ only_task.pk }}{% else %}{% url 'task_list' %}{% endif %}" class="font-bold text-brand-600 dark:text-brand-400 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded">{{ open_count }} open task{{ open_count|pluralize }}</a> across {{ course_count }} course{{ course_count|pluralize }}. Let's get to work.
     </p>
+    {% include 'planner/_level_bar.html' %}
   </div>
 
   {% if not user.email %}
@@ -124,7 +125,7 @@
     <!-- Main Column (Tasks & Courses) -->
     <div class="md:col-span-2 flex flex-col gap-6">
       
-{% include 'planner/_exam_countdown.html' %}
+{% include 'planner/_exam_countdown.html' with nudge_only=True %}
       {% include 'planner/_week_strip.html' %}
       {% if upcoming_class %}
         <a href="{% url 'today' %}" class="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-4 hover:border-brand-400 transition">
