@@ -7,6 +7,9 @@ OVERDUE
 {% endfor %}{% endif %}{% if upcoming %}
 COMING UP
 {% for t in upcoming %}- {{ t.title }} ({{ t.course.name }}), due {% if t.due_date == today %}today{% else %}{{ t.due_date|date:"D j M" }}{% endif %}
+{% endfor %}{% endif %}{% if exams %}
+EXAMS
+{% for e in exams %}- {{ e.course.code|default:e.course.name }}: {% if e.days_left == 0 %}TODAY{% elif e.days_left == 1 %}tomorrow{% else %}in {{ e.days_left }} days{% endif %} ({{ e.course.exam_date|date:"D j M" }})
 {% endfor %}{% endif %}{% if cards_due %}
 FLASHCARDS
 {{ cards_due }} card{{ cards_due|pluralize }} ready for review: {{ flashcards_url }}

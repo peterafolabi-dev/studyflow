@@ -32,9 +32,11 @@ TIPS = [
 
 
 def build_digest_context(user, today=None):
-    from planner.models import Flashcard, Task
+    from planner.models import Course, Flashcard, Task
 
     today = today or timezone.localdate()
+    exams = [{'course': c, 'days_left': (c.exam_date - today).days}
+             for c in Course.objects.filter(user=user, exam_date__gte=today, exam_date__lte=today + timedelta(days=14)).order_by('exam_date')[:3]]
     open_tasks = Task.objects.filter(course__user=user, is_done=False).select_related('course')
     overdue = list(open_tasks.filter(due_date__lt=today)[:5])
     upcoming = list(open_tasks.filter(due_date__gte=today, due_date__lte=today + timedelta(days=3))[:6])
@@ -46,12 +48,13 @@ def build_digest_context(user, today=None):
         'overdue': overdue,
         'upcoming': upcoming,
         'cards_due': cards_due,
+        'exams': exams,
         'tip': TIPS[today.toordinal() % len(TIPS)],
     }
 
 
 def has_something(ctx):
-    return bool(ctx['overdue'] or ctx['upcoming'] or ctx['cards_due'])
+    return bool(ctx['overdue'] or ctx['upcoming'] or ctx['cards_due'] or ctx.get('exams'))
 
 
 def build_digest_message(profile, ctx, request=None):

@@ -970,3 +970,19 @@ class ShareCardLegibilityTests(TestCase):
         img = Image.open(io.BytesIO(png)).convert('RGB')
         r, g, b = img.getpixel((900, 520))      # empty area inside the first stat panel
         self.assertLess(r + g + b, 600, 'panel must stay dark so the white numbers are readable')
+
+
+class DigestExamTests(TestCase):
+    def test_exam_in_digest(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from django.template.loader import render_to_string
+        from accounts.digest import build_digest_context, has_something
+        from planner.models import Course
+        u = User.objects.create_user('dig', password='pw12345!x')
+        Course.objects.create(user=u, name='Chem', code='CHM 101', exam_date=timezone.localdate() + timedelta(days=4))
+        ctx = build_digest_context(u)
+        self.assertTrue(has_something(ctx))
+        ctx.update(flashcards_url='x', tasks_url='y', unsubscribe_url='z')
+        self.assertIn('CHM 101: in 4 days', render_to_string('accounts/daily_digest.txt', ctx))
+        self.assertIn('Exam countdown', render_to_string('accounts/daily_digest.html', ctx))

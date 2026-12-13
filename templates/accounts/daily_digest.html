@@ -7,7 +7,7 @@
   <title>Your StudyFlow plan for today</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f4f2fb;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{% if overdue %}{{ overdue|length }} overdue. {% endif %}{% if upcoming %}{{ upcoming|length }} coming up. {% endif %}{% if cards_due %}{{ cards_due }} flashcard{{ cards_due|pluralize }} to review.{% endif %}</div>
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{% if overdue %}{{ overdue|length }} overdue. {% endif %}{% if upcoming %}{{ upcoming|length }} coming up. {% endif %}{% if cards_due %}{{ cards_due }} flashcard{{ cards_due|pluralize }} to review. {% endif %}{% if exams %}Exam in {{ exams.0.days_left }} day{{ exams.0.days_left|pluralize }}.{% endif %}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f2fb;">
     <tr>
       <td align="center" style="padding:32px 16px;">
@@ -47,6 +47,17 @@
                 </tr>
                 <tr><td style="height:6px;line-height:6px;font-size:0;">&nbsp;</td></tr>
                 {% endfor %}
+              </table>
+              {% endif %}
+
+              {% if exams %}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;background-color:#fff1f2;border:1px solid #fecdd3;border-radius:10px;">
+                <tr>
+                  <td style="padding:14px 16px;font-size:15px;line-height:1.6;color:#881337;">
+                    📝 <strong>Exam countdown</strong><br>
+                    {% for e in exams %}{{ e.course.code|default:e.course.name }}: <strong>{% if e.days_left == 0 %}today{% elif e.days_left == 1 %}tomorrow{% else %}in {{ e.days_left }} days{% endif %}</strong> ({{ e.course.exam_date|date:"D j M" }})<br>{% endfor %}
+                  </td>
+                </tr>
               </table>
               {% endif %}
 
