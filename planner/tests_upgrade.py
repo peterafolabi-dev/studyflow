@@ -378,14 +378,14 @@ class HeatmapAndLevelTests(TestCase):
         StudySession.objects.create(user=self.user, duration_minutes=60)
         XPLog.objects.create(user=self.user, reason='task_done', points=10)
         h = activity_heatmap(self.user)
-        self.assertEqual(len(h['columns']), 16)
+        self.assertEqual(len(h['columns']), 26)
         self.assertEqual(h['active_days'], 1)
         self.assertEqual(h['hours'], 1.0)
         cells = [c for col in h['columns'] for c in col['cells'] if c['level'] is not None]
         self.assertTrue(any(c['level'] >= 2 for c in cells))
 
     def test_pages_render(self):
-        self.assertContains(self.client.get(reverse('progress')), 'Your last 16 weeks')
+        self.assertContains(self.client.get(reverse('progress')), 'Your last 26 weeks')
         self.assertContains(self.client.get(reverse('dashboard')), 'Level 1')
 
     def test_dashboard_has_no_duplicate_exam_countdown(self):

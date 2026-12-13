@@ -31,7 +31,7 @@ def seed():
     u.set_password('Ci-demo-pass-123')
     u.save()
     today = timezone.localdate()
-    if not Course.objects.filter(user=u).exists():
+    if not Course.objects.filter(user=u).exclude(code='DEMO 101').exists():  # signup auto-creates a demo course
         c1 = Course.objects.create(user=u, name='Calculus I', code='MTH 101', exam_date=today + timedelta(days=9))
         c2 = Course.objects.create(user=u, name='Physics I', code='PHY 101', exam_date=today + timedelta(days=16))
         Task.objects.create(course=c1, title='Problem set 3', due_date=today + timedelta(days=1))

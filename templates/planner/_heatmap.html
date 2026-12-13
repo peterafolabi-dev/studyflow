@@ -4,12 +4,12 @@
     <p class="text-sm text-slate-500 dark:text-slate-400"><strong class="text-slate-900 dark:text-white">{{ heatmap.active_days }}</strong> active days · <strong class="text-slate-900 dark:text-white">{{ heatmap.hours }}</strong> h studied</p>
   </div>
   <div class="overflow-x-auto pb-1">
-    <div class="flex gap-1 min-w-[320px]">
+    <div class="inline-flex gap-1">
       {% for col in heatmap.columns %}
-      <div class="flex flex-col gap-1 flex-1 min-w-0">
+      <div class="flex flex-col gap-1">
         <span class="h-3 text-[9px] leading-3 text-slate-400">{{ col.label }}</span>
         {% for cell in col.cells %}
-        <span title="{{ cell.tip }}" class="block w-full aspect-square max-h-6 rounded-[4px] {% if cell.level is None %}opacity-0{% elif cell.level == 0 %}bg-slate-200 dark:bg-slate-800{% elif cell.level == 1 %}bg-emerald-200 dark:bg-emerald-900{% elif cell.level == 2 %}bg-emerald-400 dark:bg-emerald-700{% elif cell.level == 3 %}bg-emerald-500 dark:bg-emerald-500{% else %}bg-emerald-600 dark:bg-emerald-400{% endif %}"></span>
+        <span title="{{ cell.tip }}" class="block w-5 h-5 rounded-[5px] {% if cell.level is None %}opacity-0{% elif cell.level == 0 %}bg-slate-200 dark:bg-slate-800{% elif cell.level == 1 %}bg-emerald-200 dark:bg-emerald-900{% elif cell.level == 2 %}bg-emerald-400 dark:bg-emerald-700{% elif cell.level == 3 %}bg-emerald-500 dark:bg-emerald-500{% else %}bg-emerald-600 dark:bg-emerald-400{% endif %}"></span>
         {% endfor %}
       </div>
       {% endfor %}

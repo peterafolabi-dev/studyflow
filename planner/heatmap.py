@@ -26,7 +26,7 @@ def _bucket(score):
     return 4
 
 
-def activity_heatmap(user, weeks=16, today=None):
+def activity_heatmap(user, weeks=26, today=None):
     """Columns are weeks (Mon-Sun), oldest first. Score = XP events + study minutes / 15."""
     from .models import StudySession, XPLog
 
