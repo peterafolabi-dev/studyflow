@@ -8,7 +8,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write   # only to publish the images to the ci-screenshots branch
 
 jobs:
   shots:
@@ -40,3 +40,13 @@ jobs:
           path: |
             shots/*.png
             server.log
+      - name: Publish images to the ci-screenshots branch (viewable on GitHub without downloading)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        run: |
+          cd shots
+          git init -q -b ci-screenshots
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add *.png
+          git commit -qm "UI screenshots for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
