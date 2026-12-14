@@ -169,3 +169,110 @@ def claimed_tiers(user):
     from datetime import date
     from .models import ContractClaim
     return set(ContractClaim.objects.filter(user=user, day=date(2000, 1, 1)).values_list('contract_key', flat=True))
+
+
+# ---- Weekly operations (bigger goals, reset every Monday) ----
+WEEKLY = [
+    {'key': 'w_days', 'title': 'Show up daily', 'brief': 'Be active on 5 different days this week.', 'icon': '📆', 'goal': 5, 'reward': 15000},
+    {'key': 'w_tasks', 'title': 'Clear the board', 'brief': 'Complete 10 tasks this week.', 'icon': '🧹', 'goal': 10, 'reward': 20000},
+    {'key': 'w_hours', 'title': 'Marathon', 'brief': 'Study 5 hours this week.', 'icon': '🏃', 'goal': 5, 'reward': 20000},
+]
+
+
+def week_start(today=None):
+    today = today or timezone.localdate()
+    return today - timedelta(days=today.weekday())
+
+
+def weekly_operations(user, today=None):
+    from accounts.models import DailyActivity
+    from planner.models import StudySession, XPLog
+    from .models import ContractClaim
+
+    today = today or timezone.localdate()
+    ws = week_start(today)
+    minutes = StudySession.objects.filter(user=user, date__gte=ws).aggregate(m=Sum('duration_minutes'))['m'] or 0
+    values = {
+        'w_days': DailyActivity.objects.filter(user=user, date__gte=ws, date__lte=today).count(),
+        'w_tasks': XPLog.objects.filter(user=user, reason='task_done', created_at__date__gte=ws).count(),
+        'w_hours': round(minutes / 60, 1),
+    }
+    claimed = set(ContractClaim.objects.filter(user=user, day=ws).values_list('contract_key', flat=True))
+    return [{**w, 'value': min(values[w['key']], w['goal']), 'done': values[w['key']] >= w['goal'],
+             'claimed': w['key'] in claimed, 'pct': min(100, int(values[w['key']] * 100 / w['goal']))} for w in WEEKLY]
+
+
+def claim_weekly(profile, key, today=None):
+    from django.db import IntegrityError, transaction
+    from .models import ContractClaim
+
+    today = today or timezone.localdate()
+    op = next((w for w in weekly_operations(profile.user, today) if w['key'] == key), None)
+    if not op:
+        return False, 'Unknown operation.'
+    if not op['done']:
+        return False, 'Finish the objective first, then claim it.'
+    try:
+        with transaction.atomic():
+            ContractClaim.objects.create(user=profile.user, contract_key=key, day=week_start(today), reward=op['reward'])
+    except IntegrityError:
+        return False, 'You already claimed that one this week.'
+    profile.game_wallet += op['reward']
+    profile.save(update_fields=['game_wallet'])
+    return True, f"Operation complete: +\u20a6{op['reward']:,} game cash."
+
+
+# ---- Loadout shop: spend fictional game cash on cosmetic titles ----
+SHOP = [
+    {'key': 'title_rookie', 'name': 'Rookie of the Week', 'price': 8000, 'icon': '🌱'},
+    {'key': 'title_scholar', 'name': 'The Scholar', 'price': 15000, 'icon': '📖'},
+    {'key': 'title_nightowl', 'name': 'Night Owl', 'price': 20000, 'icon': '🦉'},
+    {'key': 'title_grind', 'name': 'Grindset', 'price': 30000, 'icon': '⚙️'},
+    {'key': 'title_ghost', 'name': 'Exam Ghost', 'price': 45000, 'icon': '👻'},
+    {'key': 'title_legend', 'name': 'Campus Legend', 'price': 80000, 'icon': '👑'},
+]
+SHOP_DAY = None
+
+
+def owned_items(user):
+    from datetime import date
+    from .models import ContractClaim
+    return set(ContractClaim.objects.filter(user=user, day=date(2001, 1, 1)).values_list('contract_key', flat=True))
+
+
+def shop_view(profile):
+    owned = owned_items(profile.user)
+    return [{**i, 'owned': i['key'] in owned, 'equipped': profile.equipped_title == i['name'],
+             'affordable': profile.game_wallet >= i['price']} for i in SHOP]
+
+
+def buy_item(profile, key):
+    from datetime import date
+    from django.db import IntegrityError, transaction
+    from .models import ContractClaim
+
+    item = next((i for i in SHOP if i['key'] == key), None)
+    if not item:
+        return False, 'That item does not exist.'
+    if key in owned_items(profile.user):
+        return False, 'You already own that.'
+    if profile.game_wallet < item['price']:
+        return False, 'Not enough game cash yet. Finish contracts to earn more.'
+    try:
+        with transaction.atomic():
+            ContractClaim.objects.create(user=profile.user, contract_key=key, day=date(2001, 1, 1), reward=0)
+    except IntegrityError:
+        return False, 'You already own that.'
+    profile.game_wallet -= item['price']
+    profile.equipped_title = item['name']
+    profile.save(update_fields=['game_wallet', 'equipped_title'])
+    return True, f"Bought and equipped: {item['name']}."
+
+
+def equip_item(profile, key):
+    item = next((i for i in SHOP if i['key'] == key), None)
+    if not item or key not in owned_items(profile.user):
+        return False, 'You do not own that title.'
+    profile.equipped_title = item['name']
+    profile.save(update_fields=['equipped_title'])
+    return True, f"Equipped: {item['name']}."

@@ -92,10 +92,16 @@ def home(request):
             {'name': 'Minna City', 'icon': '🌆', 'tag': 'A break from campus'},
         ]
 
-    if request.method == 'POST' and request.POST.get('action') in ('claim_contract', 'claim_tier', 'save_callsign'):
+    if request.method == 'POST' and request.POST.get('action') in ('claim_contract', 'claim_tier', 'save_callsign', 'claim_weekly', 'buy_item', 'equip_item'):
         act = request.POST['action']
         if act == 'claim_contract':
             ok, msg = ops.claim_contract(profile, request.POST.get('contract', ''))
+        elif act == 'claim_weekly':
+            ok, msg = ops.claim_weekly(profile, request.POST.get('operation', ''))
+        elif act == 'buy_item':
+            ok, msg = ops.buy_item(profile, request.POST.get('item', ''))
+        elif act == 'equip_item':
+            ok, msg = ops.equip_item(profile, request.POST.get('item', ''))
         elif act == 'claim_tier':
             try:
                 ok, msg = ops.claim_tier(profile, int(request.POST.get('tier', '0')))
@@ -271,6 +277,8 @@ def home(request):
         'rank': ops.rank_info(xp_total),
         'season': ops.season_info(xp_total, ops.claimed_tiers(request.user)),
         'contracts': ops.todays_contracts(request.user),
+        'weekly_ops': ops.weekly_operations(request.user),
+        'shop': ops.shop_view(profile),
         'squad': ops.squad_board(request.user),
         'profile': profile,
         'credits': credits,

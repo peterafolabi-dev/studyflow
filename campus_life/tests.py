@@ -141,3 +141,33 @@ class CampusOpsTests(TestCase):
         cs = CampusProfile.objects.get(user=self.user).callsign
         self.assertNotIn('<', cs)
         self.assertTrue(cs)
+
+
+class CampusWeeklyShopTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('wk', password='pw12345!x')
+        self.client.login(username='wk', password='pw12345!x')
+        self.url = reverse('campus_life_home')
+
+    def wallet(self):
+        return CampusProfile.objects.get(user=self.user).game_wallet
+
+    def test_weekly_claim_needs_goal_and_is_once(self):
+        from planner.models import XPLog
+        self.client.post(self.url, {'action': 'claim_weekly', 'operation': 'w_tasks'})
+        self.assertEqual(self.wallet(), 25000)
+        for _ in range(10):
+            XPLog.objects.create(user=self.user, reason='task_done', points=15)
+        self.client.post(self.url, {'action': 'claim_weekly', 'operation': 'w_tasks'})
+        self.client.post(self.url, {'action': 'claim_weekly', 'operation': 'w_tasks'})
+        self.assertEqual(self.wallet(), 45000)
+
+    def test_shop_buy_equip_and_limits(self):
+        self.client.post(self.url, {'action': 'buy_item', 'item': 'title_legend'})  # too expensive
+        self.assertEqual(self.wallet(), 25000)
+        self.client.post(self.url, {'action': 'buy_item', 'item': 'title_scholar'})
+        self.client.post(self.url, {'action': 'buy_item', 'item': 'title_scholar'})  # no double charge
+        self.assertEqual(self.wallet(), 10000)
+        self.assertContains(self.client.get(self.url), 'The Scholar')
+        self.client.post(self.url, {'action': 'equip_item', 'item': 'title_ghost'})  # not owned
+        self.assertEqual(CampusProfile.objects.get(user=self.user).equipped_title, 'The Scholar')

@@ -41,6 +41,7 @@ class CampusProfile(models.Model):
     game_location = models.CharField(max_length=40, default='Campus')
     mission_claim_day = models.PositiveIntegerField(default=0)
     callsign = models.CharField(max_length=20, blank=True, default='')
+    equipped_title = models.CharField(max_length=30, blank=True, default='')
 
 
 class SavingsGoal(models.Model):
