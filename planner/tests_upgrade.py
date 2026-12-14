@@ -489,3 +489,17 @@ class ExamPrepMaterialsTests(TestCase):
         self.assertContains(r, 'CHM 101 mock')
         self.assertContains(r, 'CHM notes')
         self.assertNotContains(r, 'Other course')
+
+
+class ExamPrepAiPlanTests(TestCase):
+    def test_plan_box_has_course_topics_and_endpoint(self):
+        from django.contrib.auth.models import User
+        from .models import Course, CourseTopic
+        u = User.objects.create_user('aiplan', password='pw12345!x')
+        c = Course.objects.create(user=u, name='Bio "Cells"', code='BIO 101')
+        CourseTopic.objects.create(course=c, title='Mitosis</script>')
+        self.client.login(username='aiplan', password='pw12345!x')
+        r = self.client.get(reverse('exam_prep', args=[c.pk]))
+        self.assertContains(r, 'Build my plan')
+        self.assertContains(r, reverse('ai_chat'))
+        self.assertNotContains(r, 'Mitosis</script>')  # escaped for the inline script

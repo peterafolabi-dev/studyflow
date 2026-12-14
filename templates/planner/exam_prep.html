@@ -61,6 +61,32 @@
     </ul>
     {% else %}<p class="text-sm text-slate-500">No topics yet. Paste your course outline above to start.</p>{% endif %}
   </section>
+
+  <section class="mt-6 rounded-2xl border border-violet-400/30 bg-violet-500/10 p-5 sm:p-6" id="ai-plan-box">
+    <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">🤖 Ask the coach for a study plan</h2>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">The StudyFlow Coach reads your topics{% if course.exam_date %} and exam date{% endif %} and writes a day-by-day plan.</p>
+    <button type="button" id="ai-plan-btn" class="rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold px-5 py-2 text-sm">Build my plan</button>
+    <div id="ai-plan-out" class="mt-4 whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-100" aria-live="polite"></div>
+  </section>
+  <script>
+  (function(){
+    var btn=document.getElementById('ai-plan-btn'), out=document.getElementById('ai-plan-out');
+    var topics=[{% for t in topics %}{% if not t.done %}"{{ t.title|escapejs }}",{% endif %}{% endfor %}];
+    btn.addEventListener('click',function(){
+      var msg='Build a realistic day-by-day revision plan for my '+"{{ course.name|escapejs }}"+' ({{ course.code|escapejs }}) exam'
+        +"{% if course.exam_date %} on {{ course.exam_date|date:'j F Y' }} ({{ course.days_to_exam }} days left){% endif %}."
+        +(topics.length?' Topics still to cover: '+topics.join(', ')+'.':' I have not listed my topics yet, so suggest a sensible structure.')
+        +' Keep it short: one line per day, include a final revision day.';
+      btn.disabled=true; btn.textContent='Thinking...'; out.textContent='';
+      var tok=document.querySelector('input[name=csrfmiddlewaretoken]');
+      fetch("{% url 'ai_chat' %}",{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':tok?tok.value:''},body:JSON.stringify({message:msg,history:[]})})
+        .then(function(r){return r.json();}).then(function(d){out.textContent=d.reply||'No reply. Try again.';})
+        .catch(function(){out.textContent='Could not reach the coach. Check your connection and try again.';})
+        .finally(function(){btn.disabled=false;btn.textContent='Build my plan again';});
+    });
+  })();
+  </script>
+
   <section class="mt-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5 sm:p-6">
     <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white mb-3">Practice and materials for {{ course.code|default:course.name }}</h2>
     <div class="grid gap-4 sm:grid-cols-2">
