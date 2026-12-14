@@ -44,6 +44,22 @@ def daily_plan(course, info, today=None):
             'revision_day': days > 2}
 
 
+def materials(course, user):
+    """CBT banks and library resources that match this course (by link or course code)."""
+    from django.db.models import Q
+    from resources.models import QuestionBank, Resource
+
+    code = (course.code or '').strip()
+    bank_q = Q(course=course)
+    res_q = Q(pk__in=[])
+    if code:
+        bank_q |= Q(course_code__iexact=code)
+        res_q = Q(course_code__iexact=code)
+    banks = QuestionBank.objects.filter(bank_q).filter(Q(is_public=True) | Q(created_by=user)).distinct()[:5]
+    resources = Resource.objects.filter(res_q).order_by('-download_count')[:5] if code else []
+    return {'banks': banks, 'resources': resources}
+
+
 def band(score):
     if score >= 80:
         return ('Exam ready', 'text-emerald-400')
@@ -85,5 +101,5 @@ def exam_prep(request, pk):
     due_cards = Flashcard.objects.filter(deck__course=course, next_review_date__lte=timezone.localdate()).count()
     return render(request, 'planner/exam_prep.html', {
         'course': course, 'topics': course.topics.all(), 'info': info, 'band': label, 'band_color': color,
-        'plan': daily_plan(course, info), 'due_cards': due_cards,
+        'plan': daily_plan(course, info), 'due_cards': due_cards, 'materials': materials(course, request.user),
     })

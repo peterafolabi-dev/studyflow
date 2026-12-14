@@ -472,3 +472,20 @@ class ExamPrepTests(TestCase):
         self.client.login(username='prep2', password='pw12345!x')
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.assertEqual(self.client.post(self.url, {'action': 'add', 'titles': 'x'}).status_code, 404)
+
+
+class ExamPrepMaterialsTests(TestCase):
+    def test_matching_bank_and_resource_are_listed(self):
+        from django.contrib.auth.models import User
+        from resources.models import QuestionBank, Resource
+        from .models import Course
+        u = User.objects.create_user('mat', password='pw12345!x')
+        c = Course.objects.create(user=u, name='Chem', code='CHM 101')
+        QuestionBank.objects.create(title='CHM 101 mock', course_code='chm 101', is_public=True)
+        QuestionBank.objects.create(title='Other course', course_code='PHY 101', is_public=True)
+        Resource.objects.create(title='CHM notes', course_code='CHM 101', resource_type='notes')
+        self.client.login(username='mat', password='pw12345!x')
+        r = self.client.get(reverse('exam_prep', args=[c.pk]))
+        self.assertContains(r, 'CHM 101 mock')
+        self.assertContains(r, 'CHM notes')
+        self.assertNotContains(r, 'Other course')

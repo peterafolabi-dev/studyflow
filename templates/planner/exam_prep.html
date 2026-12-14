@@ -61,5 +61,16 @@
     </ul>
     {% else %}<p class="text-sm text-slate-500">No topics yet. Paste your course outline above to start.</p>{% endif %}
   </section>
+  <section class="mt-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5 sm:p-6">
+    <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white mb-3">Practice and materials for {{ course.code|default:course.name }}</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">🎯 CBT practice</p>
+        {% for b in materials.banks %}<a href="{% url 'cbt_detail' b.pk %}" class="block rounded-lg border border-slate-200 dark:border-slate-700/60 px-3 py-2 mb-1.5 text-sm hover:border-brand-400">{{ b.title }} <span class="text-xs text-slate-400">· {{ b.question_count }} questions</span></a>
+        {% empty %}<p class="text-sm text-slate-500">No practice tests for this course yet. <a class="underline text-brand-600 dark:text-brand-300" href="{% url 'cbt_home' %}">Browse CBT</a></p>{% endfor %}</div>
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">📚 Library files</p>
+        {% for r in materials.resources %}<a href="{% url 'resource_detail' r.pk %}" class="block rounded-lg border border-slate-200 dark:border-slate-700/60 px-3 py-2 mb-1.5 text-sm hover:border-brand-400">{{ r.title }} <span class="text-xs text-slate-400">· {{ r.get_resource_type_display }}</span></a>
+        {% empty %}<p class="text-sm text-slate-500">No library files for this course code yet. <a class="underline text-brand-600 dark:text-brand-300" href="{% url 'catalogue' %}">Browse the library</a></p>{% endfor %}</div>
+    </div>
+  </section>
 </div>
 {% endblock %}
