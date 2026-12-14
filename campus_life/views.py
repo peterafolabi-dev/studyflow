@@ -10,6 +10,7 @@ from resources.models import Loan
 
 from .models import CampusGameLog, CampusProfile, SavingsGoal
 from .services import credit_balance
+from . import ops
 
 
 GAME_ACTIONS = {
@@ -90,6 +91,27 @@ def home(request):
             {'name': 'Tunga', 'icon': '🍲', 'tag': 'Food and errands'},
             {'name': 'Minna City', 'icon': '🌆', 'tag': 'A break from campus'},
         ]
+
+    if request.method == 'POST' and request.POST.get('action') in ('claim_contract', 'claim_tier', 'save_callsign'):
+        act = request.POST['action']
+        if act == 'claim_contract':
+            ok, msg = ops.claim_contract(profile, request.POST.get('contract', ''))
+        elif act == 'claim_tier':
+            try:
+                ok, msg = ops.claim_tier(profile, int(request.POST.get('tier', '0')))
+            except ValueError:
+                ok, msg = False, 'Unknown tier.'
+        else:
+            name = ops.clean_callsign(request.POST.get('callsign', ''))
+            ok = bool(name)
+            if ok:
+                profile.callsign = name
+                profile.save(update_fields=['callsign'])
+                msg = f'Callsign set: {name}.'
+            else:
+                msg = 'Callsign needs 3 to 20 letters, numbers or spaces.'
+        (messages.success if ok else messages.error)(request, msg)
+        return redirect('campus_life_home')
 
     mission = MISSIONS[(profile.game_day - 1) % len(MISSIONS)]
     gist_event = GIST_EVENTS[(profile.game_day - 1) % len(GIST_EVENTS)]
@@ -244,7 +266,12 @@ def home(request):
                 messages.error(request, 'Enter a goal name and a positive Credits target.')
             return redirect('campus_life_home')
 
+    xp_total = ops.total_xp(request.user)
     return render(request, 'campus_life/home.html', {
+        'rank': ops.rank_info(xp_total),
+        'season': ops.season_info(xp_total, ops.claimed_tiers(request.user)),
+        'contracts': ops.todays_contracts(request.user),
+        'squad': ops.squad_board(request.user),
         'profile': profile,
         'credits': credits,
         'career_title': title,

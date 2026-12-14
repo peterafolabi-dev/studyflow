@@ -40,6 +40,7 @@ class CampusProfile(models.Model):
     last_game_date = models.DateField(null=True, blank=True)
     game_location = models.CharField(max_length=40, default='Campus')
     mission_claim_day = models.PositiveIntegerField(default=0)
+    callsign = models.CharField(max_length=20, blank=True, default='')
 
 
 class SavingsGoal(models.Model):
@@ -59,3 +60,14 @@ class CampusGameLog(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class ContractClaim(models.Model):
+    """A daily contract reward the student has already collected (one per contract per day)."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='campus_contract_claims')
+    contract_key = models.CharField(max_length=30)
+    day = models.DateField(default=timezone.localdate)
+    reward = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'contract_key', 'day'], name='unique_contract_claim_per_day')]

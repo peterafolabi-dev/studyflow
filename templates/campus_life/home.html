@@ -1,7 +1,31 @@
 {% extends 'base.html' %}
-{% block title %}Study Campus Life · StudyFlow{% endblock %}
+{% block title %}Campus Life Simulator · StudyFlow{% endblock %}
 {% block content %}
-<div class="max-w-5xl mx-auto space-y-8 pb-72 sm:pb-80">
+<style>
+.ops-root{--ops-amber:#f5a524;--ops-lime:#a3e635;--ops-line:rgba(245,165,36,.28);position:relative}
+.ops-root h1,.ops-root h2,.ops-root .ops-h{font-family:'Rajdhani','Oswald','Bahnschrift','Arial Narrow',sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.ops-root .rounded-2xl,.ops-root .rounded-xl,.ops-root .rounded-lg{border-radius:3px!important}
+.ops-root .rounded-full{border-radius:2px!important}
+.ops-root section>div.border,.ops-root section.border{border-color:rgba(148,163,184,.22)}
+.ops-panel{position:relative;background:linear-gradient(160deg,rgba(18,22,18,.96),rgba(10,12,16,.96));border:1px solid var(--ops-line);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));padding:1.25rem}
+.ops-panel::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);pointer-events:none}
+.ops-tag{display:inline-block;background:var(--ops-amber);color:#111;font-weight:800;font-size:.65rem;letter-spacing:.16em;text-transform:uppercase;padding:.15rem .5rem;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.ops-emblem{width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-size:2.4rem;color:var(--ops-amber);background:radial-gradient(circle,rgba(245,165,36,.2),rgba(0,0,0,.4));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border:0;position:relative}
+.ops-emblem::after{content:"";position:absolute;inset:3px;clip-path:inherit;border:2px solid var(--ops-amber)}
+.ops-bar{height:10px;background:rgba(255,255,255,.08);position:relative;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.ops-bar>i{display:block;height:100%;background:linear-gradient(90deg,#d97706,var(--ops-amber),var(--ops-lime))}
+.ops-btn{background:var(--ops-amber);color:#111;font-weight:800;text-transform:uppercase;letter-spacing:.1em;font-size:.75rem;padding:.55rem .9rem;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));transition:filter .15s}
+.ops-btn:hover:not(:disabled){filter:brightness(1.15)}
+.ops-btn:disabled{background:#3a3f45;color:#8a919a;cursor:not-allowed}
+.ops-chip{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid rgba(148,163,184,.3);padding:.15rem .45rem;color:#94a3b8}
+.ops-chip.on{border-color:var(--ops-amber);color:var(--ops-amber)}
+.ops-tier{flex:0 0 120px;border:1px solid rgba(148,163,184,.25);background:rgba(0,0,0,.35);padding:.7rem;text-align:center;position:relative}
+.ops-tier.on{border-color:var(--ops-amber);background:linear-gradient(180deg,rgba(245,165,36,.16),rgba(0,0,0,.35))}
+.ops-tier.cur{box-shadow:0 0 0 2px var(--ops-lime)}
+.ops-glow{text-shadow:0 0 14px rgba(245,165,36,.55)}
+@media (prefers-reduced-motion:no-preference){.ops-pulse{animation:opsPulse 2.2s ease-in-out infinite}@keyframes opsPulse{50%{box-shadow:0 0 0 4px rgba(163,230,53,.25)}}}
+</style>
+<div class="ops-root max-w-5xl mx-auto space-y-8 pb-72 sm:pb-80">
   <header class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-700 pb-5">
     <div>
       <p class="text-xs font-semibold uppercase text-emerald-300">{{ game_university }} · your student story</p>
@@ -13,6 +37,82 @@
       <p class="text-xs text-slate-400">No cash value. Credits only increase from tracked study activity.</p>
     </div>
   </header>
+
+  <section class="ops-panel" aria-label="Operator status">
+    <div class="relative flex flex-wrap items-center gap-5">
+      <div class="ops-emblem" aria-hidden="true">{{ rank.glyph }}</div>
+      <div class="min-w-0 flex-1">
+        <span class="ops-tag">Operator · Rank {{ rank.index }}</span>
+        <p class="ops-h ops-glow mt-1 truncate text-3xl font-extrabold text-white">{% if profile.callsign %}{{ profile.callsign }}{% else %}{{ request.user.username }}{% endif %}</p>
+        <p class="ops-h text-sm font-bold text-amber-400">{{ rank.name }} · {{ rank.xp }} XP{% if rank.next_name %} · {{ rank.xp_to_next }} to {{ rank.next_name }}{% else %} · max rank{% endif %}</p>
+        <div class="ops-bar mt-2" role="progressbar" aria-valuenow="{{ rank.pct }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ rank.pct }}%"></i></div>
+        <div class="mt-3 flex flex-wrap gap-1.5">{% for r in rank.ladder %}<span class="ops-chip {% if r.reached %}on{% endif %}" title="{{ r.xp }} XP">{{ r.glyph }} {{ r.name }}</span>{% endfor %}</div>
+      </div>
+      <form method="post" class="flex w-full items-end gap-2 sm:w-auto">
+        {% csrf_token %}<input type="hidden" name="action" value="save_callsign">
+        <label class="min-w-0 flex-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Callsign<input name="callsign" maxlength="20" value="{{ profile.callsign }}" placeholder="e.g. Night Owl" class="mt-1 block w-full min-w-0 border border-slate-600 bg-black/40 px-2 py-2 text-sm text-white"></label>
+        <button class="ops-btn">Set</button>
+      </form>
+    </div>
+    <p class="relative mt-3 text-[11px] text-slate-500">Rank comes from the XP you earn for real in StudyFlow: tasks, study sessions, flashcards, quizzes and games. Game cash is fictional and has no cash value.</p>
+  </section>
+
+  <section aria-labelledby="contracts-title">
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div><span class="ops-tag">Daily contracts</span><h2 id="contracts-title" class="mt-1 text-2xl font-bold text-white">Today&rsquo;s contracts</h2></div>
+      <p class="text-xs text-slate-400">{{ contracts.done_count }} of 4 objectives done. Do the real thing in StudyFlow, then claim it here.</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {% for c in contracts.items %}
+      <div class="ops-panel !p-4 {% if c.done and not c.claimed %}ops-pulse{% endif %}">
+        <div class="relative flex items-center justify-between"><span class="text-2xl" aria-hidden="true">{{ c.icon }}</span><span class="ops-chip {% if c.claimed %}on{% endif %}">{% if c.claimed %}Claimed{% elif c.done %}Ready{% else %}In progress{% endif %}</span></div>
+        <h3 class="ops-h relative mt-2 font-bold text-white">{{ c.title }}</h3>
+        <p class="relative text-xs text-slate-400">{{ c.brief }}</p>
+        <div class="ops-bar relative mt-3"><i style="width:{{ c.pct }}%"></i></div>
+        <p class="relative mt-1 text-[11px] text-slate-400">{{ c.value }} / {{ c.goal }} · reward ₦{{ c.reward }}</p>
+        <div class="relative mt-3">
+          {% if c.claimed %}<button class="ops-btn w-full" disabled>Collected</button>
+          {% elif c.done %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="claim_contract"><input type="hidden" name="contract" value="{{ c.key }}"><button class="ops-btn w-full">Claim reward</button></form>
+          {% else %}<a href="{% url c.link %}" class="ops-btn block w-full text-center">Go do it</a>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="ops-panel mt-3 !p-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="relative text-sm text-slate-200"><strong class="ops-h text-amber-400">Clean sweep</strong> · claim all four contracts today for a bonus of ₦{{ contracts.sweep_bonus }}.</p>
+      <form method="post" class="relative">{% csrf_token %}<input type="hidden" name="action" value="claim_contract"><input type="hidden" name="contract" value="sweep"><button class="ops-btn" {% if not contracts.sweep_ready %}disabled{% endif %}>{% if contracts.sweep_claimed %}Collected{% else %}Claim bonus{% endif %}</button></form>
+    </div>
+  </section>
+
+  <section aria-labelledby="season-title">
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div><span class="ops-tag">Season pass</span><h2 id="season-title" class="mt-1 text-2xl font-bold text-white">Tier {{ season.tier }} of {{ season.max }}</h2></div>
+      <p class="text-xs text-slate-400">{% if season.to_next %}{{ season.to_next }} XP to the next tier. Every tier is free.{% else %}Season complete. Legend.{% endif %}</p>
+    </div>
+    <div class="ops-bar mb-3"><i style="width:{% if season.to_next %}{{ season.pct }}{% else %}100{% endif %}%"></i></div>
+    <div class="flex gap-2 overflow-x-auto pb-2">
+      {% for t in season.tiers %}
+      <div class="ops-tier {% if t.unlocked %}on{% endif %} {% if t.current %}cur{% endif %}">
+        <p class="ops-h text-[10px] font-bold text-slate-400">Tier {{ t.n }}</p>
+        <p class="my-1 text-2xl {% if not t.unlocked %}opacity-40 grayscale{% endif %}" aria-hidden="true">{{ t.icon }}</p>
+        <p class="text-[11px] leading-tight {% if t.unlocked %}text-white{% else %}text-slate-500{% endif %}">{{ t.name }}</p>
+        {% if t.cash and t.unlocked %}
+          {% if t.claimed %}<p class="mt-2 text-[10px] font-bold uppercase text-lime-300">Collected</p>
+          {% else %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="claim_tier"><input type="hidden" name="tier" value="{{ t.n }}"><button class="ops-btn !px-2 !py-1 !text-[10px]">Collect</button></form>{% endif %}
+        {% elif not t.unlocked %}<p class="mt-2 text-[10px] uppercase text-slate-600">Locked</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="ops-panel" aria-labelledby="squad-title">
+    <div class="relative flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Squad board</span><h2 id="squad-title" class="mt-1 text-2xl font-bold text-white">Top operators this week</h2></div>
+      <p class="text-xs text-slate-400">{% if squad.my_rank %}You are #{{ squad.my_rank }} of {{ squad.participants }}.{% else %}Earn XP this week to get on the board.{% endif %}</p></div>
+    <ol class="relative mt-3 space-y-1.5">
+      {% for r in squad.board %}<li class="flex items-center justify-between gap-3 border-l-2 {% if r.me %}border-lime-400 bg-lime-400/10{% else %}border-slate-600 bg-white/5{% endif %} px-3 py-2 text-sm"><span class="truncate"><span class="ops-h mr-3 font-bold text-amber-400">#{{ r.rank }}</span>{{ r.name }}{% if r.me %} <span class="text-[10px] text-lime-300">(you)</span>{% endif %}</span><span class="ops-h font-bold text-white">{{ r.xp }} XP</span></li>
+      {% empty %}<li class="text-sm text-slate-400">No XP earned yet this week. Be the first.</li>{% endfor %}
+    </ol>
+  </section>
   {% if show_career_celebration %}<p class="rounded-lg border border-emerald-500/40 bg-emerald-950/40 p-3 text-sm font-semibold text-emerald-200" role="status">Career milestone reached: {{ career_title }}. Your progress never goes backward.</p>{% endif %}
 
   <section class="grid gap-5 lg:grid-cols-[1.4fr_1fr]" aria-labelledby="student-day-title">

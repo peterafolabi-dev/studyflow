@@ -21,7 +21,7 @@ from planner.models import Course, Flashcard, FlashcardDeck, StudySession, Task,
 
 BASE = 'http://127.0.0.1:8000'
 PAGES = [('dashboard', '/'), ('today', '/today/'), ('progress', '/progress/'), ('exam-target', '/exam-target/'),
-         ('connected', '/connected/'), ('courses', '/courses/'), ('analytics', '/analytics/')]
+         ('connected', '/connected/'), ('courses', '/courses/'), ('analytics', '/analytics/'), ('campus-ops', '/campus-life/')]
 
 
 def seed():
@@ -72,7 +72,7 @@ def main(out):
         phone.fill('input[type=password]', 'Ci-demo-pass-123')
         phone.keyboard.press('Enter')
         phone.wait_for_timeout(2500)
-        for name, path in (('mobile-dashboard', '/'), ('mobile-today', '/today/')):
+        for name, path in (('mobile-dashboard', '/'), ('mobile-today', '/today/'), ('mobile-campus-ops', '/campus-life/')):
             phone.goto(BASE + path)
             phone.wait_for_timeout(1000)
             phone.evaluate("var t=document.getElementById('welcome-tour'); if(t) t.style.display='none'")

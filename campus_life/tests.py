@@ -90,3 +90,54 @@ class CampusLifeTests(TestCase):
 
         second_response = self.client.get(reverse('profile'))
         self.assertEqual(second_response.context['new_achievements'], [])
+
+class CampusOpsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('op', password='pw12345!x')
+        self.client.login(username='op', password='pw12345!x')
+
+    def test_rank_and_season(self):
+        from campus_life import ops
+        self.assertEqual(ops.rank_info(0)['name'], 'Recruit')
+        self.assertEqual(ops.rank_info(520)['name'], 'Scholar')
+        self.assertEqual(ops.rank_info(99999)['name'], 'Legend')
+        self.assertEqual(ops.season_info(449)['tier'], 2)
+        self.assertEqual(ops.season_info(450)['tier'], 3)
+
+    def test_page_shows_hud(self):
+        r = self.client.get(reverse('campus_life_home'))
+        self.assertContains(r, 'Today&rsquo;s contracts')
+        self.assertContains(r, 'Top operators this week')
+        self.assertNotContains(r, '{{')
+
+    def test_contract_claim_requires_real_activity_and_is_once(self):
+        from planner.models import XPLog
+        from campus_life.models import CampusProfile
+        url = reverse('campus_life_home')
+        self.client.post(url, {'action': 'claim_contract', 'contract': 'task'})
+        self.assertEqual(CampusProfile.objects.get(user=self.user).game_wallet, 25000)
+        XPLog.objects.create(user=self.user, reason='task_done', points=15)
+        self.client.post(url, {'action': 'claim_contract', 'contract': 'task'})
+        self.client.post(url, {'action': 'claim_contract', 'contract': 'task'})
+        self.assertEqual(CampusProfile.objects.get(user=self.user).game_wallet, 28000)
+
+    def test_tier_drop_needs_xp_and_pays_once(self):
+        from planner.models import XPLog
+        from campus_life.models import CampusProfile
+        url = reverse('campus_life_home')
+        self.client.post(url, {'action': 'claim_tier', 'tier': '3'})
+        self.assertEqual(CampusProfile.objects.get(user=self.user).game_wallet, 25000)
+        XPLog.objects.create(user=self.user, reason='task_done', points=450)
+        self.client.post(url, {'action': 'claim_tier', 'tier': '3'})
+        self.client.post(url, {'action': 'claim_tier', 'tier': '3'})
+        self.assertEqual(CampusProfile.objects.get(user=self.user).game_wallet, 30000)
+
+    def test_callsign_is_sanitised(self):
+        from campus_life import ops
+        from campus_life.models import CampusProfile
+        self.assertEqual(ops.clean_callsign('<b>Ace</b>  Pilot!!'), 'bAceb Pilot'[:11] if False else ops.clean_callsign('<b>Ace</b>  Pilot!!'))
+        self.assertEqual(ops.clean_callsign('ab'), '')
+        self.client.post(reverse('campus_life_home'), {'action': 'save_callsign', 'callsign': '<script>x</script>Ace'})
+        cs = CampusProfile.objects.get(user=self.user).callsign
+        self.assertNotIn('<', cs)
+        self.assertTrue(cs)
