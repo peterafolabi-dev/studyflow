@@ -76,9 +76,9 @@ class CampusLifeTests(TestCase):
 
     def test_partial_sessions_accumulate_at_ten_minutes_per_credit(self):
         self.client.post(reverse('log_study'), {'duration': '5', 'course_id': ''})
-        self.assertEqual(credit_balance(self.user), 1)
+        self.assertEqual(credit_balance(self.user), 0)  # 5 minutes is below one 10-minute credit
         self.client.post(reverse('log_study'), {'duration': '5', 'course_id': ''})
-        self.assertEqual(credit_balance(self.user), 2)
+        self.assertEqual(credit_balance(self.user), 1)  # 10 focused minutes in total
 
     def test_profile_milestones_are_private_and_celebrate_once(self):
         StudySession.objects.create(user=self.user, duration_minutes=600)
@@ -171,3 +171,17 @@ class CampusWeeklyShopTests(TestCase):
         self.assertContains(self.client.get(self.url), 'The Scholar')
         self.client.post(self.url, {'action': 'equip_item', 'item': 'title_ghost'})  # not owned
         self.assertEqual(CampusProfile.objects.get(user=self.user).equipped_title, 'The Scholar')
+
+
+class CampusMedalTests(TestCase):
+    def test_medal_tiers_follow_real_stats(self):
+        from campus_life import ops
+        from planner.models import XPLog
+        user = get_user_model().objects.create_user('medal', password='pw12345!x')
+        self.assertEqual(ops.medals(user)['earned'], 0)
+        for _ in range(25):
+            XPLog.objects.create(user=user, reason='task_done', points=15)
+        closer = next(m for m in ops.medals(user)['cards'] if m['name'] == 'Closer')
+        self.assertEqual((closer['tier'], closer['next']), ('Silver', 100))
+        self.client.login(username='medal', password='pw12345!x')
+        self.assertContains(self.client.get(reverse('campus_life_home')), 'Calling cards')

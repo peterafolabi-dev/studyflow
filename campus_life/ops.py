@@ -276,3 +276,54 @@ def equip_item(profile, key):
     profile.equipped_title = item['name']
     profile.save(update_fields=['equipped_title'])
     return True, f"Equipped: {item['name']}."
+
+
+# ---- Calling cards (medals) computed live from real stats ----
+def _stats(user):
+    from planner.models import StudySession, StudyStreak, XPLog
+    from community.models import ChatMessage, Post
+    from resources.models import Loan, TestAttempt
+
+    xp = XPLog.objects.filter(user=user)
+    minutes = StudySession.objects.filter(user=user).aggregate(m=Sum('duration_minutes'))['m'] or 0
+    streak = StudyStreak.objects.filter(user=user).first()
+    return {
+        'tasks': xp.filter(reason='task_done').count(),
+        'cards': xp.filter(reason='flashcard').count(),
+        'hours': minutes / 60,
+        'sessions': StudySession.objects.filter(user=user).count(),
+        'streak': getattr(streak, 'longest_streak', 0) or 0,
+        'tests': TestAttempt.objects.filter(user=user, is_completed=True).count(),
+        'loans': Loan.objects.filter(user=user).count(),
+        'posts': Post.objects.filter(user=user).count(),
+        'chat': ChatMessage.objects.filter(user=user, is_deleted=False).count(),
+        'games': xp.filter(reason__in=['game', 'game_bonus']).count(),
+    }
+
+
+MEDAL_DEFS = [  # (stat, icon, name, [(bronze, silver, gold) thresholds])
+    ('tasks', '✅', 'Closer', (1, 25, 100)),
+    ('cards', '🃏', 'Memory Palace', (10, 100, 500)),
+    ('hours', '⏱️', 'Deep Work', (1, 20, 100)),
+    ('sessions', '🍅', 'Session Veteran', (3, 30, 150)),
+    ('streak', '🔥', 'Streak Keeper', (3, 14, 60)),
+    ('tests', '🎯', 'CBT Sharpshooter', (1, 10, 50)),
+    ('loans', '📖', 'Library Regular', (1, 3, 10)),
+    ('chat', '💬', 'Campus Voice', (5, 50, 300)),
+    ('posts', '🗣️', 'Forum Contributor', (1, 10, 50)),
+    ('games', '🎮', 'Game Zone Regular', (3, 30, 150)),
+]
+TIER_NAMES = ['Locked', 'Bronze', 'Silver', 'Gold']
+
+
+def medals(user):
+    stats = _stats(user)
+    out = []
+    for stat, icon, name, thresholds in MEDAL_DEFS:
+        val = stats.get(stat, 0)
+        level = sum(val >= t for t in thresholds)
+        nxt = thresholds[level] if level < 3 else None
+        out.append({'icon': icon, 'name': name, 'level': level, 'tier': TIER_NAMES[level],
+                    'value': round(val, 1) if isinstance(val, float) else val, 'next': nxt,
+                    'pct': 100 if nxt is None else int(min(val, nxt) * 100 / nxt)})
+    return {'cards': out, 'earned': sum(m['level'] for m in out), 'max': 3 * len(out)}

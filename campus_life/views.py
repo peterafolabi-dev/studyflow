@@ -278,6 +278,7 @@ def home(request):
         'season': ops.season_info(xp_total, ops.claimed_tiers(request.user)),
         'contracts': ops.todays_contracts(request.user),
         'weekly_ops': ops.weekly_operations(request.user),
+        'medals': ops.medals(request.user),
         'shop': ops.shop_view(profile),
         'squad': ops.squad_board(request.user),
         'profile': profile,

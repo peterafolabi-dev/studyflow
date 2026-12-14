@@ -102,6 +102,22 @@
     </div>
   </section>
 
+
+  <section aria-labelledby="medals-title">
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Calling cards</span><h2 id="medals-title" class="mt-1 text-2xl font-bold text-white">Medals</h2></div><p class="text-xs text-slate-400">{{ medals.earned }} of {{ medals.max }} tiers earned. They come from your real StudyFlow stats.</p></div>
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      {% for m in medals.cards %}
+      <div class="ops-tier !flex-none text-left {% if m.level %}on{% endif %}">
+        <div class="flex items-center justify-between"><span class="text-2xl {% if not m.level %}opacity-40 grayscale{% endif %}" aria-hidden="true">{{ m.icon }}</span>
+          <span class="ops-chip {% if m.level %}on{% endif %}">{{ m.tier }}</span></div>
+        <p class="ops-h mt-1 text-sm font-bold text-white">{{ m.name }}</p>
+        <div class="ops-bar mt-2"><i style="width:{{ m.pct }}%"></i></div>
+        <p class="mt-1 text-[10px] text-slate-400">{{ m.value }}{% if m.next %} / {{ m.next }} for the next tier{% else %} · max tier{% endif %}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
   <section aria-labelledby="shop-title">
     <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Loadout</span><h2 id="shop-title" class="mt-1 text-2xl font-bold text-white">Titles shop</h2></div><p class="text-xs text-slate-400">Wallet: ₦{{ game_profile.game_wallet }} (fictional). Titles show under your callsign.</p></div>
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
