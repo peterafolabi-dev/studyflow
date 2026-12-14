@@ -293,3 +293,36 @@ class LagosLifeTests(TestCase):
         self.client.post(reverse('campus_life_home'), {'action': 'equip_item', 'item': 'lagos_insider'})
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.equipped_title, 'Lagos Insider')
+
+
+class EkoBusinessTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('biz', password='pw12345!')
+        self.client.force_login(self.user)
+        self.client.get(reverse('campus_life_home'))
+        self.profile = CampusProfile.objects.get(user=self.user)
+
+    def post(self, **d):
+        return self.client.post(reverse('campus_life_home'), d, follow=True)
+
+    def test_buy_collect_upgrade(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Business
+        self.post(action='buy_business', business='charging')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.game_wallet, 10000)
+        Business.objects.filter(user=self.user).update(last_collected=timezone.localdate() - timedelta(days=10))
+        self.post(action='collect_business')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.game_wallet, 10000 + 3 * 2000)  # capped at 3 days
+        self.post(action='collect_business')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.game_wallet, 16000)  # nothing more today
+        self.post(action='upgrade_business', business='charging')
+        self.assertEqual(Business.objects.get(user=self.user).level, 2)
+
+    def test_locked_and_poor_refused(self):
+        from .models import Business
+        self.post(action='buy_business', business='studio')
+        self.assertFalse(Business.objects.filter(user=self.user).exists())

@@ -83,3 +83,14 @@ class DistrictProgress(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'district'], name='unique_district_progress')]
+
+
+class Business(models.Model):
+    """A fictional side business that earns game cash while the student studies."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='campus_businesses')
+    key = models.CharField(max_length=30)
+    level = models.PositiveSmallIntegerField(default=1)
+    last_collected = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'key'], name='unique_business_per_user')]

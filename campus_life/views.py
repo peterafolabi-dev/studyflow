@@ -10,7 +10,7 @@ from resources.models import Loan
 
 from .models import CampusGameLog, CampusProfile, SavingsGoal
 from .services import credit_balance
-from . import ops, lagos
+from . import ops, lagos, business
 
 MOVES_PER_DAY = 5
 
@@ -108,12 +108,18 @@ def home(request):
     rank = ops.rank_info(xp_total)
     event = lagos.city_today(today)
 
-    if request.method == 'POST' and request.POST.get('action') in ('claim_contract', 'claim_tier', 'save_callsign', 'claim_weekly', 'buy_item', 'equip_item', 'buy_shield'):
+    if request.method == 'POST' and request.POST.get('action') in ('claim_contract', 'claim_tier', 'save_callsign', 'claim_weekly', 'buy_item', 'equip_item', 'buy_shield', 'buy_business', 'upgrade_business', 'collect_business'):
         act = request.POST['action']
         if act == 'claim_contract':
             ok, msg = ops.claim_contract(profile, request.POST.get('contract', ''))
         elif act == 'claim_weekly':
             ok, msg = ops.claim_weekly(profile, request.POST.get('operation', ''))
+        elif act == 'buy_business':
+            ok, msg = business.buy(profile, request.POST.get('business', ''), rank['index'])
+        elif act == 'upgrade_business':
+            ok, msg = business.upgrade(profile, request.POST.get('business', ''))
+        elif act == 'collect_business':
+            ok, msg = business.collect(profile)
         elif act == 'buy_shield':
             ok, msg = ops.buy_shield(profile)
         elif act == 'buy_item':
@@ -286,6 +292,7 @@ def home(request):
     return render(request, 'campus_life/home.html', {
         'rank': rank,
         'event': event,
+        'biz': business.view(request.user, profile, rank['index'], today),
         'city': lagos.city_view(request.user, profile, rank['index'], event, request.GET.get('d')),
         'passport_titles': lagos.passport_titles(request.user),
         'season': ops.season_info(xp_total, ops.claimed_tiers(request.user)),
