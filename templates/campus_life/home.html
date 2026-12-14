@@ -120,6 +120,10 @@
 
   <section aria-labelledby="shop-title">
     <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Loadout</span><h2 id="shop-title" class="mt-1 text-2xl font-bold text-white">Titles shop</h2></div><p class="text-xs text-slate-400">Wallet: ₦{{ game_profile.game_wallet }} (fictional). Titles show under your callsign.</p></div>
+    <div class="ops-panel mb-3 !p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="relative flex items-center gap-3"><span class="text-3xl" aria-hidden="true">🛡️</span><div><p class="ops-h font-bold text-white">Streak shield <span class="text-lime-300">x{{ shield.count }}</span></p><p class="text-xs text-slate-400">Forgives one missed study day so your real streak survives ({{ shield.streak }}-day streak now). Hold up to {{ shield.max }}. ₦{{ shield.price }} each.</p></div></div>
+      <form method="post" class="relative">{% csrf_token %}<input type="hidden" name="action" value="buy_shield"><button class="ops-btn" {% if shield.count >= shield.max or game_profile.game_wallet < shield.price %}disabled{% endif %}>Buy shield</button></form>
+    </div>
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {% for i in shop %}
       <div class="ops-panel !p-4 flex items-center justify-between gap-3">

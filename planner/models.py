@@ -179,6 +179,8 @@ class StudyStreak(models.Model):
     last_activity_date = models.DateField(null=True, blank=True)
     # Weekly leaderboard shows usernames only; students can opt out at any time.
     show_on_leaderboard = models.BooleanField(default=True)
+    # Streak shields (bought with Campus Ops game cash) forgive ONE missed day each.
+    shields = models.PositiveSmallIntegerField(default=0)
 
     def __str__(self):
         return f"{self.user.username}: {self.current_streak} day streak"
@@ -191,11 +193,15 @@ class StudyStreak(models.Model):
         yesterday = today - timedelta(days=1)
         if self.last_activity_date == yesterday:
             self.current_streak += 1
+        elif (self.shields and self.current_streak
+              and self.last_activity_date == today - timedelta(days=2)):
+            self.shields -= 1  # a shield covers the single missed day
+            self.current_streak += 1
         else:
             self.current_streak = 1  # streak broken
         self.last_activity_date = today
         self.longest_streak = max(self.longest_streak, self.current_streak)
-        self.save(update_fields=['current_streak', 'longest_streak', 'last_activity_date'])
+        self.save(update_fields=['current_streak', 'longest_streak', 'last_activity_date', 'shields'])
 
 
 class XPLog(models.Model):

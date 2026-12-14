@@ -327,3 +327,29 @@ def medals(user):
                     'value': round(val, 1) if isinstance(val, float) else val, 'next': nxt,
                     'pct': 100 if nxt is None else int(min(val, nxt) * 100 / nxt)})
     return {'cards': out, 'earned': sum(m['level'] for m in out), 'max': 3 * len(out)}
+
+
+# ---- Streak shield: game cash -> real streak protection ----
+SHIELD_PRICE = 25000
+MAX_SHIELDS = 3
+
+
+def shield_state(user):
+    from planner.models import StudyStreak
+    streak = StudyStreak.objects.filter(user=user).first()
+    return {'count': getattr(streak, 'shields', 0), 'price': SHIELD_PRICE, 'max': MAX_SHIELDS,
+            'streak': getattr(streak, 'current_streak', 0)}
+
+
+def buy_shield(profile):
+    from planner.models import StudyStreak
+    streak, _ = StudyStreak.objects.get_or_create(user=profile.user)
+    if streak.shields >= MAX_SHIELDS:
+        return False, f'You already hold the maximum of {MAX_SHIELDS} shields.'
+    if profile.game_wallet < SHIELD_PRICE:
+        return False, 'Not enough game cash yet. Finish contracts to earn more.'
+    profile.game_wallet -= SHIELD_PRICE
+    profile.save(update_fields=['game_wallet'])
+    streak.shields += 1
+    streak.save(update_fields=['shields'])
+    return True, 'Streak shield equipped. It forgives one missed study day.'

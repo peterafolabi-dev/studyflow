@@ -185,3 +185,41 @@ class CampusMedalTests(TestCase):
         self.assertEqual((closer['tier'], closer['next']), ('Silver', 100))
         self.client.login(username='medal', password='pw12345!x')
         self.assertContains(self.client.get(reverse('campus_life_home')), 'Calling cards')
+
+
+class StreakShieldTests(TestCase):
+    def setUp(self):
+        from planner.models import StudyStreak
+        self.user = get_user_model().objects.create_user('shield', password='pw12345!x')
+        self.client.login(username='shield', password='pw12345!x')
+        self.streak, _ = StudyStreak.objects.get_or_create(user=self.user)
+
+    def test_buy_shield_spends_cash_and_caps(self):
+        url = reverse('campus_life_home')
+        self.client.post(url, {'action': 'buy_shield'})
+        self.streak.refresh_from_db()
+        self.assertEqual(self.streak.shields, 1)
+        self.assertEqual(CampusProfile.objects.get(user=self.user).game_wallet, 0)
+        self.client.post(url, {'action': 'buy_shield'})  # broke now
+        self.streak.refresh_from_db()
+        self.assertEqual(self.streak.shields, 1)
+
+    def test_shield_forgives_exactly_one_missed_day(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        today = timezone.localdate()
+        self.streak.current_streak, self.streak.shields = 5, 1
+        self.streak.last_activity_date = today - timedelta(days=2)
+        self.streak.save()
+        self.streak.record_activity()
+        self.assertEqual((self.streak.current_streak, self.streak.shields), (6, 0))
+        # without a shield a 2-day gap still breaks the streak
+        self.streak.last_activity_date = today - timedelta(days=2)
+        self.streak.record_activity()
+        self.assertEqual(self.streak.current_streak, 1)
+        # a 3-day gap breaks it even with a shield
+        self.streak.current_streak, self.streak.shields = 9, 1
+        self.streak.last_activity_date = today - timedelta(days=3)
+        self.streak.save()
+        self.streak.record_activity()
+        self.assertEqual(self.streak.current_streak, 1)
