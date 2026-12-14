@@ -214,3 +214,24 @@ class DirectMessage(models.Model):
 
     def __str__(self):
         return f"{self.sender} -> {self.recipient}: {self.text[:30]}"
+
+
+class Squad(models.Model):
+    """A small study squad (2-12 students) with a shared weekly study goal."""
+    name = models.CharField(max_length=40)
+    code = models.CharField(max_length=8, unique=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='owned_squads')
+    weekly_goal_hours = models.PositiveSmallIntegerField(default=20)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+class SquadMember(models.Model):
+    squad = models.ForeignKey(Squad, on_delete=models.CASCADE, related_name='members')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='squad_memberships')
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['squad', 'user'], name='unique_squad_member')]

@@ -156,7 +156,7 @@
 
   <section class="ops-panel" aria-labelledby="squad-title">
     <div class="relative flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Squad board</span><h2 id="squad-title" class="mt-1 text-2xl font-bold text-white">Top operators this week</h2></div>
-      <p class="text-xs text-slate-400">{% if squad.my_rank %}You are #{{ squad.my_rank }} of {{ squad.participants }}.{% else %}Earn XP this week to get on the board.{% endif %}</p></div>
+      <p class="text-xs text-slate-400">{% if squad.my_rank %}You are #{{ squad.my_rank }} of {{ squad.participants }}.{% else %}Earn XP this week to get on the board.{% endif %} <a href="{% url 'squad_home' %}" class="font-bold text-amber-400 underline">Squads: team up with friends →</a></p></div>
     <ol class="relative mt-3 space-y-1.5">
       {% for r in squad.board %}<li class="flex items-center justify-between gap-3 border-l-2 {% if r.me %}border-lime-400 bg-lime-400/10{% else %}border-slate-600 bg-white/5{% endif %} px-3 py-2 text-sm"><span class="truncate"><span class="ops-h mr-3 font-bold text-amber-400">#{{ r.rank }}</span>{{ r.name }}{% if r.me %} <span class="text-[10px] text-lime-300">(you)</span>{% endif %}</span><span class="ops-h font-bold text-white">{{ r.xp }} XP</span></li>
       {% empty %}<li class="text-sm text-slate-400">No XP earned yet this week. Be the first.</li>{% endfor %}

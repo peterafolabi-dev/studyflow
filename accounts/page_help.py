@@ -15,6 +15,7 @@ PAGE_HELP = {
     'attendance': ("Attendance", "Mark the lectures you attend so you can see where you stand before exams."),
     'cgpa_tracker': ("CGPA tracker", "Add a semester, then each course's units and grade. It works out your CGPA and what you need to reach your target."),
     'exam_prep': ("Exam prep", "List the topics for this course, tick them off, and see your readiness and a daily plan until the exam."),
+    'squad_home': ("Study squads", "Join friends with a 6-letter code, share a weekly study-hours goal and see each other's progress."),
     'exam_target': ("What do I need in the exam?", "Type your CA score and the grade you want. It tells you the exam mark you need."),
     'gpa_calculator': ("GPA calculator", "A quick one-off GPA check. To keep results over semesters, use the CGPA tracker."),
     'flashcards': ("Flashcards", "Make cards (or let the AI make them from a PDF). Rate each one honestly and StudyFlow schedules when you see it again."),

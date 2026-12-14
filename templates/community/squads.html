@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Study squads · StudyFlow{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <h1 class="font-display text-3xl font-bold text-slate-900 dark:text-white">👥 Study squads</h1>
+  <p class="text-slate-500 dark:text-slate-400 mb-6">Team up with course mates. Share a weekly hours goal and see who is putting in the work. Only your username and study hours are visible to your squad.</p>
+
+  <div class="grid gap-4 md:grid-cols-2 mb-8">
+    <form method="post" action="{% url 'squad_join' %}" class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5">
+      {% csrf_token %}
+      <h2 class="font-display font-bold text-slate-900 dark:text-white">Join with a code</h2>
+      <p class="text-xs text-slate-500 mb-3">Ask a friend for their 6-letter squad code.</p>
+      <div class="flex gap-2"><input name="code" maxlength="8" required placeholder="e.g. K7M2QX" class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm uppercase tracking-widest"><button class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold px-4 text-sm">Join</button></div>
+    </form>
+    <form method="post" action="{% url 'squad_create' %}" class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5">
+      {% csrf_token %}
+      <h2 class="font-display font-bold text-slate-900 dark:text-white">Start a squad</h2>
+      <p class="text-xs text-slate-500 mb-3">Up to 12 students. Set a combined goal for the week.</p>
+      <div class="flex flex-wrap gap-2"><input name="name" maxlength="40" required placeholder="Squad name" class="flex-1 min-w-[8rem] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm">
+        <label class="flex items-center gap-1 text-xs text-slate-500"><input name="goal" type="number" min="1" max="200" value="20" class="w-16 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm"> h/week</label>
+        <button class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 text-sm" {% if not can_create %}disabled{% endif %}>Create</button></div>
+    </form>
+  </div>
+
+  {% for c in cards %}
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5 sm:p-6 mb-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div><h2 class="font-display text-xl font-bold text-slate-900 dark:text-white">{{ c.squad.name }}</h2>
+        <p class="text-xs text-slate-500">{{ c.count }} member{{ c.count|pluralize }} · invite code <span class="font-mono font-bold tracking-widest text-brand-600 dark:text-brand-300">{{ c.squad.code }}</span></p></div>
+      <form method="post" action="{% url 'squad_leave' c.squad.pk %}" onsubmit="return confirm('Leave this squad?')">{% csrf_token %}<button class="text-xs text-slate-400 hover:text-rose-500">Leave</button></form>
+    </div>
+    <div class="mt-4"><div class="flex justify-between text-sm mb-1"><span class="font-semibold">This week: {{ c.total_hours }} / {{ c.goal }} h</span><span class="text-slate-500">{{ c.goal_pct }}%</span></div>
+      <div class="h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-3 rounded-full bg-gradient-to-r from-brand-500 to-emerald-400" style="width:{{ c.goal_pct }}%"></div></div>
+      {% if c.goal_pct >= 100 %}<p class="mt-1 text-sm font-semibold text-emerald-500">🎉 Squad goal smashed this week!</p>{% endif %}</div>
+    <ol class="mt-4 space-y-2">
+      {% for r in c.rows %}<li><div class="flex justify-between text-sm"><span class="truncate">{{ forloop.counter }}. {{ r.username }}{% if r.owner %} <span class="text-[10px] text-amber-500">captain</span>{% endif %}{% if r.me_id == request.user.pk %} <span class="text-[10px] text-brand-500">(you)</span>{% endif %}</span><span class="font-semibold">{{ r.hours }} h · {{ r.xp }} XP</span></div>
+        <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 mt-1"><div class="h-1.5 rounded-full bg-brand-500" style="width:{{ r.pct }}%"></div></div></li>{% endfor %}
+    </ol>
+  </section>
+  {% empty %}
+  <p class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-slate-500">You are not in a squad yet. Start one and send the code to your course mates.</p>
+  {% endfor %}
+</div>
+{% endblock %}

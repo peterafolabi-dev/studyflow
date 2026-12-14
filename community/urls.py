@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import chat_views, dm_views, views
+from . import chat_views, dm_views, squads, views
 
 urlpatterns = [
     path('chat/', chat_views.global_chat, name='global_chat'),
@@ -30,6 +30,10 @@ urlpatterns = [
     path('study-groups/new/', views.thread_create, name='thread_create'),
     path('study-groups/<int:pk>/', views.thread_detail, name='thread_detail'),
     path('study-groups/<int:pk>/delete/', views.thread_delete, name='thread_delete'),
+    path('squads/', squads.squad_home, name='squad_home'),
+    path('squads/create/', squads.squad_create, name='squad_create'),
+    path('squads/join/', squads.squad_join, name='squad_join'),
+    path('squads/<int:pk>/leave/', squads.squad_leave, name='squad_leave'),
     path('study-groups/buddies/', views.find_buddies, name='find_buddies'),
     path('study-groups/buddies/request/<int:user_id>/', views.send_buddy_request, name='send_buddy_request'),
     path('study-groups/buddies/respond/<int:request_id>/', views.respond_buddy_request, name='respond_buddy_request'),
