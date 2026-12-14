@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}StudyFlow Wrapped{% endblock %}
+{% block content %}
+<style>
+.wr-slide{min-height:70vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2.5rem 1.25rem;border-radius:1.5rem;margin-bottom:1rem;color:#fff}
+.wr-big{font-family:'Outfit','Inter',sans-serif;font-weight:900;font-size:clamp(4rem,18vw,8rem);line-height:1}
+.wr-label{font-size:clamp(1.1rem,4vw,1.6rem);opacity:.9;margin-top:.5rem}
+.wr-sub{opacity:.75;margin-top:.75rem;max-width:26rem}
+@media (prefers-reduced-motion:no-preference){.wr-slide{animation:wrIn .6s ease both}@keyframes wrIn{from{opacity:0;transform:translateY(18px)}}}
+</style>
+<div class="mx-auto max-w-xl">
+  <h1 class="font-display text-3xl font-bold text-slate-900 dark:text-white">🎁 StudyFlow Wrapped</h1>
+  <p class="text-slate-500 dark:text-slate-400 mb-5">Your last {{ s.days }} days of studying, in numbers.</p>
+
+  {% if not s.has_data %}
+  <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-slate-500">Nothing to wrap yet. Do a study session, finish a task or review flashcards, then come back to see your story.</div>
+  {% else %}
+  <section class="wr-slide" style="background:linear-gradient(160deg,#be185d,#6d28d9)"><div class="wr-big">{{ s.hours }}</div><div class="wr-label">hours of focused study</div><p class="wr-sub">Across {{ s.sessions }} session{{ s.sessions|pluralize }}.</p></section>
+  <section class="wr-slide" style="background:linear-gradient(160deg,#0f766e,#1d4ed8)"><div class="wr-big">{{ s.active_days }}</div><div class="wr-label">days you showed up</div><p class="wr-sub">Your best streak was {{ s.longest_streak }} day{{ s.longest_streak|pluralize }} in a row.</p></section>
+  <section class="wr-slide" style="background:linear-gradient(160deg,#b45309,#be123c)"><div class="wr-big">{{ s.tasks }}</div><div class="wr-label">tasks finished</div><p class="wr-sub">Plus {{ s.cards }} flashcard review{{ s.cards|pluralize }}{% if s.tests %} and {{ s.tests }} CBT test{{ s.tests|pluralize }}{% endif %}.</p></section>
+  {% if s.top_course %}<section class="wr-slide" style="background:linear-gradient(160deg,#4338ca,#0e7490)"><div class="wr-label">Your top course was</div><div class="wr-big" style="font-size:clamp(2.5rem,12vw,5rem)">{{ s.top_course }}</div><p class="wr-sub">{{ s.top_course_hours }} hours of your time went here.</p></section>{% endif %}
+  {% if s.best_weekday %}<section class="wr-slide" style="background:linear-gradient(160deg,#1e293b,#7c3aed)"><div class="wr-label">You are most active on</div><div class="wr-big" style="font-size:clamp(2.5rem,11vw,4.5rem)">{{ s.best_weekday }}s</div><p class="wr-sub">{% if s.best_hour %}Mostly around {{ s.best_hour }}.{% endif %}</p></section>{% endif %}
+  <section class="wr-slide" style="background:linear-gradient(160deg,#92400e,#111827)"><div class="wr-label">Your Campus Ops rank</div><div class="wr-big" style="font-size:clamp(2.5rem,11vw,4.5rem)">{{ s.rank_glyph }} {{ s.rank }}</div><p class="wr-sub">{{ s.xp }} XP earned in total.</p></section>
+
+  <h2 class="font-display text-xl font-bold text-slate-900 dark:text-white mt-6 mb-3">Share your Wrapped</h2>
+  <img src="{% url 'wrapped_png' %}" alt="Your StudyFlow Wrapped card: {{ s.hours }} hours studied, {{ s.tasks }} tasks finished, {{ s.active_days }} active days" class="w-full rounded-3xl shadow-xl" width="540" height="675" loading="lazy">
+  <div class="mt-5 flex flex-wrap gap-3">
+    <a href="{% url 'wrapped_png' %}" download="my-studyflow-wrapped.png" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Save picture</a>
+    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Send on WhatsApp</a>
+  </div>
+  <p class="mt-4 text-xs text-slate-500">Only you can see this page. The picture shows numbers from your own account and carries your invite link.</p>
+  {% endif %}
+</div>
+{% endblock %}

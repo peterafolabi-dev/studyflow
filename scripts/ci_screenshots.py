@@ -21,7 +21,7 @@ from planner.models import Course, Flashcard, FlashcardDeck, StudySession, Task,
 
 BASE = 'http://127.0.0.1:8000'
 PAGES = [('dashboard', '/'), ('today', '/today/'), ('progress', '/progress/'), ('exam-target', '/exam-target/'),
-         ('connected', '/connected/'), ('courses', '/courses/'), ('analytics', '/analytics/'), ('campus-ops', '/campus-life/')]
+         ('connected', '/connected/'), ('courses', '/courses/'), ('analytics', '/analytics/'), ('campus-ops', '/campus-life/'), ('wrapped', '/accounts/wrapped/'), ('squads', '/squads/')]
 
 
 def seed():

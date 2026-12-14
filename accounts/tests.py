@@ -986,3 +986,32 @@ class DigestExamTests(TestCase):
         ctx.update(flashcards_url='x', tasks_url='y', unsubscribe_url='z')
         self.assertIn('CHM 101: in 4 days', render_to_string('accounts/daily_digest.txt', ctx))
         self.assertIn('Exam countdown', render_to_string('accounts/daily_digest.html', ctx))
+
+
+class WrappedTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('wrap', password='pw12345!x')
+        self.client.login(username='wrap', password='pw12345!x')
+
+    def test_empty_state_and_png_still_work(self):
+        self.assertContains(self.client.get(reverse('wrapped')), 'Nothing to wrap yet')
+        r = self.client.get(reverse('wrapped_png'))
+        self.assertEqual(r['Content-Type'], 'image/png')
+        self.assertTrue(r.content.startswith(b'\x89PNG'))
+
+    def test_stats_and_slides(self):
+        from planner.models import Course, StudySession, XPLog
+        c = Course.objects.create(user=self.user, name='Calculus', code='MTH 101')
+        StudySession.objects.create(user=self.user, course=c, duration_minutes=90)
+        for _ in range(3):
+            XPLog.objects.create(user=self.user, reason='task_done', points=15)
+        from accounts.wrapped import wrapped_stats
+        s = wrapped_stats(self.user)
+        self.assertEqual((s['hours'], s['tasks'], s['top_course'], s['active_days']), (1.5, 3, 'MTH 101', 1))
+        r = self.client.get(reverse('wrapped'))
+        self.assertContains(r, 'hours of focused study')
+        self.assertContains(r, 'MTH 101')
+
+    def test_login_required(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('wrapped')).status_code, 302)
