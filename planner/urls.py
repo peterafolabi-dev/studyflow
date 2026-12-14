@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import academic_views, coach_views, deck_io, games, views
+from . import academic_views, coach_views, deck_io, games, prep, views
 
 from . import today as today_views
 
@@ -26,6 +26,7 @@ urlpatterns = [
     path('courses/bulk/', views.course_bulk_create, name='course_bulk_create'),
     path('courses/new/', views.course_create, name='course_create'),
     path('courses/<int:pk>/', views.course_detail, name='course_detail'),
+    path('courses/<int:pk>/prep/', prep.exam_prep, name='exam_prep'),
     path('courses/<int:pk>/edit/', views.course_update, name='course_update'),
     path('courses/<int:pk>/delete/', views.course_delete, name='course_delete'),
     path('courses/<int:course_pk>/tasks/new/', views.task_create, name='task_create'),

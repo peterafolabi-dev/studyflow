@@ -271,7 +271,7 @@ class PageHelpCoverageTests(TestCase):
     EXEMPT_NAMES = {
         # public/legal pages (banner is for logged-in users), downloads, file endpoints, exam-taking, reader, infra
         'about', 'login', 'signup', 'privacy', 'terms', 'robots_txt', 'sitemap_xml', 'pwa_manifest',
-        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv', 'deck_export', 'deck_import',
+        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv', 'deck_export', 'deck_import', 'exam_prep',
         'calendar_feed', 'calendar_reset', 'week_card_png', 'password_reset_done', 'password_reset_confirm',
         'password_reset_complete', 'password_change_done', 'admin_dashboard', 'feedback_detail',
         'arcade_quiz_questions', 'coach_add_task', 'coach_feedback', 'cbt_explain_answer',
@@ -430,3 +430,45 @@ class DeckImportExportTests(TestCase):
         self.client.login(username='deck2', password='pw12345!x')
         self.assertEqual(self.client.get(reverse('deck_export', args=[self.deck.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse('deck_import', args=[self.deck.pk]), {'cards': 'a,b'}).status_code, 404)
+
+
+class ExamPrepTests(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+        from django.contrib.auth.models import User
+        from django.utils import timezone
+        from .models import Course
+        self.user = User.objects.create_user('prep', password='pw12345!x')
+        self.other = User.objects.create_user('prep2', password='pw12345!x')
+        self.course = Course.objects.create(user=self.user, name='Algebra', code='MTH 102', exam_date=timezone.localdate() + timedelta(days=6))
+        self.client.login(username='prep', password='pw12345!x')
+        self.url = reverse('exam_prep', args=[self.course.pk])
+
+    def test_add_toggle_delete_topics_and_plan(self):
+        from .models import CourseTopic
+        self.client.post(self.url, {'action': 'add', 'titles': 'Sets, Groups\nRings\nSets'})
+        self.assertEqual(self.course.topics.count(), 3)  # duplicate "Sets" ignored
+        t = self.course.topics.get(title='Rings')
+        self.client.post(self.url, {'action': 'toggle', 'topic': t.pk})
+        r = self.client.get(self.url)
+        self.assertEqual(r.context['info']['topics_done'], 1)
+        self.assertEqual(r.context['plan']['kind'], 'plan')
+        self.assertEqual(r.context['plan']['per_day'], 1)  # 2 left over 5 usable days
+        self.client.post(self.url, {'action': 'delete', 'topic': t.pk})
+        self.assertEqual(CourseTopic.objects.filter(course=self.course).count(), 2)
+
+    def test_readiness_grows_with_work(self):
+        from .models import StudySession
+        from .prep import readiness
+        self.client.post(self.url, {'action': 'add', 'titles': 'A, B'})
+        base = readiness(self.course, self.user)['score']
+        self.course.topics.update(done=True)
+        StudySession.objects.create(user=self.user, course=self.course, duration_minutes=15 * 60)
+        self.assertEqual(readiness(self.course, self.user)['score'], 80)
+        self.assertLess(base, 80)
+
+    def test_other_user_gets_404_and_page_is_linked(self):
+        self.assertContains(self.client.get(reverse('course_detail', args=[self.course.pk])), 'Exam prep')
+        self.client.login(username='prep2', password='pw12345!x')
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.post(self.url, {'action': 'add', 'titles': 'x'}).status_code, 404)

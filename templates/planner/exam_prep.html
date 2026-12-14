@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Exam prep · {{ course.name }} · StudyFlow{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <a href="{% url 'course_detail' course.pk %}" class="text-sm text-slate-400 hover:underline">← {{ course.name }}</a>
+  <h1 class="font-display text-3xl font-bold text-slate-900 dark:text-white mt-1">📝 Exam prep · {{ course.code|default:course.name }}</h1>
+  <p class="text-slate-500 dark:text-slate-400 mb-6">List the topics you must cover, tick them off, and watch your readiness climb.</p>
+
+  <div class="grid gap-4 sm:grid-cols-3 mb-6">
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Readiness</p>
+      <p class="font-display text-5xl font-extrabold text-slate-900 dark:text-white mt-1">{{ info.score }}<span class="text-xl text-slate-400">%</span></p>
+      <p class="text-sm font-semibold {{ band_color }}">{{ band }}</p>
+      <div class="mt-3 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-2 rounded-full bg-gradient-to-r from-brand-500 to-emerald-400" style="width:{{ info.score }}%"></div></div>
+    </div>
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Exam</p>
+      {% if course.exam_date %}
+        <p class="font-display text-4xl font-extrabold text-slate-900 dark:text-white mt-1">{% if course.days_to_exam < 0 %}Done{% elif course.days_to_exam == 0 %}Today{% else %}{{ course.days_to_exam }}<span class="text-base font-medium text-slate-500"> day{{ course.days_to_exam|pluralize }}</span>{% endif %}</p>
+        <p class="text-sm text-slate-500">{{ course.exam_date|date:"l, j M Y" }}</p>
+      {% else %}
+        <p class="text-sm text-slate-500 mt-2">No exam date yet.</p>
+        <a href="{% url 'course_update' course.pk %}" class="text-sm font-semibold text-brand-600 dark:text-brand-300 underline">Set the exam date</a>
+      {% endif %}
+    </div>
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Your plan</p>
+      {% if plan.kind == 'plan' %}
+        <p class="font-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1">{{ plan.per_day }} topic{{ plan.per_day|pluralize }}<span class="text-base font-medium text-slate-500"> / day</span></p>
+        <p class="text-sm text-slate-500">{{ plan.left }} left{% if plan.revision_day %} · last day kept for revision{% endif %}</p>
+      {% elif plan.kind == 'covered' %}<p class="mt-2 text-sm text-emerald-500 font-semibold">All topics covered. Spend the time on past questions and flashcards.</p>
+      {% elif plan.kind == 'past' %}<p class="mt-2 text-sm text-slate-500">This exam date has passed.</p>
+      {% else %}<p class="mt-2 text-sm text-slate-500">Add an exam date to get a daily plan.</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="grid gap-3 sm:grid-cols-3 mb-6 text-sm">
+    <div class="rounded-xl bg-slate-100 dark:bg-slate-800/60 p-3">📚 Topics: <strong>{{ info.topics_done }}/{{ info.topics_total }}</strong></div>
+    <div class="rounded-xl bg-slate-100 dark:bg-slate-800/60 p-3">⏱️ Study time: <strong>{{ info.hours }}h</strong> of {{ info.target_hours }}h target</div>
+    <div class="rounded-xl bg-slate-100 dark:bg-slate-800/60 p-3">✅ Tasks: <strong>{{ info.tasks_done }}/{{ info.tasks_total }}</strong></div>
+  </div>
+
+  {% if due_cards %}<a href="{% url 'flashcards' %}" class="block mb-6 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-sm font-semibold text-amber-600 dark:text-amber-300">🃏 {{ due_cards }} flashcard{{ due_cards|pluralize }} for this course are due. Review them →</a>{% endif %}
+
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900/60 p-5 sm:p-6">
+    <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white mb-3">Topic checklist</h2>
+    <form method="post" class="mb-4 flex flex-col gap-2 sm:flex-row">
+      {% csrf_token %}<input type="hidden" name="action" value="add">
+      <textarea name="titles" rows="2" required placeholder="Add topics, one per line or separated by commas (e.g. Limits, Derivatives, Integration)" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"></textarea>
+      <button class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold px-5 py-2 text-sm">Add topics</button>
+    </form>
+    {% if topics %}
+    <ul class="space-y-1.5">
+      {% for t in topics %}
+      <li class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-700/60 px-3 py-2">
+        <form method="post" class="flex-1 min-w-0">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="topic" value="{{ t.pk }}">
+          <button class="flex w-full items-center gap-3 text-left"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded border {% if t.done %}bg-emerald-500 border-emerald-500 text-white{% else %}border-slate-400{% endif %} text-xs">{% if t.done %}✓{% endif %}</span><span class="truncate text-sm {% if t.done %}line-through text-slate-400{% else %}text-slate-800 dark:text-slate-100{% endif %}">{{ t.title }}</span></button></form>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="topic" value="{{ t.pk }}"><button class="text-xs text-slate-400 hover:text-rose-500" aria-label="Delete topic">✕</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm text-slate-500">No topics yet. Paste your course outline above to start.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

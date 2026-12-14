@@ -374,3 +374,18 @@ class GameScore(models.Model):
 
     def __str__(self):
         return f"{self.user} {self.game} {self.score}"
+
+
+class CourseTopic(models.Model):
+    """A syllabus topic the student wants to cover before the exam."""
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='topics')
+    title = models.CharField(max_length=120)
+    done = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['done', 'created_at']
+        constraints = [models.UniqueConstraint(fields=['course', 'title'], name='unique_topic_per_course')]
+
+    def __str__(self):
+        return self.title
