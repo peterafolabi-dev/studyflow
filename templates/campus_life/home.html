@@ -70,7 +70,7 @@
         <h3 class="ops-h relative mt-2 font-bold text-white">{{ c.title }}</h3>
         <p class="relative text-xs text-slate-400">{{ c.brief }}</p>
         <div class="ops-bar relative mt-3"><i style="width:{{ c.pct }}%"></i></div>
-        <p class="relative mt-1 text-[11px] text-slate-400">{{ c.value }} / {{ c.goal }} · reward ₦{{ c.reward }}</p>
+        <p class="relative mt-1 text-[11px] text-slate-400">{{ c.value }} / {{ c.goal }} · reward ₦{{ c.reward|floatformat:"0g" }}</p>
         <div class="relative mt-3">
           {% if c.claimed %}<button class="ops-btn w-full" disabled>Collected</button>
           {% elif c.done %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="claim_contract"><input type="hidden" name="contract" value="{{ c.key }}"><button class="ops-btn w-full">Claim reward</button></form>
@@ -80,7 +80,7 @@
       {% endfor %}
     </div>
     <div class="ops-panel mt-3 !p-4 flex flex-wrap items-center justify-between gap-3">
-      <p class="relative text-sm text-slate-200"><strong class="ops-h text-amber-400">Clean sweep</strong> · claim all four contracts today for a bonus of ₦{{ contracts.sweep_bonus }}.</p>
+      <p class="relative text-sm text-slate-200"><strong class="ops-h text-amber-400">Clean sweep</strong> · claim all four contracts today for a bonus of ₦{{ contracts.sweep_bonus|floatformat:"0g" }}.</p>
       <form method="post" class="relative">{% csrf_token %}<input type="hidden" name="action" value="claim_contract"><input type="hidden" name="contract" value="sweep"><button class="ops-btn" {% if not contracts.sweep_ready %}disabled{% endif %}>{% if contracts.sweep_claimed %}Collected{% else %}Claim bonus{% endif %}</button></form>
     </div>
   </section>
@@ -95,7 +95,7 @@
         <h3 class="ops-h relative mt-2 font-bold text-white">{{ w.title }}</h3>
         <p class="relative text-xs text-slate-400">{{ w.brief }}</p>
         <div class="ops-bar relative mt-3"><i style="width:{{ w.pct }}%"></i></div>
-        <p class="relative mt-1 text-[11px] text-slate-400">{{ w.value }} / {{ w.goal }} · reward ₦{{ w.reward }}</p>
+        <p class="relative mt-1 text-[11px] text-slate-400">{{ w.value }} / {{ w.goal }} · reward ₦{{ w.reward|floatformat:"0g" }}</p>
         <form method="post" class="relative mt-3">{% csrf_token %}<input type="hidden" name="action" value="claim_weekly"><input type="hidden" name="operation" value="{{ w.key }}"><button class="ops-btn w-full" {% if not w.done or w.claimed %}disabled{% endif %}>{% if w.claimed %}Collected{% elif w.done %}Claim reward{% else %}Locked{% endif %}</button></form>
       </div>
       {% endfor %}
@@ -119,15 +119,15 @@
   </section>
 
   <section aria-labelledby="shop-title">
-    <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Loadout</span><h2 id="shop-title" class="mt-1 text-2xl font-bold text-white">Titles shop</h2></div><p class="text-xs text-slate-400">Wallet: ₦{{ game_profile.game_wallet }} (fictional). Titles show under your callsign.</p></div>
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Loadout</span><h2 id="shop-title" class="mt-1 text-2xl font-bold text-white">Titles shop</h2></div><p class="text-xs text-slate-400">Wallet: ₦{{ game_profile.game_wallet|floatformat:"0g" }} (fictional). Titles show under your callsign.</p></div>
     <div class="ops-panel mb-3 !p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="relative flex items-center gap-3"><span class="text-3xl" aria-hidden="true">🛡️</span><div><p class="ops-h font-bold text-white">Streak shield <span class="text-lime-300">x{{ shield.count }}</span></p><p class="text-xs text-slate-400">Forgives one missed study day so your real streak survives ({{ shield.streak }}-day streak now). Hold up to {{ shield.max }}. ₦{{ shield.price }} each.</p></div></div>
+      <div class="relative flex items-center gap-3"><span class="text-3xl" aria-hidden="true">🛡️</span><div><p class="ops-h font-bold text-white">Streak shield <span class="text-lime-300">x{{ shield.count }}</span></p><p class="text-xs text-slate-400">Forgives one missed study day so your real streak survives ({{ shield.streak }}-day streak now). Hold up to {{ shield.max }}. ₦{{ shield.price|floatformat:"0g" }} each.</p></div></div>
       <form method="post" class="relative">{% csrf_token %}<input type="hidden" name="action" value="buy_shield"><button class="ops-btn" {% if shield.count >= shield.max or game_profile.game_wallet < shield.price %}disabled{% endif %}>Buy shield</button></form>
     </div>
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {% for i in shop %}
       <div class="ops-panel !p-4 flex items-center justify-between gap-3">
-        <div class="relative flex items-center gap-3"><span class="text-2xl" aria-hidden="true">{{ i.icon }}</span><div><p class="ops-h font-bold text-white">{{ i.name }}</p><p class="text-[11px] text-slate-400">₦{{ i.price }}</p></div></div>
+        <div class="relative flex items-center gap-3"><span class="text-2xl" aria-hidden="true">{{ i.icon }}</span><div><p class="ops-h font-bold text-white">{{ i.name }}</p><p class="text-[11px] text-slate-400">₦{{ i.price|floatformat:"0g" }}</p></div></div>
         <form method="post" class="relative">{% csrf_token %}
           {% if i.owned %}<input type="hidden" name="action" value="equip_item"><input type="hidden" name="item" value="{{ i.key }}"><button class="ops-btn" {% if i.equipped %}disabled{% endif %}>{% if i.equipped %}Equipped{% else %}Equip{% endif %}</button>
           {% else %}<input type="hidden" name="action" value="buy_item"><input type="hidden" name="item" value="{{ i.key }}"><button class="ops-btn" {% if not i.affordable %}disabled{% endif %}>Buy</button>{% endif %}
@@ -252,7 +252,7 @@
   {% if game_log %}
   <section class="rounded-2xl border border-slate-700 bg-slate-900/70 p-5" aria-labelledby="story-log-title">
     <div class="mb-3 flex items-center justify-between"><h2 id="story-log-title" class="font-display text-xl font-bold text-white">Your recent story</h2><span class="text-xs text-slate-400">Latest 5 moments</span></div>
-    <ol class="space-y-2">{% for entry in game_log %}<li class="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-slate-800/70 px-3 py-2.5"><p class="text-sm text-slate-200">{{ entry.message }}</p><span class="shrink-0 text-[11px] font-semibold text-slate-400">Day {{ entry.game_day }}{% if entry.wallet_delta > 0 %} · +₦{{ entry.wallet_delta }}{% elif entry.wallet_delta < 0 %} · ₦{{ entry.wallet_delta }}{% endif %}</span></li>{% endfor %}</ol>
+    <ol class="space-y-2">{% for entry in game_log %}<li class="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-slate-800/70 px-3 py-2.5"><p class="text-sm text-slate-200">{{ entry.message }}</p><span class="shrink-0 text-[11px] font-semibold text-slate-400">Day {{ entry.game_day }}{% if entry.wallet_delta > 0 %} · +₦{{ entry.wallet_delta|floatformat:"0g" }}{% elif entry.wallet_delta < 0 %} · ₦{{ entry.wallet_delta|floatformat:"0g" }}{% endif %}</span></li>{% endfor %}</ol>
   </section>
   {% endif %}
 
