@@ -72,3 +72,14 @@ class ContractClaim(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'contract_key', 'day'], name='unique_contract_claim_per_day')]
+
+
+class DistrictProgress(models.Model):
+    """How well a student knows one Lagos district: visits build reputation, the landmark stamps the passport."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='campus_district_progress')
+    district = models.CharField(max_length=30)
+    visits = models.PositiveIntegerField(default=0)
+    stamped = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'district'], name='unique_district_progress')]

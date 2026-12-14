@@ -10,15 +10,17 @@ from resources.models import Loan
 
 from .models import CampusGameLog, CampusProfile, SavingsGoal
 from .services import credit_balance
-from . import ops
+from . import ops, lagos
+
+MOVES_PER_DAY = 5
 
 
 GAME_ACTIONS = {
     'lecture': {'label': 'Make it to class', 'icon': '🎓', 'cost': 0, 'energy': -12, 'hunger': -7, 'community': 2, 'wellbeing': 3, 'wallet': 1500, 'effect': 'Earn ₦1,500 game cash · build your campus routine', 'story': 'You made it to class and caught the important bits.'},
     'library': {'label': 'Lock in at the library', 'icon': '📚', 'cost': 0, 'energy': -16, 'hunger': -8, 'community': 0, 'wellbeing': 5, 'wallet': 2000, 'effect': 'Earn ₦2,000 game cash · improve wellbeing', 'story': 'A focused library session moved your semester forward.'},
-    'hustle': {'label': 'Pick up a student gig', 'icon': '💼', 'cost': 0, 'energy': -20, 'hunger': -12, 'community': 2, 'wellbeing': -3, 'wallet': 7000, 'effect': 'Earn ₦7,000 game cash · uses more energy', 'story': 'You finished a small student gig and earned game cash.'},
-    'food': {'label': 'Grab a proper meal', 'icon': '🍛', 'cost': 1500, 'energy': 5, 'hunger': 30, 'community': 0, 'wellbeing': 5, 'wallet': -1500, 'effect': 'Spend ₦1,500 game cash · restore fullness', 'story': 'You stopped for a filling campus meal.'},
-    'linkup': {'label': 'Catch up with your people', 'icon': '🫶', 'cost': 1000, 'energy': -8, 'hunger': -3, 'community': 22, 'wellbeing': 12, 'wallet': -1000, 'effect': 'Spend ₦1,000 game cash · boost community', 'story': 'A good link-up boosted your community and mood.'},
+    'hustle': {'label': 'Side hustle in the city', 'icon': '💼', 'cost': 0, 'energy': -20, 'hunger': -12, 'community': 2, 'wellbeing': -3, 'wallet': 7000, 'effect': 'Earn ₦7,000 game cash · uses more energy', 'story': 'You finished a small student gig and earned game cash.'},
+    'food': {'label': 'Mama put plate (jollof and plantain)', 'icon': '🍛', 'cost': 1500, 'energy': 5, 'hunger': 30, 'community': 0, 'wellbeing': 5, 'wallet': -1500, 'effect': 'Spend ₦1,500 game cash · restore fullness', 'story': 'You stopped for a filling campus meal.'},
+    'linkup': {'label': 'Link up with your people', 'icon': '🫶', 'cost': 1000, 'energy': -8, 'hunger': -3, 'community': 22, 'wellbeing': 12, 'wallet': -1000, 'effect': 'Spend ₦1,000 game cash · boost community', 'story': 'A good link-up boosted your community and mood.'},
     'rest': {'label': 'Take a proper breather', 'icon': '🛏️', 'cost': 0, 'energy': 28, 'hunger': -5, 'community': 0, 'wellbeing': 8, 'wallet': 0, 'effect': 'Free · restore energy and wellbeing', 'story': 'You took time to rest and reset.'},
 }
 
@@ -54,6 +56,38 @@ GIST_EVENTS = [
             {'key': 'offer_break', 'label': 'Suggest a short break together', 'effect': 'Share a low-pressure reset', 'story': 'You suggested a short breather together. A simple change of scene helped you both reset before the next task.', 'community': 6, 'wellbeing': 9},
         ],
     },
+    {
+        'title': 'The danfo conductor is not smiling',
+        'scene': 'A conductor and a passenger are arguing about change, and the whole bus is watching. You are two seats away with a ₦200 note in your hand.',
+        'choices': [
+            {'key': 'sort_change', 'label': 'Calmly help them sort the change', 'effect': 'Be the calm one on the bus', 'story': 'You offered to help count the change. The argument cooled and the bus laughed together.', 'community': 7, 'wellbeing': 5},
+            {'key': 'pay_move', 'label': 'Pay your fare and keep the peace', 'effect': 'Protect your energy', 'story': 'You paid exact change, kept your head down and got to class in a good mood.', 'community': 3, 'wellbeing': 8},
+        ],
+    },
+    {
+        'title': 'NEPA took light before your deadline',
+        'scene': 'The room goes dark with your assignment half done and your laptop at 9%. Generators start humming across the street.',
+        'choices': [
+            {'key': 'power_bank', 'label': 'Use your power bank and finish the key part', 'effect': 'Stay calm and prepared', 'story': 'The power bank saved you. You finished the key section and saved your work twice.', 'community': 3, 'wellbeing': 7},
+            {'key': 'study_friend', 'label': 'Go study with a friend who has a generator', 'effect': 'Turn a bad night into a good one', 'story': 'You carried your notes to a friend’s room and studied together under one bright bulb.', 'community': 9, 'wellbeing': 4},
+        ],
+    },
+    {
+        'title': 'An owambe invite lands in your DMs',
+        'scene': 'A course mate invites you to a weekend owambe. There is jollof, loud music and a lot of aso ebi, but you also have a test on Monday.',
+        'choices': [
+            {'key': 'go_hour', 'label': 'Go for one hour, then head back to study', 'effect': 'Balance fun and focus', 'story': 'You greeted everyone, ate good jollof and left early. Monday felt manageable.', 'community': 9, 'wellbeing': 6},
+            {'key': 'send_love', 'label': 'Send love and stay in to prepare', 'effect': 'Protect your study time', 'story': 'You sent warm wishes and used the evening well. You still got a plate sent over.', 'community': 3, 'wellbeing': 8},
+        ],
+    },
+    {
+        'title': 'Flood on the road to class',
+        'scene': 'Heavy rain has turned your usual road into a river. Course mates are stuck on both sides of the water.',
+        'choices': [
+            {'key': 'wait_group', 'label': 'Wait it out with course mates and revise', 'effect': 'Make a rainy-day study group', 'story': 'You sheltered under a shop awning and quizzed each other until the water went down.', 'community': 8, 'wellbeing': 4},
+            {'key': 'long_route', 'label': 'Take the long dry route', 'effect': 'Choose safe over fast', 'story': 'You took the longer dry route, arrived a bit late and stayed safe.', 'community': 3, 'wellbeing': 7},
+        ],
+    },
 ]
 
 
@@ -70,27 +104,9 @@ def home(request):
 
     account_profile = Profile.objects.filter(user=request.user).first()
     university = getattr(account_profile, 'university', 'FUT Minna')
-    if university == 'UNILAG':
-        places = [
-            {'name': 'Akoka Campus', 'icon': '🏛️', 'tag': 'Lecture halls & lagoon breeze'},
-            {'name': 'Yaba', 'icon': '💻', 'tag': 'Tech, cafés & creative energy'},
-            {'name': 'Onike', 'icon': '🍲', 'tag': 'Mainland food stop'},
-            {'name': 'Lagos Island', 'icon': '🌆', 'tag': 'Big-city side quest'},
-        ]
-    elif university == 'LASU':
-        places = [
-            {'name': 'Ojo Campus', 'icon': '🏛️', 'tag': 'Your student home base'},
-            {'name': 'Iyana-Iba', 'icon': '🚌', 'tag': 'The everyday commute'},
-            {'name': 'Mile 2', 'icon': '🚏', 'tag': 'Mainland connection'},
-            {'name': 'Yaba', 'icon': '💻', 'tag': 'Tech and creative side quest'},
-        ]
-    else:
-        places = [
-            {'name': 'Gidan Kwano', 'icon': '🏛️', 'tag': 'Main campus home base'},
-            {'name': 'Bosso', 'icon': '📍', 'tag': 'Second campus stop'},
-            {'name': 'Tunga', 'icon': '🍲', 'tag': 'Food and errands'},
-            {'name': 'Minna City', 'icon': '🌆', 'tag': 'A break from campus'},
-        ]
+    xp_total = ops.total_xp(request.user)
+    rank = ops.rank_info(xp_total)
+    event = lagos.city_today(today)
 
     if request.method == 'POST' and request.POST.get('action') in ('claim_contract', 'claim_tier', 'save_callsign', 'claim_weekly', 'buy_item', 'equip_item', 'buy_shield'):
         act = request.POST['action']
@@ -125,8 +141,8 @@ def home(request):
     gist_event = GIST_EVENTS[(profile.game_day - 1) % len(GIST_EVENTS)]
     game_log = CampusGameLog.objects.filter(user=request.user)[:5]
     if request.method == 'POST' and request.POST.get('action') == 'play_game':
-        if profile.actions_today >= 3:
-            messages.info(request, 'That is your three moves for today. Your next campus day opens tomorrow; nothing decays while you are away.')
+        if profile.actions_today >= MOVES_PER_DAY:
+            messages.info(request, 'That is all your moves for today. Your next campus day opens tomorrow; nothing decays while you are away.')
             return redirect('campus_life_home')
 
         game_action = request.POST.get('game_action', '')
@@ -141,23 +157,16 @@ def home(request):
             story = choice['story']
             wallet_delta = 0
             code = 'gist_' + choice['key']
-        elif game_action == 'explore':
-            place_name = request.POST.get('place', '')
-            allowed_places = {place['name'] for place in places}
-            if place_name not in allowed_places:
-                messages.error(request, 'Choose a place on your campus map.')
+        elif game_action in ('travel', 'local'):
+            if game_action == 'travel':
+                ok, story, wallet_delta = lagos.travel(profile, request.user, request.POST.get('place', ''), request.POST.get('mode', ''), rank['index'], event)
+                code = 'travel'
+            else:
+                ok, story, wallet_delta = lagos.do_spot(profile, request.user, request.POST.get('spot', ''), event)
+                code = 'local'
+            if not ok:
+                messages.error(request, story)
                 return redirect('campus_life_home')
-            if profile.game_wallet < 500:
-                messages.error(request, 'You need ₦500 game cash for this ride. Try a free campus activity first.')
-                return redirect('campus_life_home')
-            profile.game_wallet -= 500
-            profile.game_location = place_name
-            profile.energy = max(0, profile.energy - 6)
-            profile.community = min(100, profile.community + 5)
-            profile.wellbeing = min(100, profile.wellbeing + 5)
-            story = f'You explored {place_name} and found a new corner of student life.'
-            wallet_delta = -500
-            code = 'explore'
         else:
             action_data = GAME_ACTIONS.get(game_action)
             if not action_data:
@@ -274,9 +283,11 @@ def home(request):
                 messages.error(request, 'Enter a goal name and a positive Credits target.')
             return redirect('campus_life_home')
 
-    xp_total = ops.total_xp(request.user)
     return render(request, 'campus_life/home.html', {
-        'rank': ops.rank_info(xp_total),
+        'rank': rank,
+        'event': event,
+        'city': lagos.city_view(request.user, profile, rank['index'], event, request.GET.get('d')),
+        'passport_titles': lagos.passport_titles(request.user),
         'season': ops.season_info(xp_total, ops.claimed_tiers(request.user)),
         'contracts': ops.todays_contracts(request.user),
         'weekly_ops': ops.weekly_operations(request.user),
@@ -300,11 +311,11 @@ def home(request):
         'accessory_choices': CampusProfile.ACCESSORY_CHOICES,
         'game_profile': profile,
         'game_actions': GAME_ACTIONS,
-        'places': places,
         'game_log': game_log,
         'mission': mission,
         'gist_event': gist_event,
         'mission_complete': profile.mission_claim_day == profile.game_day,
-        'moves_left': max(0, 3 - profile.actions_today),
+        'moves_left': max(0, MOVES_PER_DAY - profile.actions_today),
+        'moves_total': MOVES_PER_DAY,
         'game_university': university,
     })

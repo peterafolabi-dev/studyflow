@@ -223,3 +223,73 @@ class StreakShieldTests(TestCase):
         self.streak.save()
         self.streak.record_activity()
         self.assertEqual(self.streak.current_streak, 1)
+
+
+class LagosLifeTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.user = get_user_model().objects.create_user('lagosian', password='pw12345!')
+        self.client.force_login(self.user)
+        self.client.get(reverse('campus_life_home'))
+        self.profile = CampusProfile.objects.get(user=self.user)
+
+    def _post(self, **data):
+        return self.client.post(reverse('campus_life_home'), {'action': 'play_game', **data}, follow=True)
+
+    def test_city_renders(self):
+        r = self.client.get(reverse('campus_life_home'))
+        self.assertContains(r, 'Eko Life')
+        self.assertContains(r, 'Yaba')
+        self.assertContains(r, 'Lagos passport')
+
+    def test_event_is_deterministic(self):
+        from datetime import date
+        from . import lagos
+        self.assertEqual(lagos.city_today(date(2026, 12, 14)), lagos.city_today(date(2026, 12, 14)))
+
+    def test_travel_then_landmark_stamp(self):
+        from .models import DistrictProgress
+        self._post(game_action='travel', place='yaba', mode='brt')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.game_location, 'Yaba')
+        self.assertLess(self.profile.game_wallet, 25000)
+        before = self.profile.game_wallet
+        self._post(game_action='local', spot='landmark')
+        self.profile.refresh_from_db()
+        self.assertTrue(DistrictProgress.objects.get(user=self.user, district='yaba').stamped)
+        self.assertEqual(self.profile.game_wallet, before + 4000)
+        # second visit gives no cash
+        self._post(game_action='local', spot='landmark')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.game_wallet, before + 4000)
+
+    def test_locked_district_refused(self):
+        self._post(game_action='travel', place='lekki', mode='danfo')
+        self.profile.refresh_from_db()
+        self.assertNotEqual(self.profile.game_location, 'Lekki')
+
+    def test_spot_needs_matching_district(self):
+        before = self.profile.game_wallet
+        self._post(game_action='local', spot='tech_meetup')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.game_wallet, before)
+        self.assertEqual(self.profile.actions_today, 0)
+
+    def test_gig_pays_and_costs_move(self):
+        self._post(game_action='travel', place='yaba', mode='brt')
+        self.profile.refresh_from_db()
+        wallet = self.profile.game_wallet
+        self._post(game_action='local', spot='freelance_ui')
+        self.profile.refresh_from_db()
+        self.assertGreater(self.profile.game_wallet, wallet)
+        self.assertEqual(self.profile.actions_today, 2)
+
+    def test_passport_titles(self):
+        from .models import DistrictProgress
+        from . import lagos
+        for d in lagos.DISTRICTS[:5]:
+            DistrictProgress.objects.create(user=self.user, district=d['key'], stamped=True)
+        self.assertEqual(lagos.passport_titles(self.user), ['Lagos Insider'])
+        self.client.post(reverse('campus_life_home'), {'action': 'equip_item', 'item': 'lagos_insider'})
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.equipped_title, 'Lagos Insider')

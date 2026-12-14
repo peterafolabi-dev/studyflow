@@ -1,0 +1,68 @@
+<section aria-labelledby="city-title" id="city">
+  <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+    <div><span class="ops-tag">Lagos map</span><h2 id="city-title" class="mt-1 text-2xl font-bold text-white">Pick a district, take a ride</h2></div>
+    <p class="text-xs text-slate-400">Now in {{ game_profile.game_location }} · higher ranks unlock more of the city. Fares and places are story settings, not real transit guidance.</p>
+  </div>
+  <div class="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+    <div class="eko-map">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="mapLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2a24"/><stop offset="1" stop-color="#142019"/></linearGradient><linearGradient id="mapSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f3a5a"/><stop offset="1" stop-color="#08243a"/></linearGradient></defs>
+        <rect width="100" height="100" fill="url(#mapLand)"/>
+        <path d="M0 52C25 58 40 50 60 56S90 62 100 54V66C85 72 65 64 50 71S15 67 0 65Z" fill="url(#mapSea)"/>
+        <path d="M0 89C30 85 70 93 100 87V100H0Z" fill="url(#mapSea)"/>
+        <g stroke="#f5a524" stroke-opacity=".75" stroke-width=".8" stroke-dasharray="2 1.2" fill="none"><path d="M47 45L44 72"/><path d="M26 50L44 72"/><path d="M58 82L82 76"/><path d="M44 72L58 82"/></g>
+        <g stroke="#94a3b8" stroke-opacity=".3" stroke-width=".5" fill="none"><path d="M36 40L47 45L62 28L44 16"/><path d="M62 28L85 26"/><path d="M36 40L26 50"/></g>
+      </svg>
+      <span class="eko-label" style="left:4%;top:4%">Mainland</span><span class="eko-label" style="left:4%;top:92%">Atlantic</span><span class="eko-label" style="left:70%;top:56%">Lagoon</span>
+      {% for n in city.nodes %}
+      <a href="?d={{ n.key }}#city" class="eko-node {% if n.locked %}is-locked{% endif %} {% if n.here %}is-here{% endif %} {% if n.selected %}is-selected{% endif %}" style="left:{{ n.x }}%;top:{{ n.y }}%" aria-label="{{ n.name }}{% if n.locked %}, locked{% endif %}">
+        <span class="eko-pin" aria-hidden="true">{% if n.locked %}🔒{% else %}{{ n.icon }}{% endif %}{% if n.stamped %}<i>★</i>{% endif %}</span><span class="eko-name">{{ n.name }}</span>
+      </a>
+      {% endfor %}
+    </div>
+
+    <div class="ops-panel">
+      {% with s=city.selected %}
+      <div class="relative flex items-start justify-between gap-3">
+        <div><span class="ops-tag">{{ s.zone }}</span><h3 class="ops-h mt-1 text-2xl font-extrabold text-white">{{ s.icon }} {{ s.name }}</h3><p class="text-xs text-slate-400">{{ s.vibe }}</p></div>
+        <div class="text-right"><span class="ops-chip on">{{ s.rep.name }}</span><p class="mt-1 text-[10px] text-slate-400">{{ s.visits }} visit{{ s.visits|pluralize }}{% if s.rep.perk %} · {{ s.rep.perk }}{% endif %}</p></div>
+      </div>
+      {% if s.locked %}
+        <p class="relative mt-4 border border-amber-500/40 bg-amber-950/30 p-3 text-sm text-amber-200">🔒 Unlocks at operator rank {{ s.rank }}. Earn XP with real study to open it.</p>
+      {% elif s.here %}
+        <p class="relative mt-4 text-xs font-bold uppercase tracking-widest text-lime-300">You are here · pick a move</p>
+        <div class="relative mt-2 grid gap-2">
+          {% for sp in city.spots %}
+          <form method="post" class="eko-spot">{% csrf_token %}<input type="hidden" name="action" value="play_game"><input type="hidden" name="game_action" value="local"><input type="hidden" name="spot" value="{{ sp.key }}">
+            <span class="text-2xl" aria-hidden="true">{{ sp.icon }}</span>
+            <div class="min-w-0 flex-1"><p class="ops-h font-bold text-white">{{ sp.label }}</p><p class="text-[11px] text-slate-400">{% if sp.wallet > 0 %}<b class="text-lime-300">+₦{{ sp.wallet|floatformat:"0g" }}</b>{% elif sp.wallet < 0 %}<b class="text-rose-300">-₦{{ sp.wallet|cut:"-"|floatformat:"0g" }}</b>{% else %}Free{% endif %} · energy {{ sp.energy }}{% if sp.community > 0 %} · community +{{ sp.community }}{% endif %}</p></div>
+            <button class="ops-btn" {% if not moves_left %}disabled{% endif %}>Go</button></form>
+          {% endfor %}
+          <form method="post" class="eko-spot eko-landmark">{% csrf_token %}<input type="hidden" name="action" value="play_game"><input type="hidden" name="game_action" value="local"><input type="hidden" name="spot" value="landmark">
+            <span class="text-2xl" aria-hidden="true">{{ s.landmark.icon }}</span>
+            <div class="min-w-0 flex-1"><p class="ops-h font-bold text-amber-300">{{ s.landmark.name }}</p><p class="text-[11px] text-slate-400">{% if s.stamped %}Stamped ★ · visit again for a small boost{% else %}Collect the passport stamp for ₦4,000{% endif %}</p></div>
+            <button class="ops-btn" {% if not moves_left %}disabled{% endif %}>{% if s.stamped %}Visit{% else %}Stamp{% endif %}</button></form>
+        </div>
+      {% else %}
+        <p class="relative mt-4 text-xs font-bold uppercase tracking-widest text-sky-300">Choose how to get there · uses 1 move</p>
+        <div class="relative mt-2 grid grid-cols-2 gap-2">
+          {% for t in city.transport %}
+          <form method="post" class="eko-ride">{% csrf_token %}<input type="hidden" name="action" value="play_game"><input type="hidden" name="game_action" value="travel"><input type="hidden" name="place" value="{{ s.key }}"><input type="hidden" name="mode" value="{{ t.key }}">
+            <span class="text-2xl" aria-hidden="true">{{ t.icon }}</span><p class="ops-h font-bold text-white">{{ t.name }}</p><p class="text-[11px] text-slate-400">{{ t.note }}</p><p class="mt-1 text-sm font-bold text-amber-300">₦{{ t.fare|floatformat:"0g" }} · -{{ t.energy_cost }} energy</p>
+            <button class="ops-btn mt-2 w-full" {% if not moves_left or not t.affordable %}disabled{% endif %}>Ride</button></form>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p class="relative mt-3 text-[11px] text-slate-500">Landmark: {{ s.landmark.name }}. {{ s.landmark.fact }}</p>
+      {% endwith %}
+    </div>
+  </div>
+
+  <div class="ops-panel mt-4">
+    <div class="relative flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Lagos passport</span><h3 class="ops-h mt-1 text-xl font-extrabold text-white">{{ city.stamps }} of {{ city.total }} stamps</h3></div>
+      <div class="flex flex-wrap gap-2">{% for t in passport_titles %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="equip_item"><input type="hidden" name="item" value="{% if t == 'Eko Legend' %}lagos_legend{% else %}lagos_insider{% endif %}"><button class="ops-btn" {% if profile.equipped_title == t %}disabled{% endif %}>{% if profile.equipped_title == t %}Equipped: {{ t }}{% else %}Equip {{ t }}{% endif %}</button></form>{% empty %}<span class="text-xs text-slate-400">5 stamps unlock Lagos Insider · all {{ city.total }} unlock Eko Legend</span>{% endfor %}</div></div>
+    <div class="relative mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+      {% for n in city.nodes %}<div class="eko-stamp {% if n.stamped %}on{% endif %}"><span aria-hidden="true">{% if n.stamped %}{{ n.landmark.icon }}{% else %}?{% endif %}</span><b>{{ n.name }}</b></div>{% endfor %}
+    </div>
+  </div>
+</section>
