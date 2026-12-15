@@ -1,7 +1,7 @@
 <section aria-labelledby="city-title" id="city">
   <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
     <div><span class="ops-tag">Naija map</span><h2 id="city-title" class="mt-1 text-2xl font-bold text-white">Travel the country</h2></div>
-    <p class="max-w-xl text-xs text-slate-400">Now in {{ game_profile.game_location }}. Home is {{ city.home.campus }}, {{ city.home.state }}. Places close to home open first; farther zones need a higher rank and a longer ride. Fares and places are story settings, not real travel guidance.</p>
+    <p class="max-w-xl text-xs text-slate-400">Now in {{ game_profile.game_location }}{% if game_profile.game_location == "Campus" %} ({{ city.home.campus }}){% endif %}. Home is {{ city.home.campus }}, {{ city.home.state }}. Places close to home open first; farther zones need a higher rank and a longer ride. Fares and places are story settings, not real travel guidance.</p>
   </div>
 
   <div class="naija-zones" role="tablist" aria-label="Zones">
