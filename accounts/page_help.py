@@ -58,7 +58,7 @@ PAGE_HELP = {
     'connected': ("Connected", "See how everything in StudyFlow links up, and subscribe Google Calendar so your deadlines and classes show up there on their own."),
     'help_center': ("Help center", "Answers to common questions, a map of the app, and a form to tell us about any problem or complaint."),
     'today': ("Today", "Your classes, deadlines and flashcards for today. Mark attendance with one tap and quick-add a task without leaving."),
-    'campus_life_home': ("Eko Life (Campus Life)", "A Lagos student-life game. You earn Credits from the real study you do in StudyFlow, then spend each day's moves to travel the city, work, eat and level up. Credits and the wallet have no cash value, and your progress never goes backward."),
+    'campus_life_home': ("Naija Life", "A Nigerian student-life game across all 36 states. You earn Credits from the real study you do in StudyFlow, then spend each day's moves to travel the city, work, eat and level up. Credits and the wallet have no cash value, and your progress never goes backward."),
     'ai_chat': ("AI study coach", "Ask anything about a course, get a topic explained, or have it plan your week. It can see your courses and deadlines, so say what you need help with first."),
     'arcade_game': ("Game", "A short brain game for a break. Your best score goes on the leaderboard."),
     'book_detail': ("Book", "Details for this book. Read it online, track your reading progress, or save it to your library."),
