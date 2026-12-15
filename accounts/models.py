@@ -16,6 +16,18 @@ class Profile(models.Model):
         ('UNIBEN', 'University of Benin'),
         ('UNIPORT', 'University of Port Harcourt'),
         ('BUK', 'Bayero University Kano'),
+        ('LASU', 'Lagos State University'),
+        ('UNN', 'University of Nigeria, Nsukka'),
+        ('UNILORIN', 'University of Ilorin'),
+        ('UNIJOS', 'University of Jos'),
+        ('UNIZIK', 'Nnamdi Azikiwe University'),
+        ('FUTO', 'Federal University of Technology, Owerri'),
+        ('UNICAL', 'University of Calabar'),
+        ('UNIUYO', 'University of Uyo'),
+        ('UDUS', 'Usmanu Danfodiyo University, Sokoto'),
+        ('UNIMAID', 'University of Maiduguri'),
+        ('ATBU', 'Abubakar Tafawa Balewa University'),
+        ('FUOYE', 'Federal University Oye-Ekiti'),
         ('Other', 'Other University'),
     ]
 

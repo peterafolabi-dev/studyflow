@@ -225,10 +225,9 @@ class StreakShieldTests(TestCase):
         self.assertEqual(self.streak.current_streak, 1)
 
 
-class LagosLifeTests(TestCase):
+class NaijaLifeTests(TestCase):
     def setUp(self):
-        from django.contrib.auth import get_user_model
-        self.user = get_user_model().objects.create_user('lagosian', password='pw12345!')
+        self.user = get_user_model().objects.create_user('naijan', password='pw12345!')
         self.client.force_login(self.user)
         self.client.get(reverse('campus_life_home'))
         self.profile = CampusProfile.objects.get(user=self.user)
@@ -236,63 +235,91 @@ class LagosLifeTests(TestCase):
     def _post(self, **data):
         return self.client.post(reverse('campus_life_home'), {'action': 'play_game', **data}, follow=True)
 
-    def test_city_renders(self):
+    def test_world_covers_every_state_and_fct(self):
+        from . import naija
+        self.assertEqual(len(naija.STATE_NAMES), 37)  # 36 states + FCT, with Lagos counted once
+        self.assertEqual(len(naija.ZONES), 6)
+        self.assertTrue(all(p['zone'] in naija.ZONE_BY_KEY for p in naija.PLACES))
+
+    def test_every_university_maps_to_a_real_state(self):
+        from . import naija
+        from accounts.models import Profile
+        for code, _ in Profile.UNIVERSITY_CHOICES:
+            home = naija.home_info(code)
+            self.assertIn(home['zone'], naija.ZONE_BY_KEY)
+
+    def test_page_renders_with_chat_and_today_sections(self):
         r = self.client.get(reverse('campus_life_home'))
-        self.assertContains(r, 'Eko Life')
-        self.assertContains(r, 'Yaba')
-        self.assertContains(r, 'Lagos passport')
+        self.assertContains(r, 'Naija Life')
+        self.assertContains(r, 'What does today look like?')
+        self.assertContains(r, 'campus-chat')
+        self.assertContains(r, 'Open global chat')
+        self.assertContains(r, 'Naija passport')
+        r = self.client.get(reverse('campus_life_home') + '?z=ne')
+        self.assertContains(r, 'Maiduguri')
 
     def test_event_is_deterministic(self):
         from datetime import date
-        from . import lagos
-        self.assertEqual(lagos.city_today(date(2026, 12, 14)), lagos.city_today(date(2026, 12, 14)))
+        from . import naija
+        self.assertEqual(naija.city_today(date(2026, 12, 14)), naija.city_today(date(2026, 12, 14)))
 
-    def test_travel_then_landmark_stamp(self):
+    def test_far_zone_locked_then_long_trip_when_ranked(self):
+        from . import naija
+        home = naija.home_info('FUT Minna')  # North Central
+        self.assertEqual(naija.effective(naija.DISTRICT_BY_KEY['kano'], home)['zd'], 1)
+        self.assertEqual(naija.effective(naija.DISTRICT_BY_KEY['sokoto'], home)['zd'], 1)
+        self.assertEqual(naija.effective(naija.DISTRICT_BY_KEY['borno'], home)['zd'], 1)
+        self.assertEqual(naija.effective(naija.DISTRICT_BY_KEY['rivers'], home)['zd'], 1)
+        self.assertTrue(naija.effective(naija.DISTRICT_BY_KEY['kano'], home)['long'])
+        self.assertFalse(naija.effective(naija.DISTRICT_BY_KEY['plateau'], home)['long'])
+
+    def test_state_travel_and_stamp(self):
         from .models import DistrictProgress
-        self._post(game_action='travel', place='yaba', mode='brt')
+        self.profile.game_wallet = 60000
+        self.profile.save()
+        self._post(game_action='travel', place='plateau', mode='bus')  # long ride refused for same zone
         self.profile.refresh_from_db()
-        self.assertEqual(self.profile.game_location, 'Yaba')
-        self.assertLess(self.profile.game_wallet, 25000)
+        self.assertEqual(self.profile.game_location, 'Campus')
+        self._post(game_action='travel', place='plateau', mode='danfo')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.game_location, 'Plateau')
         before = self.profile.game_wallet
         self._post(game_action='local', spot='landmark')
         self.profile.refresh_from_db()
-        self.assertTrue(DistrictProgress.objects.get(user=self.user, district='yaba').stamped)
-        self.assertEqual(self.profile.game_wallet, before + 4000)
-        # second visit gives no cash
-        self._post(game_action='local', spot='landmark')
-        self.profile.refresh_from_db()
+        self.assertTrue(DistrictProgress.objects.get(user=self.user, district='plateau').stamped)
         self.assertEqual(self.profile.game_wallet, before + 4000)
 
-    def test_locked_district_refused(self):
-        self._post(game_action='travel', place='lekki', mode='danfo')
+    def test_locked_far_place_refused(self):
+        self._post(game_action='travel', place='borno', mode='bus')
         self.profile.refresh_from_db()
-        self.assertNotEqual(self.profile.game_location, 'Lekki')
+        self.assertEqual(self.profile.game_location, 'Campus')
+        self.assertEqual(self.profile.actions_today, 0)
 
-    def test_spot_needs_matching_district(self):
+    def test_spot_needs_matching_place(self):
         before = self.profile.game_wallet
         self._post(game_action='local', spot='tech_meetup')
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.game_wallet, before)
         self.assertEqual(self.profile.actions_today, 0)
 
-    def test_gig_pays_and_costs_move(self):
-        self._post(game_action='travel', place='yaba', mode='brt')
-        self.profile.refresh_from_db()
+    def test_home_campus_spot_works_from_start(self):
         wallet = self.profile.game_wallet
-        self._post(game_action='local', spot='freelance_ui')
+        self._post(game_action='local', spot='campus_gig')
         self.profile.refresh_from_db()
         self.assertGreater(self.profile.game_wallet, wallet)
-        self.assertEqual(self.profile.actions_today, 2)
 
     def test_passport_titles(self):
         from .models import DistrictProgress
-        from . import lagos
-        for d in lagos.DISTRICTS[:5]:
+        from . import naija
+        for d in naija.PLACES[:10]:
             DistrictProgress.objects.create(user=self.user, district=d['key'], stamped=True)
-        self.assertEqual(lagos.passport_titles(self.user), ['Lagos Insider'])
-        self.client.post(reverse('campus_life_home'), {'action': 'equip_item', 'item': 'lagos_insider'})
+        self.assertEqual([t['name'] for t in naija.passport_titles(self.user)], ['Naija Insider'])
+        self.client.post(reverse('campus_life_home'), {'action': 'equip_item', 'item': 'pp_insider'})
         self.profile.refresh_from_db()
-        self.assertEqual(self.profile.equipped_title, 'Lagos Insider')
+        self.assertEqual(self.profile.equipped_title, 'Naija Insider')
+        self.client.post(reverse('campus_life_home'), {'action': 'equip_item', 'item': 'pp_legend'})
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.equipped_title, 'Naija Insider')
 
 
 class EkoBusinessTests(TestCase):

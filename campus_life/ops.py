@@ -270,14 +270,14 @@ def buy_item(profile, key):
 
 
 def equip_item(profile, key):
-    from . import lagos
-    if key in ('lagos_insider', 'lagos_legend'):
-        name = 'Lagos Insider' if key == 'lagos_insider' else 'Eko Legend'
-        if name not in lagos.passport_titles(profile.user):
+    from . import naija
+    if key.startswith('pp_'):
+        title = next((t for t in naija.passport_titles(profile.user) if t['key'] == key), None)
+        if not title:
             return False, 'Collect more passport stamps to unlock that title.'
-        profile.equipped_title = name
+        profile.equipped_title = title['name']
         profile.save(update_fields=['equipped_title'])
-        return True, f'Equipped: {name}.'
+        return True, f"Equipped: {title['name']}."
     item = next((i for i in SHOP if i['key'] == key), None)
     if not item or key not in owned_items(profile.user):
         return False, 'You do not own that title.'

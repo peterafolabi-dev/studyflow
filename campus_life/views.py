@@ -10,7 +10,7 @@ from resources.models import Loan
 
 from .models import CampusGameLog, CampusProfile, SavingsGoal
 from .services import credit_balance
-from . import ops, lagos, business
+from . import ops, naija, business
 
 MOVES_PER_DAY = 5
 
@@ -33,8 +33,8 @@ MISSIONS = [
 
 GIST_EVENTS = [
     {
-        'title': 'The group chat is getting spicy',
-        'scene': 'A course group chat is filling up with mixed-up details about tomorrow’s lecture. Your course mate asks what to do before everyone makes plans around it.',
+        'title': 'The campus chat is getting spicy',
+        'scene': 'The campus chat is filling up with mixed-up details about tomorrow’s lecture. A course mate asks what to do before everyone makes plans around it.',
         'choices': [
             {'key': 'check_notice', 'label': 'Check the notice board, then share the facts', 'effect': 'Build trust with your course mates', 'story': 'You checked the official notice before replying. The right details reached the group, and people appreciated the calm check.', 'community': 8, 'wellbeing': 4},
             {'key': 'ask_rep', 'label': 'Ask the class rep to confirm it', 'effect': 'Get a reliable answer together', 'story': 'You asked the class rep to confirm the details. A few people joined in, and the chat got useful again.', 'community': 5, 'wellbeing': 6},
@@ -45,7 +45,7 @@ GIST_EVENTS = [
         'scene': 'Someone sits nearby, looking a little lost while people compare notes from last week. There’s a friendly opening to make campus feel smaller.',
         'choices': [
             {'key': 'share_notes', 'label': 'Offer to compare notes after class', 'effect': 'Make a study connection', 'story': 'You offered to compare notes after class. You both caught a detail you had missed, and a new study connection started.', 'community': 9, 'wellbeing': 5},
-            {'key': 'say_hello', 'label': 'Say hello and point them to the course group', 'effect': 'A small welcome goes a long way', 'story': 'You introduced yourself and pointed them to the course group. They felt more settled, and you put a face to another name.', 'community': 6, 'wellbeing': 7},
+            {'key': 'say_hello', 'label': 'Say hello and point them to the campus chat', 'effect': 'A small welcome goes a long way', 'story': 'You introduced yourself and pointed them to the campus chat. They felt more settled, and you put a face to another name.', 'community': 6, 'wellbeing': 7},
         ],
     },
     {
@@ -91,6 +91,34 @@ GIST_EVENTS = [
 ]
 
 
+# What the chat looks like for each story, and which real chat room it happens in.
+GIST_SCENES = {
+    'The campus chat is getting spicy': ('campus', [('Tola', 'Lecture is moved to 8am tomorrow, abeg confirm'), ('Emeka', 'No o, I heard it is 2pm at the new hall'), ('Zainab', 'Can someone check the notice board?')]),
+    'A new face in your lecture row': ('campus', [('Ada', 'Anyone has last week’s slides?'), ('New student', 'Hi, I am new here. Where is the lab?'), ('Bayo', 'Follow me after class')]),
+    'Your roommate has had a long day': ('campus', [('Roommate', 'This semester is draining me'), ('Funmi', 'Same here, honestly'), ('Ibrahim', 'Shall we take a break tonight?')]),
+    'The danfo conductor is not smiling': ('global', [('Chinedu', 'Conductor and a passenger are fighting over ₦50 change'), ('Sade', 'This Lagos go-slow is testing me'), ('Musa', 'Pay and move, we all have class')]),
+    'NEPA took light before your deadline': ('global', [('Kemi', 'Light don go again, my laptop is at 9%'), ('Tunde', 'I have a generator, come over'), ('Halima', 'Deadline is midnight o')]),
+    'An owambe invite lands in your DMs': ('global', [('Ngozi', 'Owambe this Saturday! Aso ebi is ready'), ('Dayo', 'Test is Monday sha'), ('Ngozi', 'Come for one hour, jollof is waiting')]),
+    'Flood on the road to class': ('global', [('Femi', 'The road is a river o'), ('Amaka', 'Class starts in 20 minutes'), ('Yusuf', 'Let us wait under the shop and revise')]),
+}
+for _e in GIST_EVENTS:
+    _e['room'], _e['bubbles'] = GIST_SCENES.get(_e['title'], ('campus', []))
+
+
+def _today_actions(profile):
+    """Everyday moves with the reason one is blocked, so the cards can explain themselves."""
+    cards = []
+    for key, a in GAME_ACTIONS.items():
+        reason = ''
+        if profile.energy < max(0, -a['energy']):
+            reason = 'Too tired. Rest first.'
+        elif profile.game_wallet < a['cost']:
+            reason = f"Need ₦{a['cost']:,}."
+        cards.append({**a, 'key': key, 'blocked': reason,
+                      'is_mission': False})
+    return cards
+
+
 @login_required
 def home(request):
     profile, _ = CampusProfile.objects.get_or_create(user=request.user)
@@ -106,7 +134,8 @@ def home(request):
     university = getattr(account_profile, 'university', 'FUT Minna')
     xp_total = ops.total_xp(request.user)
     rank = ops.rank_info(xp_total)
-    event = lagos.city_today(today)
+    event = naija.city_today(today)
+    home = naija.home_info(university)
 
     if request.method == 'POST' and request.POST.get('action') in ('claim_contract', 'claim_tier', 'save_callsign', 'claim_weekly', 'buy_item', 'equip_item', 'buy_shield', 'buy_business', 'upgrade_business', 'collect_business'):
         act = request.POST['action']
@@ -165,10 +194,10 @@ def home(request):
             code = 'gist_' + choice['key']
         elif game_action in ('travel', 'local'):
             if game_action == 'travel':
-                ok, story, wallet_delta = lagos.travel(profile, request.user, request.POST.get('place', ''), request.POST.get('mode', ''), rank['index'], event)
+                ok, story, wallet_delta = naija.travel(profile, request.user, request.POST.get('place', ''), request.POST.get('mode', ''), rank['index'], event, home)
                 code = 'travel'
             else:
-                ok, story, wallet_delta = lagos.do_spot(profile, request.user, request.POST.get('spot', ''), event)
+                ok, story, wallet_delta = naija.do_spot(profile, request.user, request.POST.get('spot', ''), event, home)
                 code = 'local'
             if not ok:
                 messages.error(request, story)
@@ -293,8 +322,8 @@ def home(request):
         'rank': rank,
         'event': event,
         'biz': business.view(request.user, profile, rank['index'], today),
-        'city': lagos.city_view(request.user, profile, rank['index'], event, request.GET.get('d')),
-        'passport_titles': lagos.passport_titles(request.user),
+        'city': naija.city_view(request.user, profile, rank['index'], event, request.GET.get('d'), request.GET.get('z'), home),
+        'passport_titles': naija.passport_titles(request.user),
         'season': ops.season_info(xp_total, ops.claimed_tiers(request.user)),
         'contracts': ops.todays_contracts(request.user),
         'weekly_ops': ops.weekly_operations(request.user),
@@ -318,6 +347,7 @@ def home(request):
         'accessory_choices': CampusProfile.ACCESSORY_CHOICES,
         'game_profile': profile,
         'game_actions': GAME_ACTIONS,
+        'today_actions': _today_actions(profile),
         'game_log': game_log,
         'mission': mission,
         'gist_event': gist_event,
