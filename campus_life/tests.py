@@ -28,10 +28,6 @@ class CampusLifeTests(TestCase):
         self.assertContains(response, 'Play Naija Life')
         self.assertNotContains(response, '{{')
         self.assertNotContains(response, '{%')
-        self.assertContains(response, 'pb-72 sm:pb-80')
-        self.assertContains(response, 'fixed bottom-6 left-4')
-        self.assertContains(response, 'sm:left-auto sm:right-24')
-        self.assertContains(response, 'grid min-h-48 grid-cols-3')
 
     def test_existing_study_pages_still_render(self):
         self.assertEqual(self.client.get(reverse('study_room')).status_code, 200)
@@ -237,15 +233,13 @@ class NaijaLifeTests(TestCase):
             home = naija.home_info(code)
             self.assertIn(home['zone'], naija.ZONE_BY_KEY)
 
-    def test_page_renders_with_chat_and_today_sections(self):
+    def test_hq_page_is_clean(self):
         r = self.client.get(reverse('campus_life_home'))
         self.assertContains(r, 'Naija Life')
-        self.assertContains(r, 'What does today look like?')
-        self.assertContains(r, 'campus-chat')
-        self.assertContains(r, 'Open global chat')
+        self.assertContains(r, 'Play Naija Life')
         self.assertContains(r, 'Naija passport')
-        r = self.client.get(reverse('campus_life_home') + '?z=ne')
-        self.assertContains(r, 'Maiduguri')
+        for gone in ('Dorm room', 'FUT Minna landmarks', 'Study savings goal', 'Your campus avatar'):
+            self.assertNotContains(r, gone)
 
     def test_event_is_deterministic(self):
         from datetime import date
@@ -398,3 +392,64 @@ class PlayApiTests(TestCase):
         self.assertTrue(r['ok'])
         self.assertTrue(r['state']['business']['cards'][0]['owned'])
         self.assertFalse(self.act(type='claim', key='task')['ok'])
+
+
+class PlayMiniGameTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('boxer', password='pw12345!')
+        self.client.force_login(self.user)
+
+    def act(self, **body):
+        import json
+        return self.client.post(reverse('campus_life_play_act'), json.dumps(body), content_type='application/json').json()
+
+    def wallet(self):
+        return CampusProfile.objects.get(user=self.user).game_wallet
+
+    def test_world_lists_gym_and_bank(self):
+        st = self.client.get(reverse('campus_life_play_state')).json()
+        kinds = {b['kind'] for b in st['buildings']}
+        self.assertTrue({'spar', 'vault'} <= kinds)
+        self.assertLessEqual(len(st['buildings']), 16)
+
+    def test_spar_pays_per_hit_and_is_capped(self):
+        start = self.client.get(reverse('campus_life_play_state')).json()['stats']['wallet']
+        r = self.act(type='spar', hits=99)  # clamped to 3
+        self.assertTrue(r['ok'])
+        self.assertEqual(r['state']['stats']['wallet'], start + 3000)
+        self.assertEqual(r['state']['stats']['moves_left'], 4)
+        self.assertEqual(r['state']['stats']['energy'], 65)
+
+    def test_spar_needs_energy(self):
+        CampusProfile.objects.get_or_create(user=self.user)
+        CampusProfile.objects.filter(user=self.user).update(energy=10)
+        self.assertFalse(self.act(type='spar', hits=3)['ok'])
+
+    def test_vault_win(self):
+        self.assertTrue(self.act(type='vault_start')['ok'])
+        secret = self.client.session['nl_vault']['secret']
+        before = self.wallet()
+        r = self.act(type='vault_guess', guess=secret)
+        self.assertTrue(r['ok'])
+        self.assertTrue(r['vault']['over'])
+        self.assertEqual(self.wallet(), before + 15000)
+        self.assertNotIn('nl_vault', self.client.session)
+
+    def test_vault_lose_pays_small_fine_and_secret_stays_server_side(self):
+        r = self.act(type='vault_start')
+        self.assertNotIn('secret', str(r))
+        secret = self.client.session['nl_vault']['secret']
+        wrong = next(g for g in ('0123', '4567', '8901', '2345') if g != secret)
+        before = self.wallet()
+        last = None
+        for _ in range(6):
+            last = self.act(type='vault_guess', guess=wrong)
+        self.assertTrue(last['vault']['over'])
+        self.assertEqual(self.wallet(), before - 2000)
+        self.assertNotIn(secret, str(r))
+
+    def test_vault_bad_guess_and_no_start(self):
+        self.assertFalse(self.act(type='vault_guess', guess='1234')['ok'])
+        self.act(type='vault_start')
+        self.assertFalse(self.act(type='vault_guess', guess='1122')['ok'])
+        self.assertFalse(self.act(type='vault_guess', guess='abcd')['ok'])

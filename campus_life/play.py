@@ -1,5 +1,6 @@
 """Naija Life: the walkable world. A JSON API behind the canvas game on /campus-life/play/."""
 import json
+import random
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -12,6 +13,13 @@ from accounts.models import Profile
 from . import business, naija, ops
 from .models import CampusGameLog, CampusProfile
 from .views import GAME_ACTIONS, GIST_EVENTS, MISSIONS, MOVES_PER_DAY
+
+SPAR_ENERGY = 15
+VAULT_ENERGY = 5
+VAULT_TRIES = 6
+VAULT_REWARD = 15000
+VAULT_FINE = 2000
+SPAR_PAY = 1000
 
 ACTION_BUILDINGS = [  # (action key, building name, icon)
     ('lecture', 'Lecture hall', '🎓'), ('library', 'Library', '📚'), ('food', 'Mama put', '🍛'),
@@ -88,6 +96,8 @@ def build_state(user):
         {'kind': 'contracts', 'key': 'contracts', 'label': 'Contracts board', 'icon': '📋', 'hint': 'Daily and weekly rewards', 'blocked': '', 'tone': 'hub'},
         {'kind': 'gist', 'key': 'gist', 'label': 'Chat corner', 'icon': '💬', 'hint': "Today's campus story", 'blocked': '', 'tone': 'hub'},
         {'kind': 'empire', 'key': 'empire', 'label': 'My businesses', 'icon': '🏪', 'hint': 'Collect daily income', 'blocked': '', 'tone': 'hub'},
+        {'kind': 'spar', 'key': 'spar', 'label': 'Boxing gym', 'icon': '🥊', 'hint': 'Friendly sparring game', 'blocked': 'Too tired. Rest first.' if profile.energy < SPAR_ENERGY else '', 'tone': 'fun'},
+        {'kind': 'vault', 'key': 'vault', 'label': 'Naija Bank vault', 'icon': '🏦', 'hint': 'Cartoon heist code puzzle', 'blocked': 'Too tired. Rest first.' if profile.energy < VAULT_ENERGY else '', 'tone': 'fun'},
     ]
     lm = here_node.get('landmark')
     landmark = None
@@ -179,6 +189,70 @@ def _apply_gist(profile, choice_key):
     return True, c['story'], 0
 
 
+def _score(secret, guess):
+    exact = sum(a == b for a, b in zip(secret, guess))
+    partial = len(set(secret) & set(guess)) - exact
+    return exact, partial
+
+
+def _spar(profile, user, hits):
+    try:
+        hits = max(0, min(3, int(hits)))
+    except (TypeError, ValueError):
+        return False, 'Bad result.', 0
+    if profile.energy < SPAR_ENERGY:
+        return False, 'You are too tired to spar. Rest first.', 0
+    pay = SPAR_PAY * hits
+    profile.energy -= SPAR_ENERGY
+    profile.hunger = max(0, profile.hunger - 6)
+    profile.community = min(100, profile.community + 3 * hits)
+    profile.wellbeing = min(100, profile.wellbeing + 2 * hits)
+    profile.game_wallet += pay
+    story = ['You swung at the air and the coach laughed kindly. No prize this time.',
+             'One clean hit! The padded gloves made a soft thump.',
+             'Two hits! The crowd cheered.',
+             'Three clean hits! You won on points and the gym clapped for you.'][hits]
+    if pay:
+        story += f' +₦{pay:,} game cash.'
+    return True, story, pay
+
+
+def _vault_start(request, profile, user):
+    if profile.energy < VAULT_ENERGY:
+        return False, 'You are too tired for a heist. Rest first.', 0
+    digits = random.sample('0123456789', 4)
+    request.session['nl_vault'] = {'secret': ''.join(digits), 'left': VAULT_TRIES, 'history': [], 'day': profile.game_day}
+    profile.energy -= VAULT_ENERGY
+    return True, 'The vault door hums. You have 6 tries to crack the 4-digit code.', 0
+
+
+def _vault_guess(request, profile, user, guess):
+    v = request.session.get('nl_vault')
+    if not v:
+        return None, 'Start a heist first.', 0
+    if not (len(guess) == 4 and guess.isdigit() and len(set(guess)) == 4):
+        return None, 'Enter 4 different digits.', 0
+    exact, partial = _score(v['secret'], guess)
+    v['left'] -= 1
+    v['history'].append({'guess': guess, 'exact': exact, 'partial': partial})
+    over, message, delta = False, f'{exact} in the right place, {partial} in the wrong place.', 0
+    if exact == 4:
+        over, delta = True, VAULT_REWARD
+        message = f'Click! The cartoon vault swings open. +₦{VAULT_REWARD:,} pretend cash.'
+        profile.game_wallet += VAULT_REWARD
+    elif v['left'] <= 0:
+        fine = min(VAULT_FINE, profile.game_wallet)
+        over, delta = True, -fine
+        message = f'Alarm! The guards spotted you. The code was {v["secret"]}. Pretend fine: ₦{fine:,}.'
+        profile.game_wallet -= fine
+    result = {'history': v['history'], 'left': max(0, v['left']), 'over': over}
+    if over:
+        request.session.pop('nl_vault', None)
+    else:
+        request.session['nl_vault'] = v
+    return result, message, delta
+
+
 @login_required
 def play(request):
     return render(request, 'campus_life/play.html')
@@ -205,7 +279,16 @@ def play_act(request):
     kind = data.get('type', '')
     ok, msg, delta, code = False, 'Unknown action.', 0, ''
 
-    if kind in ('spot', 'travel', 'action', 'gist'):
+    if kind == 'vault_guess':
+        result, msg, delta = _vault_guess(request, profile, user, str(data.get('guess', '')))
+        if result is None:
+            return JsonResponse({'ok': False, 'message': msg, 'state': build_state(user)})
+        if result['over']:
+            profile.save(update_fields=['game_wallet'])
+            CampusGameLog.objects.create(user=user, action_code='vault', message=msg[:180], wallet_delta=delta, game_day=profile.game_day)
+        return JsonResponse({'ok': True, 'message': msg, 'delta': delta, 'vault': result, 'state': build_state(user)})
+
+    if kind in ('spot', 'travel', 'action', 'gist', 'spar', 'vault_start'):
         if profile.actions_today >= MOVES_PER_DAY:
             return JsonResponse({'ok': False, 'message': 'That is all your moves for today. A new campus day opens tomorrow.', 'state': build_state(user)})
         if kind == 'spot':
@@ -217,6 +300,12 @@ def play_act(request):
         elif kind == 'action':
             ok, msg, delta = _apply_action(profile, str(data.get('key', '')))
             code = str(data.get('key', ''))
+        elif kind == 'spar':
+            ok, msg, delta = _spar(profile, user, data.get('hits'))
+            code = 'spar'
+        elif kind == 'vault_start':
+            ok, msg, delta = _vault_start(request, profile, user)
+            code = 'vault_start'
         else:
             ok, msg, delta = _apply_gist(profile, str(data.get('key', '')))
             code = 'gist_' + str(data.get('key', ''))
@@ -230,4 +319,7 @@ def play_act(request):
         ok, msg = business.buy(profile, str(data.get('key', '')), rank['index'])
     elif kind == 'biz_upgrade':
         ok, msg = business.upgrade(profile, str(data.get('key', '')))
-    return JsonResponse({'ok': ok, 'message': msg, 'delta': delta, 'state': build_state(user)})
+    extra = {}
+    if kind == 'vault_start' and ok:
+        extra['vault'] = {'left': VAULT_TRIES, 'history': [], 'over': False}
+    return JsonResponse({'ok': ok, 'message': msg, 'delta': delta, 'state': build_state(user), **extra})

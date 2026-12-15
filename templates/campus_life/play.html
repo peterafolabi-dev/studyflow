@@ -4,8 +4,10 @@
 {% block content %}
 <style>
 .nl-wrap{position:relative;max-width:1180px;margin:0 auto}
-.nl-stage{position:relative;aspect-ratio:16/9;max-height:calc(100vh - 150px);min-height:380px;width:100%;background:#0b1220;border:1px solid rgba(245,165,36,.4);overflow:hidden;touch-action:none;user-select:none}
-.nl-stage:fullscreen{aspect-ratio:auto;width:100vw;height:100vh;border:0}
+.nl-stage{position:relative;width:100%;height:min(calc(100vh - 150px),calc(100vw * .5625),760px);min-height:420px;background:#0b1220;border:1px solid rgba(245,165,36,.4);overflow:hidden;touch-action:none;user-select:none}
+.nl-stage:fullscreen,.nl-stage.nl-full{position:fixed;inset:0;z-index:90;width:100vw;height:100vh;height:100dvh;max-height:none;min-height:0;border:0}
+body.nl-locked{overflow:hidden}
+body.nl-locked #ai-chat-widget,body.nl-locked #feedback-widget,body.nl-locked #command-palette-trigger{display:none!important}
 #nl-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .nl-flag{position:absolute;top:0;left:0;right:0;height:4px;z-index:5;background:linear-gradient(90deg,#008751 0 33%,#fff 33% 66%,#008751 66%)}
 .nl-hud{position:absolute;z-index:4;color:#fff;font-family:'Rajdhani','Bahnschrift','Arial Narrow',system-ui,sans-serif;pointer-events:none}
@@ -42,7 +44,25 @@
 .nl-item{border:1px solid #334155;background:rgba(0,0,0,.35);padding:.55rem .65rem;font-size:.78rem}.nl-item.locked{opacity:.5}.nl-item h4{font-weight:800;color:#fff;font-size:.88rem}
 .nl-rides{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-top:.4rem}.nl-rides .nl-btn{padding:.3rem .4rem;font-size:.66rem;line-height:1.25}
 .nl-chat{display:grid;gap:.5rem;margin:.6rem 0}.nl-bub{background:rgba(255,255,255,.08);border-radius:14px 14px 14px 4px;padding:.4rem .7rem;font-size:.82rem;max-width:30rem}.nl-bub small{display:block;color:#94a3b8;font-size:.62rem}
+.nl-langbtn{pointer-events:auto;cursor:pointer;color:#fff;font:700 .68rem 'Rajdhani',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;border:1px solid rgba(245,165,36,.45)}
 .nl-hint{font-size:.7rem;color:#94a3b8;margin-top:.5rem}
+
+@media (max-width:700px){
+  .nl-wrap{margin:0 -.75rem}
+  .nl-stage{height:calc(100vh - 150px);height:calc(100dvh - 138px);min-height:360px;border-left:0;border-right:0}
+  .nl-tl{top:8px;left:8px;width:auto;max-width:56%;padding:.3rem .5rem}.nl-name{font-size:.78rem}.nl-sub{font-size:.55rem}
+  .nl-bars{grid-template-columns:1fr 1fr;gap:.2rem .6rem;margin-top:.25rem}.nl-bar{grid-template-columns:12px 1fr;font-size:.55rem}.nl-bar span:last-child{display:none}.nl-bar i{height:5px}
+  .nl-tr{top:8px;right:8px;gap:.25rem}.nl-tr .nl-card{padding:.25rem .5rem}.nl-big{font-size:.95rem}
+  #h-day,#h-event-card{display:none}
+  .nl-mini{display:none}
+  #ai-chat-widget,#feedback-widget{display:none!important}
+  .nl-place{top:96px;left:8px;transform:none;text-align:left;max-width:55%}.nl-place p{display:none}.nl-place h2{font-size:1rem}
+  .nl-toast{top:100px}
+  .nl-prompt{bottom:158px}
+  .nl-panel{padding:.7rem}
+  .nl-grid{grid-template-columns:1fr}
+}
+body.nl-locked .nl-stage{height:100vh;height:100dvh}
 </style>
 <div class="nl-wrap">
   <div id="nl-stage" class="nl-stage" tabindex="0" aria-label="Naija Life game. Move with WASD or arrow keys. Press E to interact.">
@@ -51,22 +71,24 @@
     <div class="nl-hud nl-tl nl-card"><div class="nl-name" id="h-name">…</div><div class="nl-sub" id="h-rank"></div>
       <div class="nl-bars" id="h-bars"></div></div>
     <div class="nl-place" id="h-place"><h2></h2><p></p></div>
-    <div class="nl-hud nl-tr"><div class="nl-card"><div class="nl-sub">Wallet</div><div class="nl-big" id="h-wallet">₦0</div></div>
-      <div class="nl-card"><div class="nl-sub">Moves left <b id="h-moves" class="nl-pill" style="color:#fff"></b></div><div class="nl-sub" id="h-day"></div></div>
-      <div class="nl-card" style="max-width:230px"><div class="nl-pill" id="h-event" style="color:#bef264"></div></div></div>
+    <div class="nl-hud nl-tr"><div class="nl-card"><div class="nl-sub" id="l-wallet">Wallet</div><div class="nl-big" id="h-wallet">₦0</div></div>
+      <div class="nl-card"><div class="nl-sub"><span id="l-moves">Moves left</span> <b id="h-moves" class="nl-pill" style="color:#fff"></b></div><div class="nl-sub" id="h-day"></div></div>
+      <div class="nl-card" id="h-event-card" style="max-width:230px"><div class="nl-pill" id="h-event" style="color:#bef264"></div></div>
+      <button type="button" id="nl-lang" class="nl-card nl-langbtn" aria-label="Language"></button>
+      <button type="button" id="nl-exit" class="nl-card nl-langbtn" style="display:none" aria-label="Exit full screen">✕</button></div>
     <canvas id="nl-mini" class="nl-mini" width="300" height="270"></canvas>
-    <div class="nl-help">WASD / arrows move · E interact · Esc close</div>
+    <div class="nl-help" id="h-help"></div>
     <div class="nl-toast" id="nl-toast" role="status"></div>
-    <div class="nl-prompt" id="nl-prompt" style="display:none" role="button"></div>
+    <div class="nl-prompt" id="nl-prompt" style="display:none" role="button" tabindex="0"></div>
     <div class="nl-joy" id="nl-joy"><i id="nl-knob"></i></div>
     <button class="nl-act" id="nl-act" type="button">E</button>
     <div class="nl-ov" id="nl-ov"><div class="nl-panel" id="nl-panel"></div></div>
   </div>
   <div class="nl-tools">
-    <p class="text-xs text-slate-400">Walk up to a building and press <b>E</b>. Everything here is fictional game cash with no cash value.</p>
-    <div class="flex gap-2"><button class="nl-btn alt" id="nl-fs" type="button">Full screen</button><a class="nl-btn" href="{% url 'campus_life_home' %}" style="text-decoration:none">HQ and rewards</a></div>
+    <p class="text-xs text-slate-400" id="nl-note">Game cash is fictional and has no cash value.</p>
+    <div class="flex gap-2"><button class="nl-btn alt" id="nl-fs" type="button">Full screen</button><a class="nl-btn" id="nl-hq" href="{% url 'campus_life_home' %}" style="text-decoration:none">HQ and rewards</a></div>
   </div>
 </div>
 <script>window.NL={state:"{% url 'campus_life_play_state' %}",act:"{% url 'campus_life_play_act' %}",csrf:"{{ csrf_token }}",chat:"{% url 'global_chat' %}"};</script>
-<script src="{% static 'js/naija_game.js' %}?v=1"></script>
+<script src="{% static 'js/naija_game.js' %}?v=4"></script>
 {% endblock %}

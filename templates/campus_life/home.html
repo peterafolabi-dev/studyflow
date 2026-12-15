@@ -79,7 +79,7 @@
 .chat-scene{margin-top:.3rem;padding-top:.7rem;border-top:1px dashed rgba(255,255,255,.12);font-size:.82rem;line-height:1.55;color:#cbd5e1}
 .gist-choice{border:1px solid rgba(217,70,239,.3);background:rgba(0,0,0,.3);padding:.9rem 1rem;transition:border-color .15s}.gist-choice:hover{border-color:#e879f9}
 </style>
-<div class="ops-root max-w-5xl mx-auto space-y-8 pb-72 sm:pb-80">
+<div class="ops-root max-w-5xl mx-auto space-y-8 pb-16">
   {% include "campus_life/_hero.html" %}
 
   <section class="ops-panel" aria-label="Operator status">
@@ -218,7 +218,7 @@
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Your student day · Day {{ game_profile.game_day }}</p>
           <h2 id="student-day-title" class="mt-1 font-display text-2xl font-bold text-white">A little campus, a little hustle</h2>
-          <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Take up to {{ moves_total }} moves each day: travel, work, eat, link up and explore. Your story saves automatically, and your stats never drop while you are away.</p>
+          <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Walk the town, study, work, eat, link up and travel across Nigeria. You get {{ moves_total }} moves a day and your story saves automatically, and your stats never drop while you are away.</p>
         </div>
         <div class="rounded-xl border border-emerald-400/30 bg-black/20 px-4 py-3 text-right">
           <p class="text-[11px] uppercase tracking-wide text-slate-400">Game wallet</p>
@@ -235,18 +235,13 @@
       </div>
       <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
         <div><p class="text-xs font-bold uppercase tracking-wide text-amber-300">Daily side quest</p><p class="mt-1 font-semibold text-white">{{ mission.title }} {% if mission_complete %}<span class="text-emerald-300">· Complete ✓</span>{% endif %}</p><p class="mt-1 text-xs text-slate-300">{{ mission.description }} · first completion earns ₦3,000 game cash</p></div>
-        <span class="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-200">{{ moves_left }} of {{ moves_total }} moves left</span>
+        <a href="{% url 'campus_life_play' %}" class="ops-btn" style="text-decoration:none">▶ Continue playing · {{ moves_left }}/{{ moves_total }} moves</a>
       </div>
     </div>
 
   </section>
 
-  {% include "campus_life/_city.html" %}
-
-
-  {% include "campus_life/_today.html" %}
-
-  {% include "campus_life/_gist.html" %}
+  {% include "campus_life/_hq_world.html" %}
 
   {% if game_log %}
   <section class="rounded-2xl border border-slate-700 bg-slate-900/70 p-5" aria-labelledby="story-log-title">
@@ -255,68 +250,9 @@
   </section>
   {% endif %}
 
-  <section class="grid gap-5 lg:grid-cols-[1.15fr_.85fr]" aria-label="Campus activities">
-    <div class="rounded-2xl border border-indigo-400/20 bg-gradient-to-br from-indigo-950 via-slate-900 to-fuchsia-950 p-5 sm:p-6">
-      <div class="flex items-center justify-between gap-3">
-        <div><p class="text-xs font-bold uppercase tracking-[.18em] text-fuchsia-300">Around campus</p><h2 class="mt-1 font-display text-2xl font-bold text-white">Jump into the real action</h2></div>
-        <span class="text-3xl" aria-hidden="true">📣</span>
-      </div>
-      <p class="mt-3 max-w-xl text-sm leading-6 text-slate-300">The library is calling, the campus chat has a question, and somebody might need that old textbook. Pick a thread and see where campus takes you.</p>
-      <div class="mt-5 grid gap-3 sm:grid-cols-3">
-        <a href="{% url 'global_chat' %}" class="group rounded-xl border border-white/10 bg-white/5 p-4 transition hover:-translate-y-1 hover:bg-white/10"><span class="text-2xl" aria-hidden="true">🗣️</span><p class="mt-2 font-bold text-white">Heard around campus</p><p class="mt-1 text-xs leading-5 text-slate-400">Drop into the student chat and join the conversation.</p><span class="mt-3 inline-block text-xs font-bold text-fuchsia-300 group-hover:text-white">Join the gist →</span></a>
-        <a href="{% url 'thread_list' %}" class="group rounded-xl border border-white/10 bg-white/5 p-4 transition hover:-translate-y-1 hover:bg-white/10"><span class="text-2xl" aria-hidden="true">📚</span><p class="mt-2 font-bold text-white">Study squad needed</p><p class="mt-1 text-xs leading-5 text-slate-400">Find a group, swap notes and tackle a course together.</p><span class="mt-3 inline-block text-xs font-bold text-fuchsia-300 group-hover:text-white">Find your people →</span></a>
-        <a href="{% url 'marketplace' %}" class="group rounded-xl border border-white/10 bg-white/5 p-4 transition hover:-translate-y-1 hover:bg-white/10"><span class="text-2xl" aria-hidden="true">🛍️</span><p class="mt-2 font-bold text-white">The book swap</p><p class="mt-1 text-xs leading-5 text-slate-400">Browse student listings or pass useful things along.</p><span class="mt-3 inline-block text-xs font-bold text-fuchsia-300 group-hover:text-white">Browse the market →</span></a>
-      </div>
-    </div>
-    <div class="rounded-2xl border border-emerald-400/20 bg-slate-900 p-5 sm:p-6">
-      <p class="text-xs font-bold uppercase tracking-[.18em] text-emerald-300">Choose your side quest</p><h2 class="mt-1 font-display text-2xl font-bold text-white">Little campus missions</h2>
-      <p class="mt-2 text-sm text-slate-400">Explore at your own pace. Your credits come from tracked study activity, and these missions are just for the fun of it.</p>
-      <div class="mt-4 space-y-3">
-        <a href="{% url 'campus_hub' %}" class="flex items-center gap-3 rounded-xl border border-slate-700 p-3 transition hover:border-emerald-400/60 hover:bg-slate-800"><span class="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-400/10 text-xl">🧭</span><span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white">Explore the campus hub</span><span class="block text-xs text-slate-400">Check what’s happening around campus</span></span><span class="text-emerald-300">→</span></a>
-        <a href="{% url 'catalogue' %}" class="flex items-center gap-3 rounded-xl border border-slate-700 p-3 transition hover:border-emerald-400/60 hover:bg-slate-800"><span class="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-400/10 text-xl">🔎</span><span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white">Go on a library hunt</span><span class="block text-xs text-slate-400">Find something useful for your next study session</span></span><span class="text-emerald-300">→</span></a>
-        <a href="{% url 'dashboard' %}" class="flex items-center gap-3 rounded-xl border border-slate-700 p-3 transition hover:border-emerald-400/60 hover:bg-slate-800"><span class="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-400/10 text-xl">✨</span><span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white">Set up your next win</span><span class="block text-xs text-slate-400">Add a task or plan a focused study session</span></span><span class="text-emerald-300">→</span></a>
-      </div>
-    </div>
-  </section>
-  <section class="grid min-w-0 gap-8 md:grid-cols-2 md:gap-10">
-    <div class="min-w-0 border-b border-slate-700 pb-8">
-      <h2 class="font-display text-xl font-bold text-white">How Credits work</h2>
-      <p class="mt-3 text-sm text-slate-300">Credits come only from real study in StudyFlow and are never deducted.</p>
-      <ul class="mt-3 space-y-1 text-sm text-slate-300"><li>10 focused minutes = 1 Credit</li><li>On-time task = 5 Credits</li><li>Flashcard review = 1 Credit per card per day</li><li>Daily study activity = 1 Credit</li></ul>
-    </div>
-
-    <div class="min-w-0 border-b border-slate-700 pb-8">
-      <h2 class="font-display text-xl font-bold text-white">Dorm room</h2>
-      <p class="mt-1 text-sm text-slate-400">Cosmetic decorations only. No rent, timers, or gameplay effects.</p>
-      <div class="relative mt-5 grid min-h-48 grid-cols-3 items-end justify-items-center gap-3 overflow-hidden rounded-lg border border-slate-700 bg-[#dce7dc] p-4 pb-12 sm:grid-cols-4 sm:gap-4 sm:p-6 sm:pb-14" aria-label="Your decorated dorm room">
-        <div class="absolute inset-x-0 bottom-0 h-8 border-t border-slate-500/40 bg-[#bdc9bb] sm:h-10" aria-hidden="true"></div>
-        {% for item in furniture %}<span class="relative z-10 flex h-14 w-14 items-center justify-center rounded-md border border-slate-300 bg-white/80 text-2xl shadow-sm sm:h-16 sm:w-16" title="{{ item.name }}" aria-label="{{ item.name }}">{{ item.icon }}</span>{% endfor %}
-        {% if furniture|length <= 1 %}<p class="relative z-10 col-span-full mt-2 text-center text-xs italic text-slate-600">Your dorm is waiting for its first decorations. Earn Credits by studying to unlock furniture!</p>{% endif %}
-      </div>
-      <p class="mt-2 text-xs text-slate-400">Decorations unlock permanently as your lifetime Credits grow; none are charged.</p>
-    </div>
-  </section>
-
-  <section class="grid min-w-0 gap-8 md:grid-cols-2 md:gap-10">
-    <div class="min-w-0 border-b border-slate-700 pb-8">
-      <h2 class="font-display text-xl font-bold text-white">Study savings goal</h2>
-      <p class="mt-1 text-sm text-slate-400">A playful progress tracker, not investing. No interest, risk, or Credit transfer.</p>
-      {% if goal %}
-      <p class="mt-4 font-semibold text-white">{{ goal.title }} · {{ goal_credits }} / {{ goal.target_credits }} Credits</p>
-      <div class="mt-2 h-3 overflow-hidden rounded bg-slate-700"><div class="h-full bg-emerald-400" style="width: {{ goal_progress }}%"></div></div>
-      {% endif %}
-      <form method="post" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
-        {% csrf_token %}<input type="hidden" name="action" value="save_goal">
-        <label class="block min-w-0 text-xs text-slate-300" for="goal-title">Goal name<input id="goal-title" name="title" maxlength="80" value="{{ goal.title }}" placeholder="New outfit" required class="mt-1 block w-full min-w-0 rounded border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"></label>
-        <label class="block min-w-0 text-xs text-slate-300" for="goal-target">Target Credits<input id="goal-target" name="target_credits" type="number" min="1" value="{{ goal.target_credits|default:'' }}" placeholder="500" required class="mt-1 block w-full min-w-0 rounded border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"></label>
-        <button class="w-full rounded bg-slate-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-slate-600 sm:w-auto">Save goal</button>
-      </form>
-    </div>
-    <div class="min-w-0 border-b border-slate-700 pb-8">
-      <h2 class="font-display text-xl font-bold text-white">FUT Minna landmarks</h2>
-      {% for badge in landmarks %}<article class="mt-4 border-l-2 {% if badge.earned %}border-emerald-400{% else %}border-slate-600{% endif %} pl-3"><p class="font-semibold text-white">{% if badge.earned %}✓{% else %}○{% endif %} {{ badge.name }}</p><p class="text-sm text-slate-400">{{ badge.description }}</p></article>{% endfor %}
-      <p class="mt-3 text-xs text-slate-500">Early-bird badge is coming soon. It will unlock once StudyFlow starts tracking when your study sessions begin.</p>
-    </div>
-  </section>
+  <details class="ops-panel">
+    <summary class="ops-h cursor-pointer text-sm font-bold uppercase tracking-widest text-amber-300">How Credits work</summary>
+    <p class="relative mt-3 text-sm text-slate-300">Credits come only from real study in StudyFlow and are never deducted: 10 focused minutes = 1 Credit, an on-time task = 5, a flashcard review = 1 per card per day, and daily study activity = 1. Game cash is fictional and has no cash value.</p>
+  </details>
 </div>
 {% endblock %}

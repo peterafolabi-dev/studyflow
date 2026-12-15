@@ -5,11 +5,55 @@ const COLS = [250, 700, 1150, 1600], ROWS = [250, 650, 1050, 1450], W = 1850, H 
 const ROAD_Y = [450, 850, 1250], ROAD_X = [475, 925, 1375], ROAD = 92;
 const SPAWN = { x: 925, y: 1010 }, PLAZA = { x: 925, y: 850, r: 130 };
 const GROUND = { sw: ['#2f7a45', '#276a3b'], ss: ['#2a7a58', '#226a4a'], se: ['#4f7d34', '#436d2b'], nc: ['#7d8a3e', '#6f7b35'], nw: ['#b39a55', '#a38b49'], ne: ['#b58d52', '#a57f48'] };
-const TONE = { spot: ['#f5a524', '#7c4a03'], action: ['#38bdf8', '#0c4a6e'], hub: ['#a3e635', '#3f6212'] };
-const LINES = ['How far? Class dey start by 10.', 'Abeg, you see the lecturer?', 'The jollof at the canteen is serious today.', 'Light don go again o!', 'Read for the exam, no vex.', 'Make we form study group.', 'Detty December is real this year.', 'Your streak dey strong. Keep am up!', 'Na who dey study dey win.', 'Fuel price don tire me o.', 'Come and see gist at the chat corner.'];
+const TONE = { spot: ['#f5a524', '#7c4a03'], action: ['#38bdf8', '#0c4a6e'], hub: ['#a3e635', '#3f6212'], fun: ['#e879f9', '#701a75'] };
 const $ = id => document.getElementById(id);
 const cv = $('nl-canvas'), ctx = cv.getContext('2d'), mini = $('nl-mini'), mctx = mini.getContext('2d');
 const stage = $('nl-stage');
+
+/* ---------- languages ---------- */
+const LANGS = [['en', 'English'], ['pcm', 'Pidgin'], ['yo', 'Yorùbá'], ['ha', 'Hausa'], ['ig', 'Igbo']];
+const TXT = {
+  en: { wallet: 'Wallet', moves: 'Moves left', day: 'Day', talk: 'Chat with a student', nomoves: 'No moves left today.', close: 'Close', full: 'Full screen', hq: 'HQ and rewards', help: 'WASD / arrows move · Shift run · E interact · Esc close', note: 'Game cash is fictional and has no cash value.', motor: 'Motor park · where to?', contracts: 'Contracts board', business: 'My businesses', gistTitle: 'Chat corner', reply: 'Send reply · 1 move', collect: 'Collect', spar: 'Friendly sparring', vault: 'Vault heist puzzle', punch: 'Punch!', round: 'Round', hits: 'Hits', start: 'Start', guess: 'Try code', tries: 'Tries left', again: 'Play again' },
+  pcm: { wallet: 'Your money', moves: 'Moves wey remain', day: 'Day', talk: 'Gist with student', nomoves: 'Your moves don finish for today.', close: 'Close', full: 'Full screen', hq: 'HQ and rewards', help: 'WASD / arrow keys to waka · Shift to run · E to enter · Esc to close', note: 'Game money na pretend, e no get real value.', motor: 'Motor park · where you dey go?', contracts: 'Contracts board', business: 'My business', gistTitle: 'Gist corner', reply: 'Send reply · 1 move', collect: 'Collect', spar: 'Friendly boxing', vault: 'Vault heist puzzle', punch: 'Punch am!', round: 'Round', hits: 'Hits', start: 'Start', guess: 'Try code', tries: 'Tries wey remain', again: 'Play again' },
+  yo: { wallet: 'Owó rẹ', moves: 'Ìgbésẹ̀ tó kù', day: 'Ọjọ́', talk: 'Bá akẹ́kọ̀ọ́ sọ̀rọ̀', nomoves: 'Ìgbésẹ̀ rẹ ti tán fún òní.', close: 'Pa', full: 'Gbogbo ojú ìwé', hq: 'HQ àti ẹ̀bùn', help: 'WASD / ọfà láti rìn · Shift láti sáré · E láti wọlé · Esc láti pa', note: 'Owó ìgbádùn yìí kì í ṣe owó gidi.', motor: 'Ọ̀gbà ọkọ̀ · ibo ni?', contracts: 'Pátákó iṣẹ́', business: 'Iṣẹ́ òwò mi', gistTitle: 'Ibi ìjíròrò', reply: 'Fèsì · ìgbésẹ̀ 1', collect: 'Gbà', spar: 'Ìdánrawò ẹ̀ṣẹ́ ìjà', vault: 'Àdììtú ilé ìṣúra', punch: 'Lù ú!', round: 'Ìgbà', hits: 'Àṣeyọrí', start: 'Bẹ̀rẹ̀', guess: 'Dán kóòdù wò', tries: 'Àǹfààní tó kù', again: 'Tún ṣeré' },
+  ha: { wallet: 'Kuɗinka', moves: 'Motsin da suka rage', day: 'Rana', talk: 'Yi hira da ɗalibi', nomoves: 'Motsinka sun ƙare yau.', close: 'Rufe', full: 'Cikakken allo', hq: 'HQ da lada', help: 'WASD / kiban keyboard don tafiya · Shift don gudu · E don shiga · Esc don rufewa', note: 'Kuɗin wasan ba na gaske ba ne.', motor: 'Tashar mota · ina za ka?', contracts: 'Allon ayyuka', business: 'Kasuwancina', gistTitle: 'Kusurwar hira', reply: 'Aika amsa · motsi 1', collect: 'Karɓa', spar: 'Wasan dambe na abokantaka', vault: 'Wasan buɗe ma’ajiya', punch: 'Naushi!', round: 'Zagaye', hits: 'Nasara', start: 'Fara', guess: 'Gwada lambar', tries: 'Damar da ta rage', again: 'Sake wasa' },
+  ig: { wallet: 'Ego gị', moves: 'Nzọụkwụ fọdụrụ', day: 'Ụbọchị', talk: 'Gwa nwa akwụkwọ okwu', nomoves: 'Nzọụkwụ gị agwụla taa.', close: 'Mechie', full: 'Ihuenyo zuru ezu', hq: 'HQ na ọkọlọtọ', help: 'WASD / akara ọnụ ụzọ iji gaa · Shift iji gbaba · E iji banye · Esc iji mechie', note: 'Ego egwuregwu abụghị ego ezi.', motor: 'Ọdụ ụgbọ ala · ebee ka ị na-aga?', contracts: 'Bọọdụ ọrụ', business: 'Azụmahịa m', gistTitle: 'Ebe mkparita ụka', reply: 'Zaa · nzọụkwụ 1', collect: 'Weta', spar: 'Egwuregwu ịkụ ibe', vault: 'Egwuregwu imeghe ụlọ akụ', punch: 'Kụọ ya!', round: 'Ngagharị', hits: 'Mmeri', start: 'Malite', guess: 'Nwaa koodu', tries: 'Ohere fọdụrụ', again: 'Gbaa ọzọ' },
+};
+const BLD = {
+  lecture: { en: 'Lecture hall', pcm: 'Lecture hall', yo: 'Gbọ̀ngàn ẹ̀kọ́', ha: 'Zauren lakca', ig: 'Ụlọ nkuzi' },
+  library: { en: 'Library', pcm: 'Library', yo: 'Ilé ìkàwé', ha: 'Laburare', ig: 'Ọbá akwụkwọ' },
+  food: { en: 'Mama put', pcm: 'Mama put', yo: 'Mama put', ha: 'Gidan abinci', ig: 'Mama put' },
+  linkup: { en: 'Hangout', pcm: 'Link-up spot', yo: 'Ibi ìpàdé ọ̀rẹ́', ha: 'Wurin haɗuwa', ig: 'Ebe nzukọ ndị enyi' },
+  rest: { en: 'Hostel', pcm: 'Hostel', yo: 'Ilé ibùgbé', ha: 'Masauki', ig: 'Ụlọ ndụ ụmụ akwụkwọ' },
+  hustle: { en: 'Market stalls', pcm: 'Market hustle', yo: 'Ọjà ìsẹ́', ha: 'Kasuwa', ig: 'Ahịa' },
+  travel: { en: 'Motor park', pcm: 'Motor park', yo: 'Ọ̀gbà ọkọ̀', ha: 'Tashar mota', ig: 'Ọdụ ụgbọ ala' },
+  contracts: { en: 'Contracts board', pcm: 'Contracts board', yo: 'Pátákó iṣẹ́', ha: 'Allon ayyuka', ig: 'Bọọdụ ọrụ' },
+  gist: { en: 'Chat corner', pcm: 'Gist corner', yo: 'Ibi ìjíròrò', ha: 'Kusurwar hira', ig: 'Ebe mkparita ụka' },
+  empire: { en: 'My businesses', pcm: 'My business', yo: 'Iṣẹ́ òwò mi', ha: 'Kasuwancina', ig: 'Azụmahịa m' },
+  spar: { en: 'Boxing gym', pcm: 'Boxing gym', yo: 'Gbọ̀ngàn ìdánrawò', ha: 'Dakin dambe', ig: 'Ụlọ mgba ịkụ ibe' },
+  vault: { en: 'Naija Bank vault', pcm: 'Naija Bank vault', yo: 'Báńkì Naija', ha: 'Bankin Najeriya', ig: 'Ụlọ akụ Naịjirịa' },
+};
+const SAY = {
+  en: ['How far? Class starts soon.', 'Excuse me, have you seen the lecturer?', 'The jollof at the canteen is serious today.', 'Light has gone again!', 'Let us study together.', 'Whoever studies wins.', 'Detty December is here.', 'Your streak is strong. Keep it up!'],
+  pcm: ['How far? Class go start soon.', 'Abeg, you see the lecturer?', 'Jollof for canteen sweet die today.', 'Light don go again o!', 'Make we read together, no dull.', 'Na who study go win.', 'Detty December don land!', 'Your streak strong, keep am up!'],
+  yo: ['Báwo ni? Kíláàsì máa bẹ̀rẹ̀ láìpẹ́.', 'Jọ̀wọ́, ṣé o rí olùkọ́ni?', 'Jollof ilé oúnjẹ dùn gan-an lónìí!', 'Iná ti lọ lẹ́ẹ̀kan sí i o!', 'Ẹ jẹ́ ká jọ kàwé.', 'Ẹni tó bá kàwé ló máa borí.', 'Detty December ti dé!', 'Ìsapá rẹ lágbára, tẹ̀síwájú!'],
+  ha: ['Lafiya? Darasi zai fara nan da nan.', 'Don Allah, ka ga malami?', 'Jollof ɗin kantin yau yana da daɗi sosai!', 'An ɗauke wuta kuma!', 'Mu yi karatu tare.', 'Wanda ya yi karatu ne zai yi nasara.', 'Hutun bikin ƙarshen shekara ya zo!', 'Ka ci gaba, kana da ƙwazo!'],
+  ig: ['Kedu? Klaasị ga-amalite n’oge adịghị anya.', 'Biko, ị hụla onye nkụzi?', 'Jollof dị n’ụlọ nri tọrọ ụtọ nke ukwuu taa!', 'Ọkụ ewepụla ọzọ o!', 'Ka anyị gụọ akwụkwọ ọnụ.', 'Onye na-agụ akwụkwọ ga-emeri.', 'Detty December abịala!', 'Ịnọgide, ị na-eme nke ọma!'],
+};
+let lang = 'en';
+try { lang = localStorage.getItem('nl-lang') || 'en'; } catch (e) { /* storage may be blocked */ }
+if (!TXT[lang]) lang = 'en';
+const tr = k => (TXT[lang] && TXT[lang][k]) || TXT.en[k] || k;
+const bname = b => (BLD[b.key] && BLD[b.key][lang]) || b.label;
+const say = () => { const a = SAY[lang] || SAY.en; return a[Math.floor(Math.random() * a.length)]; };
+function applyLang() {
+  const lb = $('nl-lang'); lb.textContent = '🌍 ' + (LANGS.find(l => l[0] === lang) || LANGS[0])[1];
+  $('h-help').textContent = tr('help'); $('nl-note').textContent = tr('note'); $('nl-hq').textContent = tr('hq');
+  $('nl-fs').textContent = fullOn() ? '✕' : tr('full'); $('nl-exit').setAttribute('aria-label', tr('close'));
+  document.documentElement.lang = lang === 'pcm' ? 'en' : lang;
+  if (S) hud();
+}
+
 let S = null, scene = null, busy = false, last = 0, vw = 1000, vh = 562, scale = 1, T = 0;
 const P = { x: SPAWN.x, y: SPAWN.y, dir: 1, step: 0, moving: false };
 const cam = { x: SPAWN.x, y: SPAWN.y };
@@ -91,6 +135,8 @@ function update(dt) {
     const d = Math.hypot(n.tx - n.x, n.ty - n.y);
     if (d > 6) { n.x += (n.tx - n.x) / d * 60 * dt; n.y += (n.ty - n.y) / d * 60 * dt; n.step += dt * 8; }
     if (n.sayT > 0) n.sayT -= dt;
+    n.cool = (n.cool || 0) - dt;
+    if (n.sayT <= 0 && n.cool <= 0 && Math.hypot(P.x - n.x, P.y - n.y) < 130) { n.say = say(); n.sayT = 3.2; n.cool = 14; }
   }
   for (const f of floaters) { f.t += dt; f.y -= 28 * dt; }
   floaters = floaters.filter(f => f.t < 1.8);
@@ -109,21 +155,23 @@ function findNear() {
   const pr = $('nl-prompt');
   if (!best) { pr.style.display = 'none'; return; }
   pr.style.display = 'block';
-  if (best.type === 'npc') { pr.className = 'nl-prompt'; pr.innerHTML = '<span class="nl-key">E</span><b>Chat with a student</b>'; return; }
-  const b = best.b, blocked = b.blocked || (S.stats.moves_left <= 0 && ['spot', 'action'].includes(b.kind) ? 'No moves left today.' : '');
+  if (best.type === 'npc') { pr.className = 'nl-prompt'; pr.innerHTML = `<span class="nl-key">E</span><b>${esc(tr('talk'))}</b>`; return; }
+  const b = best.b, blocked = b.blocked || (S.stats.moves_left <= 0 && ['spot', 'action'].includes(b.kind) ? tr('nomoves') : '');
   pr.className = 'nl-prompt' + (blocked ? ' is-blocked' : '');
-  pr.innerHTML = `<span class="nl-key">E</span><b>${esc(b.label)}</b><small>${esc(blocked || b.hint)}</small>`;
+  pr.innerHTML = `<span class="nl-key">E</span><b>${esc(bname(b))}</b><small>${esc(blocked || b.hint)}</small>`;
 }
 
 /* ---------- interact ---------- */
 async function interact() {
   if (!near || busy || $('nl-ov').classList.contains('on')) return;
-  if (near.type === 'npc') { const n = near.n; n.say = LINES[Math.floor(Math.random() * LINES.length)]; n.sayT = 3.5; return; }
+  if (near.type === 'npc') { const n = near.n; n.say = say(); n.sayT = 3.5; return; }
   const b = near.b;
   if (b.kind === 'travel') return openTravel();
   if (b.kind === 'contracts') return openContracts();
   if (b.kind === 'gist') return openGist();
   if (b.kind === 'empire') return openEmpire();
+  if (b.kind === 'spar') return openSpar();
+  if (b.kind === 'vault') return openVault();
   const body = near.type === 'lm' || b.kind === 'spot' ? { type: 'spot', key: b.key } : { type: 'action', key: b.key };
   await act(body);
 }
@@ -158,7 +206,7 @@ function hud() {
   $('h-bars').innerHTML = bar('⚡', s.energy, '#38bdf8') + bar('🍽', s.hunger, '#fbbf24') + bar('🫶', s.community, '#e879f9') + bar('💚', s.wellbeing, '#34d399');
   $('h-wallet').textContent = money(s.wallet);
   $('h-moves').textContent = `${s.moves_left}/${s.moves_total}`;
-  $('h-day').textContent = 'Day ' + s.day;
+  $('h-day').textContent = tr('day') + ' ' + s.day; $('l-wallet').textContent = tr('wallet'); $('l-moves').textContent = tr('moves');
   $('h-event').textContent = `${S.event.icon} ${S.event.name}`;
   $('h-event').title = S.event.blurb;
 }
@@ -170,8 +218,8 @@ function showPlace() {
 
 /* ---------- overlays ---------- */
 function openOv(html) { $('nl-panel').innerHTML = html; $('nl-ov').classList.add('on'); }
-function closeOv() { $('nl-ov').classList.remove('on'); stage.focus(); }
-const head = t => `<div class="nl-head"><h3>${t}</h3><button class="nl-btn alt" data-close>Close</button></div>`;
+function closeOv() { spar.run = false; cancelAnimationFrame(spar.raf); $('nl-ov').classList.remove('on'); stage.focus(); }
+const head = t => `<div class="nl-head"><h3>${t}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div>`;
 let travelZone = null;
 function openTravel() {
   travelZone = travelZone || S.place.zone;
@@ -181,25 +229,81 @@ function openTravel() {
       `<div class="nl-rides">${p.rides.map(r => `<button class="nl-btn" data-travel="${p.key}" data-mode="${r.key}" ${r.affordable ? '' : 'disabled'}>${r.icon} ${money(r.fare)}<br><small>${esc(r.name)} · -${r.energy}⚡</small></button>`).join('')}</div>`;
     return `<div class="nl-item ${p.locked ? 'locked' : ''}"><h4>${p.icon} ${esc(p.name)} ${p.stamped ? '★' : ''}</h4><p class="nl-hint" style="margin:0">${esc(p.area)}</p>${rides}</div>`;
   }).join('');
-  openOv(head('Motor park · where to?') + `<div class="nl-tabs">${tabs}</div><div class="nl-grid">${cards}</div><p class="nl-hint">Travel uses 1 move. Fares and routes are story settings, not real travel guidance.</p>`);
+  openOv(head(esc(tr('motor'))) + `<div class="nl-tabs">${tabs}</div><div class="nl-grid">${cards}</div><p class="nl-hint">Travel uses 1 move. Fares and routes are story settings, not real travel guidance.</p>`);
 }
 function openContracts() {
   const c = S.contracts;
   const rows = c.items.map(i => `<div class="nl-item"><h4>${i.icon} ${esc(i.title)}</h4><p class="nl-hint" style="margin:0">${esc(i.brief)} (${i.value}/${i.goal})</p><button class="nl-btn mt-2" data-claim="${i.key}" ${i.done && !i.claimed ? '' : 'disabled'}>${i.claimed ? 'Collected' : i.done ? 'Claim ' + money(i.reward) : 'Do it in StudyFlow'}</button></div>`).join('');
-  openOv(head('Contracts board') + `<div class="nl-grid">${rows}</div><div style="margin-top:.7rem"><button class="nl-btn" data-claim="sweep" ${c.sweep_ready ? '' : 'disabled'}>${c.sweep_claimed ? 'Clean sweep collected' : 'Clean sweep bonus ' + money(c.sweep_bonus)}</button></div><p class="nl-hint">Contracts finish when you do the real thing in StudyFlow: tasks, flashcards, focus time, practice tests.</p>`);
+  openOv(head(esc(tr('contracts'))) + `<div class="nl-grid">${rows}</div><div style="margin-top:.7rem"><button class="nl-btn" data-claim="sweep" ${c.sweep_ready ? '' : 'disabled'}>${c.sweep_claimed ? 'Clean sweep collected' : 'Clean sweep bonus ' + money(c.sweep_bonus)}</button></div><p class="nl-hint">Contracts finish when you do the real thing in StudyFlow: tasks, flashcards, focus time, practice tests.</p>`);
 }
 function openGist() {
   const g = S.gist, room = g.room === 'campus' ? 'campus-chat' : 'global-chat';
   const bub = g.bubbles.map(b => `<div class="nl-bub"><small>${esc(b[0])}</small>${esc(b[1])}</div>`).join('');
-  const ch = g.choices.map(c => `<div class="nl-item"><h4>${esc(c.label)}</h4><p class="nl-hint" style="margin:0">${esc(c.effect)} · 🫶 +${c.community} · 💚 +${c.wellbeing}</p><button class="nl-btn mt-2" data-gist="${c.key}" ${S.stats.moves_left ? '' : 'disabled'}>Send reply · 1 move</button></div>`).join('');
+  const ch = g.choices.map(c => `<div class="nl-item"><h4>${esc(c.label)}</h4><p class="nl-hint" style="margin:0">${esc(c.effect)} · 🫶 +${c.community} · 💚 +${c.wellbeing}</p><button class="nl-btn mt-2" data-gist="${c.key}" ${S.stats.moves_left ? '' : 'disabled'}>${esc(tr('reply'))}</button></div>`).join('');
   openOv(head('# ' + room + ' · ' + esc(g.title)) + `<div class="nl-chat">${bub}</div><p class="nl-hint" style="margin:0 0 .5rem">${esc(g.scene)}</p><div class="nl-grid">${ch}</div><p class="nl-hint"><a href="${NL.chat}" style="color:#ffd36b">Open the real chat</a> to talk with students.</p>`);
 }
 function openEmpire() {
   const b = S.business;
   const cards = b.cards.map(c => `<div class="nl-item ${c.locked ? 'locked' : ''}"><h4>${c.icon} ${esc(c.name)} ${c.owned ? '· L' + c.level : ''}</h4><p class="nl-hint" style="margin:0">${money(c.daily)} a day${c.owned ? ' · waiting ' + money(c.pending) : ''}</p>${!c.owned ? `<button class="nl-btn mt-2" data-bbuy="${c.key}" ${c.locked || !c.can_afford ? 'disabled' : ''}>${c.locked ? 'Rank ' + c.rank : 'Open ' + money(c.cost)}</button>` : `<button class="nl-btn mt-2" data-bup="${c.key}" ${c.maxed || !c.can_afford ? 'disabled' : ''}>${c.maxed ? 'Max level' : 'Upgrade ' + money(c.upgrade_cost)}</button>`}</div>`).join('');
-  openOv(head('My businesses') + `<div style="margin-bottom:.6rem"><button class="nl-btn" data-bcol ${b.pending ? '' : 'disabled'}>Collect ${money(b.pending)}</button> <span class="nl-hint">${money(b.daily)} a day · stored up to 3 days</span></div><div class="nl-grid">${cards}</div>`);
+  openOv(head(esc(tr('business'))) + `<div style="margin-bottom:.6rem"><button class="nl-btn" data-bcol ${b.pending ? '' : 'disabled'}>Collect ${money(b.pending)}</button> <span class="nl-hint">${money(b.daily)} a day · stored up to 3 days</span></div><div class="nl-grid">${cards}</div>`);
 }
 const reopen = { travel: openTravel, contracts: openContracts, gist: openGist, empire: openEmpire };
+
+/* ---------- mini-games ---------- */
+// Friendly sparring: stop the glove in the green zone. Cartoon padded gloves, nobody gets hurt.
+const spar = { round: 0, hits: 0, pos: 0, dir: 1, run: false, raf: 0, last: 0, msg: '' };
+function openSpar() { spar.round = 0; spar.hits = 0; spar.run = false; spar.msg = ''; renderSpar(); }
+function renderSpar() {
+  const done = spar.round >= 3;
+  openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .6rem">Padded gloves, soft ring, no injuries. Stop the glove inside the green zone to land a hit. Costs 1 move and 15 energy.</p>
+    <div style="position:relative;height:34px;background:#111827;border:1px solid #334155"><div style="position:absolute;left:41%;width:18%;top:0;bottom:0;background:rgba(74,222,128,.35);border-left:2px solid #4ade80;border-right:2px solid #4ade80"></div><div id="spar-m" style="position:absolute;top:2px;bottom:2px;width:12px;left:0;background:#f5a524"></div></div>
+    <p class="nl-hint">${esc(tr('round'))} ${Math.min(3, spar.round + (spar.run ? 1 : 0))}/3 · ${esc(tr('hits'))}: ${spar.hits}</p><p class="nl-hint" style="color:#fff">${esc(spar.msg)}</p>
+    <div style="margin-top:.6rem">${done ? `<button class="nl-btn" data-spar-start>${esc(tr('again'))}</button>` : spar.run ? `<button class="nl-btn" data-spar-go>${esc(tr('punch'))}</button>` : `<button class="nl-btn" data-spar-start>${esc(tr('start'))}</button>`}</div>`);
+  if (spar.run) loopSpar();
+}
+function loopSpar() {
+  cancelAnimationFrame(spar.raf);
+  const tick = ts => { const m = $('spar-m'); if (!m || !spar.run) return; const dt = Math.min(.05, (ts - spar.last) / 1000 || 0); spar.last = ts; spar.pos += spar.dir * dt * (0.9 + spar.round * .35); if (spar.pos > 1) { spar.pos = 1; spar.dir = -1; } if (spar.pos < 0) { spar.pos = 0; spar.dir = 1; } m.style.left = `calc(${spar.pos * 100}% - ${spar.pos * 12}px)`; spar.raf = requestAnimationFrame(tick); };
+  spar.raf = requestAnimationFrame(tick);
+}
+function sparStart() { if (spar.round >= 3) { spar.round = 0; spar.hits = 0; } spar.run = true; spar.pos = 0; spar.dir = 1; spar.msg = ''; renderSpar(); }
+async function sparPunch() {
+  if (!spar.run) return;
+  spar.run = false; cancelAnimationFrame(spar.raf);
+  const hit = spar.pos > .41 && spar.pos < .59; if (hit) spar.hits++; spar.round++;
+  spar.msg = hit ? 'Clean hit! The crowd cheers.' : 'Missed! The coach laughs kindly.';
+  if (spar.round >= 3) {
+    const res = await act({ type: 'spar', hits: spar.hits }, true);
+    spar.msg = res ? res.message : spar.msg;
+  }
+  renderSpar();
+}
+
+// Vault heist puzzle: crack a 4-digit code (digits never repeat). A cartoon heist with fictional cash.
+let vault = null;
+function openVault() { vault = null; renderVault(); }
+function renderVault() {
+  const v = vault;
+  const hist = v ? v.history.map(h => `<div class="nl-item" style="display:flex;justify-content:space-between"><b>${esc(h.guess)}</b><span>● ${h.exact} in place · ○ ${h.partial} wrong place</span></div>`).join('') : '';
+  openOv(head('🏦 ' + esc(tr('vault'))) + `<p class="nl-hint" style="margin:0 0 .6rem">A cartoon heist puzzle with pretend cash. Crack the safe's 4-digit code (no digit repeats) in 6 tries. Costs 1 move. If the guards spot you, you pay a small pretend fine.</p>
+    ${v && !v.over ? `<p class="nl-hint">${esc(tr('tries'))}: ${v.left}</p><div style="display:flex;gap:.5rem;margin:.4rem 0"><input id="vault-in" inputmode="numeric" maxlength="4" autocomplete="off" style="flex:1;background:#111827;border:1px solid #334155;color:#fff;padding:.5rem;font-size:1.3rem;letter-spacing:.5em;text-align:center"><button class="nl-btn" data-vault-try>${esc(tr('guess'))}</button></div>` : `<button class="nl-btn" data-vault-start>${v ? esc(tr('again')) : esc(tr('start'))}</button>`}
+    <p class="nl-hint" style="color:#fff">${esc(v ? v.message || '' : '')}</p><div class="nl-chat">${hist}</div>`);
+  const inp = $('vault-in'); if (inp) { inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); vaultTry(); } e.stopPropagation(); }); }
+}
+async function vaultStart() {
+  const res = await act({ type: 'vault_start' }, true);
+  if (!res || !res.ok) { toast(res ? res.message : 'Try again.', true); return; }
+  vault = { history: [], left: res.vault.left, over: false, message: res.message }; renderVault();
+}
+async function vaultTry() {
+  const inp = $('vault-in'); const g = inp ? inp.value.trim() : '';
+  if (!/^\d{4}$/.test(g) || new Set(g).size !== 4) { toast('Enter 4 different digits.', true); return; }
+  const res = await act({ type: 'vault_guess', guess: g }, true);
+  if (!res) return;
+  if (!res.vault) { toast(res.message, true); return; }
+  vault = { history: res.vault.history, left: res.vault.left, over: res.vault.over, message: res.message }; renderVault();
+}
+
 let ovKind = null;
 $('nl-panel').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
@@ -212,6 +316,10 @@ $('nl-panel').addEventListener('click', async e => {
   else if (t.hasAttribute('data-bcol')) { body = { type: 'biz_collect' }; keep = openEmpire; }
   else if (t.dataset.bbuy) { body = { type: 'biz_buy', key: t.dataset.bbuy }; keep = openEmpire; }
   else if (t.dataset.bup) { body = { type: 'biz_upgrade', key: t.dataset.bup }; keep = openEmpire; }
+  if (t.hasAttribute('data-spar-go')) return sparPunch();
+  if (t.hasAttribute('data-spar-start')) return sparStart();
+  if (t.hasAttribute('data-vault-start')) return vaultStart();
+  if (t.hasAttribute('data-vault-try')) return vaultTry();
   if (!body) return;
   const res = await act(body);
   if (keep) keep(); else if (res && res.ok) closeOv(); else if (body.type === 'travel') openTravel();
@@ -256,12 +364,12 @@ function drawBuilding(b) {
   // awning stripes
   for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : tone[0]; ctx.fillRect(x - 56 + i * 14, y - 2, 14, 8); }
   // sign
-  const sw = Math.min(190, Math.max(120, b.label.length * 11 + 50));
+  const label = bname(b), sw = Math.min(190, Math.max(120, label.length * 11 + 50));
   ctx.fillStyle = 'rgba(8,10,22,.92)'; roundRect(x - sw / 2, y - h / 2 - 46, sw, 38, 8); ctx.fill();
   ctx.strokeStyle = blocked ? '#f87171' : tone[0]; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.font = '22px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
   ctx.fillText(b.icon, x - sw / 2 + 10, y - h / 2 - 26);
-  ctx.font = '800 15px Rajdhani,"Arial Narrow",system-ui,sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(b.label.toUpperCase().slice(0, 18), x - sw / 2 + 42, y - h / 2 - 26);
+  ctx.font = '800 15px Rajdhani,"Arial Narrow",system-ui,sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(label.toUpperCase().slice(0, 18), x - sw / 2 + 42, y - h / 2 - 26);
   if (blocked) { ctx.fillStyle = 'rgba(15,23,42,.35)'; ctx.fillRect(x - w / 2 - 10, y - h / 2, w + 20, h + 6); }
   if (isNear) { const a = .35 + .25 * Math.sin(T * 6); ctx.strokeStyle = `rgba(190,242,100,${a + .3})`; ctx.lineWidth = 4; roundRect(x - 52, y + h / 2 + 4, 104, 54, 12); ctx.stroke(); }
   else { ctx.fillStyle = 'rgba(245,165,36,.22)'; roundRect(x - 52, y + h / 2 + 4, 104, 54, 12); ctx.fill(); }
@@ -330,7 +438,7 @@ function render() {
   const rect = stage.getBoundingClientRect(), dpr = Math.min(2.5, window.devicePixelRatio || 1);
   const cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-  vw = Math.min(1500, Math.max(900, rect.width * 1.35)); scale = cw / vw; vh = ch / scale;
+  if (rect.height > rect.width) { vw = 600; scale = cw / vw; vh = ch / scale; } else { vh = rect.height < 480 ? 520 : 640; scale = ch / vh; vw = cw / scale; }
   ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.imageSmoothingQuality = 'high';
   const cx = Math.max(0, Math.min(W - vw, cam.x - vw / 2)), cy = Math.max(0, Math.min(H - vh, cam.y - vh / 2));
   ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, vw, vh);
@@ -371,7 +479,7 @@ window.addEventListener('keydown', e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'Escape') return closeOv();
-  if (k === 'e' || k === 'Enter' || k === ' ') { if (!$('nl-ov').classList.contains('on')) { e.preventDefault(); interact(); } return; }
+  if (k === 'e' || k === 'Enter' || k === ' ') { if (!$('nl-ov').classList.contains('on')) { e.preventDefault(); interact(); } else if (spar.run && document.getElementById('spar-m')) { e.preventDefault(); sparPunch(); } return; }
   keys[k] = true; keys.Shift = e.shiftKey;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
 });
@@ -379,7 +487,18 @@ window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toL
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 $('nl-prompt').addEventListener('click', interact);
 $('nl-act').addEventListener('click', interact);
-$('nl-fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen && stage.requestFullscreen(); });
+function fullOn() { return !!document.fullscreenElement || stage.classList.contains('nl-full'); }
+function syncFull() { const on = fullOn(); document.body.classList.toggle('nl-locked', on); $('nl-exit').style.display = on ? 'block' : 'none'; $('nl-fs').textContent = on ? '✕' : tr('full'); }
+function toggleFull() {
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  if (stage.classList.contains('nl-full')) { stage.classList.remove('nl-full'); syncFull(); return; }
+  if (document.fullscreenEnabled && stage.requestFullscreen) { stage.requestFullscreen().catch(() => { stage.classList.add('nl-full'); syncFull(); }); }
+  else { stage.classList.add('nl-full'); syncFull(); }
+}
+document.addEventListener('fullscreenchange', syncFull);
+$('nl-fs').addEventListener('click', toggleFull);
+$('nl-exit').addEventListener('click', toggleFull);
+$('nl-lang').addEventListener('click', () => { const i = LANGS.findIndex(l => l[0] === lang); lang = LANGS[(i + 1) % LANGS.length][0]; try { localStorage.setItem('nl-lang', lang); } catch (e) { /* ignore */ } applyLang(); });
 (() => {
   const j = $('nl-joy'), k = $('nl-knob'); let id = null;
   const move = e => { const r = j.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const m = Math.hypot(dx, dy), max = r.width / 2; if (m > max) { dx *= max / m; dy *= max / m; } k.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / max; joy.y = dy / max; };
@@ -397,7 +516,7 @@ function frame(ts) {
 }
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
-  buildScene(); hud(); showPlace();
+  buildScene(); applyLang(); syncFull(); showPlace();
   window.NLDebug = { get state() { return S; }, P, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   requestAnimationFrame(frame);
 })();
