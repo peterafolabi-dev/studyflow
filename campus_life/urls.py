@@ -1,7 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import play, views
 
 urlpatterns = [
     path('', views.home, name='campus_life_home'),
+    path('play/', play.play, name='campus_life_play'),
+    path('play/state/', play.play_state, name='campus_life_play_state'),
+    path('play/act/', play.play_act, name='campus_life_play_act'),
 ]

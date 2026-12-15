@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Play Naija Life · StudyFlow{% endblock %}
+{% block content %}
+<style>
+.nl-wrap{position:relative;max-width:1180px;margin:0 auto}
+.nl-stage{position:relative;aspect-ratio:16/9;max-height:calc(100vh - 150px);min-height:380px;width:100%;background:#0b1220;border:1px solid rgba(245,165,36,.4);overflow:hidden;touch-action:none;user-select:none}
+.nl-stage:fullscreen{aspect-ratio:auto;width:100vw;height:100vh;border:0}
+#nl-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.nl-flag{position:absolute;top:0;left:0;right:0;height:4px;z-index:5;background:linear-gradient(90deg,#008751 0 33%,#fff 33% 66%,#008751 66%)}
+.nl-hud{position:absolute;z-index:4;color:#fff;font-family:'Rajdhani','Bahnschrift','Arial Narrow',system-ui,sans-serif;pointer-events:none}
+.nl-card{background:rgba(8,10,22,.78);border:1px solid rgba(245,165,36,.45);backdrop-filter:blur(6px);padding:.5rem .7rem;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+.nl-tl{top:12px;left:12px;width:min(250px,44%)}.nl-tr{top:12px;right:12px;text-align:right;display:grid;gap:.4rem;justify-items:end;max-width:46%}
+.nl-name{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.95rem;color:#ffd36b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nl-sub{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:#cbd5e1}
+.nl-bars{display:grid;gap:.25rem;margin-top:.4rem}.nl-bar{display:grid;grid-template-columns:18px 1fr 26px;gap:.35rem;align-items:center;font-size:.62rem}
+.nl-bar i{display:block;height:7px;background:rgba(255,255,255,.12);position:relative}.nl-bar i b{position:absolute;inset:0 auto 0 0;display:block}
+.nl-big{font-size:1.25rem;font-weight:800;color:#bef264}.nl-pill{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
+.nl-place{position:absolute;z-index:4;left:50%;top:14px;transform:translateX(-50%);text-align:center;pointer-events:none;color:#fff;font-family:'Rajdhani','Bahnschrift',system-ui,sans-serif;transition:opacity .6s}
+.nl-place h2{font-size:clamp(1.1rem,3vw,1.8rem);font-weight:800;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 2px 12px #000}.nl-place p{font-size:.7rem;letter-spacing:.1em;color:#e2e8f0;text-shadow:0 1px 6px #000}
+.nl-prompt{position:absolute;z-index:6;left:50%;bottom:16px;transform:translateX(-50%);min-width:min(420px,88%);max-width:92%;background:rgba(8,10,22,.88);border:1px solid #f5a524;padding:.55rem .9rem;color:#fff;text-align:center;font-family:'Rajdhani','Bahnschrift',system-ui,sans-serif;cursor:pointer}
+.nl-prompt b{color:#ffd36b;letter-spacing:.06em;text-transform:uppercase}.nl-prompt small{display:block;color:#cbd5e1;font-size:.72rem}.nl-prompt.is-blocked{border-color:#f87171}.nl-prompt.is-blocked b{color:#fca5a5}
+.nl-key{display:inline-block;min-width:1.5rem;background:#f5a524;color:#111;font-weight:900;padding:0 .35rem;margin-right:.4rem}
+.nl-toast{position:absolute;z-index:7;left:50%;top:72px;transform:translateX(-50%);max-width:min(560px,90%);background:rgba(8,10,22,.92);border:1px solid #a3e635;color:#fff;padding:.55rem .9rem;font-size:.85rem;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.nl-toast.on{opacity:1}.nl-toast.bad{border-color:#f87171}
+.nl-mini{position:absolute;z-index:4;right:12px;bottom:12px;border:1px solid rgba(245,165,36,.5);background:rgba(8,10,22,.75);width:150px;height:135px}
+.nl-help{position:absolute;z-index:4;left:12px;bottom:12px;font-size:.62rem;letter-spacing:.08em;color:#cbd5e1;background:rgba(8,10,22,.6);padding:.3rem .5rem;text-transform:uppercase}
+.nl-joy{position:absolute;z-index:6;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);display:none}
+.nl-joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(245,165,36,.75)}
+.nl-act{position:absolute;z-index:6;right:176px;bottom:26px;width:84px;height:84px;border-radius:50%;background:#f5a524;color:#111;font-weight:900;font-size:1rem;border:3px solid #fff;display:none}
+@media (pointer:coarse){.nl-joy,.nl-act{display:block}.nl-help{display:none}.nl-prompt{bottom:150px}}
+.nl-tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem;align-items:center;justify-content:space-between}
+.nl-btn{background:#f5a524;color:#111;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;padding:.5rem .85rem;border:0;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+.nl-btn:disabled{background:#3a3f45;color:#8a919a;cursor:not-allowed}.nl-btn.alt{background:#1e293b;color:#e2e8f0}
+.nl-ov{position:absolute;inset:0;z-index:8;background:rgba(4,6,16,.82);display:none;align-items:center;justify-content:center;padding:.75rem}
+.nl-ov.on{display:flex}
+.nl-panel{width:min(860px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,#0f141c,#090b12);border:1px solid rgba(245,165,36,.5);padding:1rem 1.1rem;color:#e2e8f0}
+.nl-panel h3{font-family:'Rajdhani','Bahnschrift',system-ui,sans-serif;font-size:1.4rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#fff}
+.nl-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.6rem}
+.nl-tabs{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 .7rem}.nl-tab{background:#111827;color:#cbd5e1;border:1px solid #334155;font-size:.7rem;font-weight:700;padding:.3rem .6rem;cursor:pointer}.nl-tab.on{border-color:#f5a524;color:#ffd36b}
+.nl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.5rem}
+.nl-item{border:1px solid #334155;background:rgba(0,0,0,.35);padding:.55rem .65rem;font-size:.78rem}.nl-item.locked{opacity:.5}.nl-item h4{font-weight:800;color:#fff;font-size:.88rem}
+.nl-rides{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-top:.4rem}.nl-rides .nl-btn{padding:.3rem .4rem;font-size:.66rem;line-height:1.25}
+.nl-chat{display:grid;gap:.5rem;margin:.6rem 0}.nl-bub{background:rgba(255,255,255,.08);border-radius:14px 14px 14px 4px;padding:.4rem .7rem;font-size:.82rem;max-width:30rem}.nl-bub small{display:block;color:#94a3b8;font-size:.62rem}
+.nl-hint{font-size:.7rem;color:#94a3b8;margin-top:.5rem}
+</style>
+<div class="nl-wrap">
+  <div id="nl-stage" class="nl-stage" tabindex="0" aria-label="Naija Life game. Move with WASD or arrow keys. Press E to interact.">
+    <canvas id="nl-canvas"></canvas>
+    <div class="nl-flag"></div>
+    <div class="nl-hud nl-tl nl-card"><div class="nl-name" id="h-name">…</div><div class="nl-sub" id="h-rank"></div>
+      <div class="nl-bars" id="h-bars"></div></div>
+    <div class="nl-place" id="h-place"><h2></h2><p></p></div>
+    <div class="nl-hud nl-tr"><div class="nl-card"><div class="nl-sub">Wallet</div><div class="nl-big" id="h-wallet">₦0</div></div>
+      <div class="nl-card"><div class="nl-sub">Moves left <b id="h-moves" class="nl-pill" style="color:#fff"></b></div><div class="nl-sub" id="h-day"></div></div>
+      <div class="nl-card" style="max-width:230px"><div class="nl-pill" id="h-event" style="color:#bef264"></div></div></div>
+    <canvas id="nl-mini" class="nl-mini" width="300" height="270"></canvas>
+    <div class="nl-help">WASD / arrows move · E interact · Esc close</div>
+    <div class="nl-toast" id="nl-toast" role="status"></div>
+    <div class="nl-prompt" id="nl-prompt" style="display:none" role="button"></div>
+    <div class="nl-joy" id="nl-joy"><i id="nl-knob"></i></div>
+    <button class="nl-act" id="nl-act" type="button">E</button>
+    <div class="nl-ov" id="nl-ov"><div class="nl-panel" id="nl-panel"></div></div>
+  </div>
+  <div class="nl-tools">
+    <p class="text-xs text-slate-400">Walk up to a building and press <b>E</b>. Everything here is fictional game cash with no cash value.</p>
+    <div class="flex gap-2"><button class="nl-btn alt" id="nl-fs" type="button">Full screen</button><a class="nl-btn" href="{% url 'campus_life_home' %}" style="text-decoration:none">HQ and rewards</a></div>
+  </div>
+</div>
+<script>window.NL={state:"{% url 'campus_life_play_state' %}",act:"{% url 'campus_life_play_act' %}",csrf:"{{ csrf_token }}",chat:"{% url 'global_chat' %}"};</script>
+<script src="{% static 'js/naija_game.js' %}?v=1"></script>
+{% endblock %}

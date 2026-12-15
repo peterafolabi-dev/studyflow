@@ -276,32 +276,6 @@ def home(request):
     goal = SavingsGoal.objects.filter(user=request.user).first()
     if request.method == 'POST':
         action = request.POST.get('action')
-        if action == 'save_avatar':
-            values = {
-                'skin_tone': request.POST.get('skin_tone', ''),
-                'hairstyle': request.POST.get('hairstyle', ''),
-                'outfit_color': request.POST.get('outfit_color', ''),
-                'accessory': request.POST.get('accessory', ''),
-            }
-            allowed = {
-                'skin_tone': dict(CampusProfile.SKIN_CHOICES),
-                'hairstyle': {'crop': 0, 'coils': 10, 'locs': 25},
-                'outfit_color': {'#2f855a': 0, '#2563eb': 10, '#c2410c': 25},
-                'accessory': {'none': 0, 'book': 5, 'glasses': 20},
-            }
-            valid = all(value in allowed[field] for field, value in values.items())
-            valid = valid and all(
-                isinstance(allowed[field][value], str) or credits >= allowed[field][value]
-                for field, value in values.items()
-            )
-            if valid:
-                for field, value in values.items():
-                    setattr(profile, field, value)
-                profile.save(update_fields=list(values))
-                messages.success(request, 'Campus avatar saved. No Credits were deducted.')
-            else:
-                messages.error(request, 'Some avatar styles are still locked at your current lifetime Credits.')
-            return redirect('campus_life_home')
         if action == 'save_goal':
             title_value = request.POST.get('title', '').strip()[:80]
             try:
@@ -341,10 +315,6 @@ def home(request):
         'goal_progress': min(100, int(credits * 100 / goal.target_credits)) if goal else 0,
         'goal_credits': min(credits, goal.target_credits) if goal else 0,
         'landmarks': landmarks,
-        'skin_choices': CampusProfile.SKIN_CHOICES,
-        'hair_choices': CampusProfile.HAIR_CHOICES,
-        'outfit_choices': CampusProfile.OUTFIT_CHOICES,
-        'accessory_choices': CampusProfile.ACCESSORY_CHOICES,
         'game_profile': profile,
         'game_actions': GAME_ACTIONS,
         'today_actions': _today_actions(profile),

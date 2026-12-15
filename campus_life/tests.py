@@ -20,29 +20,18 @@ class CampusLifeTests(TestCase):
         self.assertEqual(credit_balance(self.user), 2)
         self.assertEqual(CreditEvent.objects.filter(user=self.user).count(), 1)
 
-    def test_campus_life_page_renders_and_rejects_locked_styles(self):
+    def test_campus_life_page_renders(self):
         response = self.client.get(reverse('campus_life_home'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'No cash value')
-        self.assertContains(response, 'Your campus avatar')
+        self.assertNotContains(response, 'Your campus avatar')
+        self.assertContains(response, 'Play Naija Life')
         self.assertNotContains(response, '{{')
         self.assertNotContains(response, '{%')
-        self.assertContains(response, '<option value="crop"')
         self.assertContains(response, 'pb-72 sm:pb-80')
-        self.assertContains(response, 'grid-cols-1 gap-4 sm:grid-cols-2')
         self.assertContains(response, 'fixed bottom-6 left-4')
         self.assertContains(response, 'sm:left-auto sm:right-24')
         self.assertContains(response, 'grid min-h-48 grid-cols-3')
-
-        self.client.post(reverse('campus_life_home'), {
-            'action': 'save_avatar',
-            'skin_tone': '#c68642',
-            'hairstyle': 'locs',
-            'outfit_color': '#2f855a',
-            'accessory': 'none',
-        })
-        profile = CampusProfile.objects.get(user=self.user)
-        self.assertEqual(profile.hairstyle, 'crop')
 
     def test_existing_study_pages_still_render(self):
         self.assertEqual(self.client.get(reverse('study_room')).status_code, 200)
@@ -353,3 +342,59 @@ class EkoBusinessTests(TestCase):
         from .models import Business
         self.post(action='buy_business', business='studio')
         self.assertFalse(Business.objects.filter(user=self.user).exists())
+
+
+class PlayApiTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('walker', password='pw12345!')
+        self.client.force_login(self.user)
+
+    def act(self, **body):
+        import json
+        return self.client.post(reverse('campus_life_play_act'), json.dumps(body), content_type='application/json').json()
+
+    def test_page_and_state(self):
+        self.assertContains(self.client.get(reverse('campus_life_play')), 'nl-canvas')
+        st = self.client.get(reverse('campus_life_play_state')).json()
+        kinds = {b['kind'] for b in st['buildings']}
+        self.assertTrue({'spot', 'action', 'travel', 'contracts', 'gist', 'empire'} <= kinds)
+        self.assertEqual(st['stats']['moves_left'], 5)
+        self.assertEqual(len(st['zones']), 6)
+
+    def test_action_costs_a_move_and_pays(self):
+        r = self.act(type='action', key='hustle')
+        self.assertTrue(r['ok'])
+        self.assertEqual(r['state']['stats']['moves_left'], 4)
+        self.assertGreater(r['state']['stats']['wallet'], 25000)
+
+    def test_moves_run_out(self):
+        for _ in range(5):
+            self.assertTrue(self.act(type='action', key='rest')['ok'])
+        r = self.act(type='action', key='rest')
+        self.assertFalse(r['ok'])
+        self.assertEqual(r['state']['stats']['moves_left'], 0)
+
+    def test_travel_changes_place_and_world(self):
+        r = self.act(type='travel', place='plateau', mode='danfo')
+        self.assertTrue(r['ok'], r['message'])
+        self.assertEqual(r['state']['place']['name'], 'Plateau')
+        labels = [b['label'] for b in r['state']['buildings'] if b['kind'] == 'spot']
+        self.assertTrue(any('Jos' in l for l in labels))
+        self.assertEqual(r['state']['landmark']['label'], 'Jos Wildlife Park')
+
+    def test_bad_input_is_safe(self):
+        self.assertFalse(self.act(type='nope')['ok'])
+        self.assertFalse(self.act(type='travel', place='mars', mode='danfo')['ok'])
+        self.assertFalse(self.act(type='spot', key='landmark')['ok'])  # home campus has no landmark
+        resp = self.client.post(reverse('campus_life_play_act'), 'not json', content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+
+    def test_requires_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('campus_life_play_state')).status_code, 302)
+
+    def test_business_and_contract_via_api(self):
+        r = self.act(type='biz_buy', key='charging')
+        self.assertTrue(r['ok'])
+        self.assertTrue(r['state']['business']['cards'][0]['owned'])
+        self.assertFalse(self.act(type='claim', key='task')['ok'])

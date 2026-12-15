@@ -250,7 +250,7 @@ class MobileLayoutRegressionTests(TestCase):
     def test_mobile_menu_labels_and_links(self):
         html = self.client.get(reverse('dashboard')).content.decode()
         self.assertNotIn('>Study Campus Life<', html)
-        self.assertIn('Campus Life Simulator', html)
+        self.assertIn('Play Naija Life', html)
         mobile = html[html.index('id="mobile-menu"'):]
         for url in (reverse('today'), reverse('connected'), reverse('help_center')):
             self.assertIn(f'href="{url}"', mobile)
@@ -271,7 +271,7 @@ class PageHelpCoverageTests(TestCase):
     EXEMPT_NAMES = {
         # public/legal pages (banner is for logged-in users), downloads, file endpoints, exam-taking, reader, infra
         'about', 'login', 'signup', 'privacy', 'terms', 'robots_txt', 'sitemap_xml', 'pwa_manifest',
-        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv', 'deck_export', 'deck_import', 'exam_prep', 'wrapped_png', 'squad_create', 'squad_join', 'squad_leave',
+        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv', 'deck_export', 'deck_import', 'exam_prep', 'wrapped_png', 'squad_create','campus_life_play_state','campus_life_play_act', 'squad_join', 'squad_leave',
         'calendar_feed', 'calendar_reset', 'week_card_png', 'password_reset_done', 'password_reset_confirm',
         'password_reset_complete', 'password_change_done', 'admin_dashboard', 'feedback_detail',
         'arcade_quiz_questions', 'coach_add_task', 'coach_feedback', 'cbt_explain_answer',

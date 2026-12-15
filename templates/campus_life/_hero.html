@@ -26,6 +26,7 @@
       <h1 class="eko-title">Naija Life</h1>
       <p class="eko-sub">Study, hustle and travel all 36 states and the FCT. Day {{ game_profile.game_day }} · {{ career_title }} · {{ study_hours }} study hours · No cash value: game cash and Credits are for play only.</p>
     </div>
+    <a href="{% url 'campus_life_play' %}" class="eko-play">▶ Play Naija Life</a>
     <div class="eko-stats">
       <div><span>Wallet</span><strong>₦{{ game_profile.game_wallet|floatformat:"0g" }}</strong></div>
       <div><span>Credits</span><strong>{{ credits }}</strong></div>
