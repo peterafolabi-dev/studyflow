@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Naija Hustle · a Lagos life-sim</title>
+<style>
+:root{--bg:#0b1220;--card:#111a2e;--card2:#16213a;--line:#23324f;--tx:#e8eefc;--mut:#93a4c3;--g:#22c55e;--a:#f5a524;--r:#f87171;--b:#38bdf8;--p:#e879f9}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:10px 12px 40px}
+.flag{height:5px;background:linear-gradient(90deg,#008751 0 33%,#fff 33% 66%,#008751 66%);border-radius:3px;margin-bottom:8px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.chip{display:inline-flex;gap:.3rem;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:.2rem .6rem;font-size:.78rem;white-space:nowrap}
+.chip.bad{border-color:var(--r);color:#fecaca}.chip.good{border-color:var(--g);color:#bbf7d0}.chip.warn{border-color:var(--a);color:#fde68a}
+h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat .l{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mut)}.stat .l b{color:var(--tx)}
+.bar{height:9px;background:#0a1020;border-radius:6px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;border-radius:6px;transition:width .35s}
+.cash{font-size:1.25rem;font-weight:800;color:#bef264}
+.banner{border-radius:14px;padding:12px 14px;margin:8px 0;border:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.banner.mainland{background:linear-gradient(135deg,#2a1f0b,#1b2a17)}.banner.island{background:linear-gradient(135deg,#0b2744,#2b1747)}
+.banner .big{font-size:2rem}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.45rem .8rem;font-weight:700;font-size:.85rem}
+.tab.on{border-color:var(--a);color:#ffd36b;background:#241a08}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:8px}
+.card{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;transition:transform .08s,border-color .15s}
+.card:hover:not(:disabled){border-color:var(--a);transform:translateY(-1px)}.card:disabled{opacity:.55;cursor:not-allowed}
+.card .t{font-weight:800}.card .s{font-size:.8rem;color:var(--mut)}.card .chips{display:flex;flex-wrap:wrap;gap:4px}
+.pv{font-size:.7rem;border-radius:6px;padding:.1rem .4rem;background:#0a1020;border:1px solid var(--line)}.pv.m{color:#fca5a5}.pv.p{color:#bef264}
+.lock{font-size:.72rem;color:var(--r)}
+.sec{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--a);margin:12px 0 6px;font-weight:800}
+.npc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.npc .row{display:flex;gap:10px;align-items:center}.npc .face{font-size:2rem}.npc .nm{font-weight:800}.npc .rl{font-size:.74rem;color:var(--mut)}
+.npc .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sm{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:.3rem .6rem;font-size:.76rem}.sm:hover:not(:disabled){border-color:var(--a)}.sm:disabled{opacity:.45;cursor:not-allowed}
+#log{background:#080e1b;border:1px solid var(--line);border-radius:14px;height:230px;overflow:auto;padding:8px 10px;margin-top:12px;font-size:.84rem}
+#log div{padding:3px 0;border-bottom:1px dashed #16213a}#log .good{color:#bbf7d0}#log .bad{color:#fecaca}#log .npc{color:#f0abfc;background:none;border:0;border-radius:0;padding:3px 0}#log .info{color:var(--mut)}#log .day{color:#ffd36b;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(3,6,14,.8);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}.modal.on{display:flex}
+.box{width:min(520px,100%);max-height:92vh;overflow:auto;background:linear-gradient(160deg,#141f38,#0c1325);border:1px solid var(--a);border-radius:18px;padding:16px}
+.box h2{font-size:1.2rem}.box p{color:#cbd5e1}.ch{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem;margin-top:8px}.ch:hover{border-color:var(--a)}.ch small{display:block;color:var(--mut)}
+.cls{display:grid;gap:8px;margin-top:10px}.cls .ch b{font-size:1rem}
+.note{font-size:.72rem;color:var(--mut);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="flag"></div>
+  <div class="top"><h1>🇳🇬 Naija Hustle <span style="color:var(--mut);font-weight:500;font-size:.8rem">· Lagos life-sim prototype</span></h1><div id="chips" class="top" style="gap:6px"></div></div>
+  <div id="app"></div>
+  <p class="note">Game cash is pretend and has no cash value. Everything here is fictional comedy about Lagos life and all the characters are made up.</p>
+</div>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const chance = p => Math.random() < p;
+const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+const N = n => (n < 0 ? '-' : '') + '₦' + Math.abs(Math.round(n)).toLocaleString('en-US');
+const SLOTS = ['Morning', 'Afternoon', 'Night'], SICON = ['🌅', '☀️', '🌙'];
+const SAVE = 'naijaHustle1';
+
+const HOUSES = [
+  { name: 'Mushin face-me-I-face-you', short: 'Mushin', rent: 10000, area: 'mainland', value: 0, icon: '🏚️' },
+  { name: 'Yaba mini-flat', short: 'Yaba', rent: 35000, area: 'mainland', value: 300000, cost: 300000, clout: 20, icon: '🏢' },
+  { name: 'Lekki Phase 1 apartment', short: 'Lekki', rent: 250000, area: 'island', value: 5000000, cost: 5000000, clout: 45, icon: '🌆' },
+  { name: 'Banana Island Mansion', short: 'Banana Island', rent: 0, area: 'island', value: 38000000, cost: 38000000, clout: 75, icon: '🏰' },
+];
+const RIDES = [
+  { name: 'Danfo / BRT', icon: '🚌', value: 0 },
+  { name: 'Tokunbo Corolla', icon: '🚗', value: 2500000, cost: 3500000, clout: 25 },
+  { name: 'G-Wagon', icon: '🚙', value: 25000000, cost: 30000000, clout: 65 },
+];
+const CLASSES = {
+  lapo: { name: 'Lapo Kid', emoji: '🥲', mode: 'Hard mode', cash: 15000, house: 0, st: { energy: 90, hunger: 70, clout: 8, sanity: 70, health: 90 }, work: .8, pay: 1.1, stress: 1,
+    blurb: 'Mushin room, ₦15,000, rent ₦10,000/week. Hustle resilience: work tires you 20% less and pays 10% more.' },
+  mid: { name: 'Mainland Middle-Class', emoji: '🙂', mode: 'Normal mode', cash: 85000, house: 1, st: { energy: 85, hunger: 75, clout: 20, sanity: 80, health: 90 }, work: 1, pay: 1, stress: 1,
+    blurb: 'Yaba mini-flat, ₦85,000, rent ₦35,000/week. Balanced everything.' },
+  nepo: { name: 'Ikoyi Nepo Baby', emoji: '😎', mode: 'Easy / chaotic', cash: 1500000, house: 2, st: { energy: 80, hunger: 80, clout: 55, sanity: 55, health: 85 }, work: 1, pay: 1, stress: 1.5,
+    blurb: 'Lekki apartment, ₦1,500,000, rent ₦250,000/week. High clout, but stress hits you 50% harder.' },
+};
+
+const NPCS = [
+  { id: 'mama', name: 'Mama Nkechi', emoji: '👩🏾‍🍳', role: 'Mama put', base: 'mainland',
+    lines: ['"My pikin, come chop! Hunger no get sense."', '"Which kain thin face be this? Sit down, I dey serve you."', '"Na by force to dey hustle on empty stomach? Eat!"', '"Rice don finish for Lekki side but my own dey here o."'],
+    favor: { label: 'Plate on credit', need: 25, desc: '+60 🍛, free', run() { fx({ hunger: 60, energy: 5, sanity: 4 }); return 'Mama Nkechi pack double plate. "Pay me when you rich." You almost cry.'; } } },
+  { id: 'baba', name: 'Alhaji Baba Landlord', emoji: '🧓🏾', role: 'Landlord', base: 'mainland',
+    lines: ['"Rent na rent. Even my wife no go cheat me."', '"I be your landlord, not your Dangote."', '"Light don go? The generator na for tenants o."', '"When you wan pay? Tomorrow don dey tire for your mouth."'],
+    favor: { label: 'Beg for extension', need: 30, desc: 'Rent due +3 days', run() { G.rentDue += 3; return 'Baba sigh like pressure cooker. "Three days. Not four." Rent pushed 3 days.'; } } },
+  { id: 'chief', name: 'Chief Dubem', emoji: '🕴🏾', role: 'Big man', base: 'island', minClout: 15,
+    lines: ['"Young man, relationship na the real capital."', '"I started with one bag of garri. Now I get… many bags of garri."', '"Dress well. In Lagos, even your sandals dey interview."', '"Come my office, bring CV and confidence."'],
+    favor: { label: 'Ask for business intro', need: 40, clout: 30, desc: '+₦300k–₦900k', run() { const x = rnd(300000, 900000); G.cash += x; fx({ clout: 4 }); return `Chief Dubem connect you to a supplier. Commission land: +${N(x)}!`; } } },
+  { id: 'tunde', name: 'Tunde Agbero', emoji: '🧢', role: 'Area boy', base: 'mainland',
+    lines: ['"Oga! Park well, I go watch am. ₦200 only."', '"This bridge na my office, I know all the tricks."', '"Na me dey control this road, no tell anybody."', '"Ticket! Ticket! Everybody get ticket!"'],
+    favor: { label: 'Buy "No Wahala" pass', need: 20, desc: 'Next bridge trip safe', cost: 2000, run() { G.cash -= 2000; G.noWahala = true; return 'Tunde tap your shoulder. "Show them my name." Next bridge crossing no go give wahala.'; } } },
+  { id: 'ada', name: 'Ada Influencer', emoji: '💅🏾', role: 'Influencer', base: 'island', minClout: 12,
+    lines: ['"Babe, light is everything. Where is your ring light?"', '"Content is currency, sweetie."', '"Just post it. If e flop, delete."', '"Don\'t tag me in that outfit."'],
+    chat: { clout: 2 },
+    favor: { label: 'Ask for shoutout', need: 35, desc: '+15 🔥', run() { fx({ clout: 15 }); return 'Ada put you for her story. DMs dey enter like NEPA bill. +15 clout.'; } } },
+  { id: 'segun', name: 'Cousin Segun', emoji: '🤷🏾‍♂️', role: 'Family', base: 'mainland',
+    lines: ['"Bros, small something for your cousin?"', '"I dey come, just dey look for opportunity."', '"This life no balance, but we move."', '"Remember when I carry you for my back? Anyway."'],
+    favor: { label: 'Collect your money back', need: 40, desc: '+₦20,000', run() { G.cash += 20000; return 'Segun finally send ₦20,000. "Interest dey come." You nearly fall down.'; } } },
+];
+const tier = r => r < 15 ? 'Stranger' : r < 35 ? 'Familiar' : r < 60 ? 'Friend' : 'Padi 🤝';
+
+let G = null, ACTS = [], tab = 'home', pendingEvent = false;
+
+/* ---------------- core helpers ---------------- */
+function fx(o) {
+  const C = CLASSES[G.cls];
+  for (const k of ['energy', 'hunger', 'clout', 'sanity', 'health']) {
+    if (o[k] === undefined) continue;
+    let v = o[k];
+    if (k === 'sanity' && v < 0) v *= C.stress;
+    G[k] = clamp(G[k] + v);
+  }
+}
+function log(t, k) { G.log.push({ t, k: k || '' }); if (G.log.length > 120) G.log.shift(); }
+const house = () => HOUSES[G.house], ride = () => RIDES[G.ride];
+const netWorth = () => G.cash + house().value + ride().value + G.bales * 40000;
+const fuelMult = () => G.fuel > 0 ? 2 : 1;
+const rentFree = () => G.house === 3;
+function save() { try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) {} }
+function load() { try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }
+
+function scatterNPCs() {
+  G.npcAt = {};
+  for (const n of NPCS) {
+    const other = n.base === 'mainland' ? 'island' : 'mainland';
+    G.npcAt[n.id] = chance(.7) ? n.base : other;
+  }
+}
+
+function newDay() {
+  G.day++; G.slot = 0;
+  if (G.fuel > 0) { G.fuel--; if (G.fuel === 0) log('⛽ Fuel scarcity don ease. Pump price dey calm down.', 'info'); }
+  log(`—— Day ${G.day} ——`, 'day');
+  if (!rentFree()) {
+    const left = G.rentDue - G.day;
+    if (left === 0) log(`🏠 Rent due TODAY (${N(house().rent)}). Baba landlord dey knock.`, 'bad');
+    else if (left > 0 && left <= 2) log(`🏠 Rent due in ${left} day${left > 1 ? 's' : ''}.`, 'info');
+    else if (left < 0) {
+      const over = -left;
+      fx({ sanity: -4 });
+      log(`📣 Rent overdue by ${over} day${over > 1 ? 's' : ''}. Landlord don bring his cousin.`, 'bad');
+      if (over >= 3) evict();
+    }
+  }
+}
+function evict() {
+  if (G.house > 0) {
+    G.house--; fx({ clout: -8, sanity: -10 });
+    G.area = house().area; G.rentDue = G.day + 7;
+    log(`🧳 EVICTED! Your things dey outside. You don drop to ${house().name}.`, 'bad');
+  } else {
+    fx({ sanity: -20, health: -15, clout: -5 }); G.rentDue = G.day + 7;
+    log('🧳 Landlord throw you out. You sleep for Oshodi bridge side. Ouch.', 'bad');
+  }
+}
+
+/* one call per player action: spends slots, drains hunger, rolls one random event */
+function finish(slots, opts) {
+  opts = opts || {};
+  slots = slots === undefined ? 1 : slots;
+  for (let i = 0; i < slots; i++) {
+    fx({ hunger: -9 });
+    if (G.hunger <= 0) { fx({ health: -10 }); log('🥴 Hunger dey vex you. Your health drop.', 'bad'); }
+    G.slot++;
+    if (G.slot > 2) newDay();
+    scatterNPCs();
+  }
+  ambient();
+  const over = checkEnd();
+  save(); render();
+  if (!over && !opts.noEvent && chance(.35)) randomEvent();
+}
+function ambient() {
+  if (!chance(.35)) return;
+  const here = NPCS.filter(n => G.npcAt[n.id] === G.area);
+  if (here.length && chance(.6)) { const n = pick(here); log(`${n.emoji} ${n.name}: ${pick(n.lines)}`, 'npc'); }
+  else log(pick(['🚌 Conductor dey shout "Oshodi, Oshodi, enter enter!" for your ear.', '🔊 Generator noise don replace church choir for your street.', '📱 MTN data finish like say e dey run marathon.', '🌧️ Small rain fall and the whole Lagos stop work.', '🍢 Suya smell dey follow you like debt.', '🛵 Okada rider pass you like say he get 9 lives.']), 'info');
+}
+function checkEnd() {
+  if (G.over) return true;
+  if (netWorth() >= 50000000 && G.house === 3) return endGame('win');
+  if (G.cash < -50000) return endGame('sapa');
+  if (G.sanity <= 0) return endGame('sanity');
+  if (G.health <= 0) return endGame('health');
+  return false;
+}
+function endGame(kind) {
+  G.over = kind; save();
+  const T = {
+    win: ['👑', 'Certified Lagos Big Boy/Girl!', `You own a Banana Island Mansion and your net worth is ${N(netWorth())}. Even NEPA bow when you pass. Day ${G.day}.`],
+    sapa: ['💸', 'Sapa overload!', 'Your debt don pass ₦50,000. The POS agent block your number and Mama put don stop credit.'],
+    sanity: ['🤯', 'You don lose am!', 'Traffic, NEPA and bills don break you. You enter Third Mainland Bridge and just begin to dey laugh.'],
+    health: ['🏥', 'Health don finish', 'Body don tire. You land for Lagos hospital emergency ward with generator noise for background.'],
+  }[kind];
+  $('box').innerHTML = `<h2>${T[0]} ${T[1]}</h2><p>${T[2]}</p><p>Survived <b>${G.day}</b> days · Net worth <b>${N(netWorth())}</b> · Clout <b>${G.clout}</b></p><button class="ch" id="again"><b>Play again</b></button>`;
+  $('modal').classList.add('on');
+  $('again').onclick = () => { $('modal').classList.remove('on'); try { localStorage.removeItem(SAVE); } catch (e) {} start(); };
+  return true;
+}
+
+/* ---------------- random events ---------------- */
+const hasCar = () => G.ride >= 1;
+const EVENTS = [
+  { title: '💡 NEPA took light!', text: 'Right before your deadline, NEPA waka comot. Phone dey 9%.', ch: [
+    { l: 'Run generator', p: '-₦6,000 · -2 🧠', run() { G.cash -= 6000; fx({ sanity: -2 }); return 'Generator roar like Lagos lion. Deadline saved. Neighbours dey vex for noise.'; } },
+    { l: 'Power bank and prayer', p: '-10 ⚡ · -8 🧠', run() { fx({ energy: -10, sanity: -8 }); return chance(.6) ? (fx({ clout: 2 }), 'Power bank carry you to 1%. You submit with 3 seconds to spare. Legend.') : 'Phone die mid-send. You just look the ceiling.'; } },
+    { l: 'Sleep, na God dey', p: '+15 ⚡ · -12 🧠', run() { fx({ energy: 15, sanity: -12, clout: -2 }); return 'You choose peace. Boss no gree. But you rested.'; } } ] },
+  { title: '🚔 LASTMA / Agbero stops your ride', text: 'Man in neon vest wave hand: "Oga, your particulars?" Bridge side get plenty drama.', ch: [
+    { l: 'Settle am ₦5,000', p: '-₦5,000', run() { G.cash -= 5000; return '"Thank you sir." The matter close faster than Lagos traffic opens.'; } },
+    { l: 'Argue like lawyer', p: '50%: free · 50%: -₦15,000 -10 🧠', run() { if (chance(.5)) { fx({ clout: 3 }); return 'You quote constitution. He confuse and wave you go. +3 clout.'; } G.cash -= 15000; fx({ sanity: -10 }); return 'He quote another law. Fine plus headache.'; } },
+    { l: 'Call Tunde', p: 'Needs Tunde to like you', ok: () => G.rel.tunde >= 20, run() { fx({ clout: 2 }); return 'Tunde chat the officer in Yoruba. "Na my padi." No fine, handshake, laughter.'; } } ] },
+  { title: '📞 Black tax!', text: 'Cousin Segun call with serious voice: "Emergency. I need ₦20k. Short thing."', ch: [
+    { l: 'Send ₦20,000', p: '-₦20,000 · +10 rel', run() { G.cash -= 20000; G.rel.segun = Math.min(100, G.rel.segun + 10); fx({ sanity: 3 }); return 'Segun: "God bless you." You feel like Dangote\'s PA.'; } },
+    { l: 'Send ₦5,000 small small', p: '-₦5,000 · +2 rel', run() { G.cash -= 5000; G.rel.segun += 2; return '"Thank you, bros." Face like pharmacy that no get drugs.'; } },
+    { l: 'Block am', p: '-6 🧠 · -3 🔥', run() { G.rel.segun = Math.max(0, G.rel.segun - 15); fx({ sanity: -6, clout: -3 }); return 'Family WhatsApp group turn to Court of Appeal. You peaceful... kind of.'; } } ] },
+  { title: '⛽ Fuel scarcity!', text: 'Queue for pump station reach Ikorodu. Transport prices go double for 2 days.', ch: [
+    { l: 'Take the pain', p: 'Transport ×2 for 2 days', run() { G.fuel = 2; return 'Pump price: ₦900 → "price of rice". Transport go cost double for 2 days.'; } },
+    { l: 'Join the queue', p: '-8 🧠 · -10 ⚡ · ×2 for 1 day', run() { G.fuel = 1; fx({ sanity: -8, energy: -10 }); return 'You queue like Black Friday. Price at least dey calm tomorrow.'; } } ] },
+  { title: '🤑 Rich uncle for Eko Hotel', text: 'Uncle Gbenga spot you for lobby, big agbada, bigger smile: "Is that my nephew?"', ch: [
+    { l: 'Greet well, kneel small', p: '+₦50k–₦300k · +3 🔥', run() { const x = rnd(50000, 300000); G.cash += x; fx({ clout: 3 }); return `He dash you ${N(x)} and say "Make you no spend am on rubbish."`; } },
+    { l: 'Pitch a business idea', p: 'Needs 30 🔥: +₦400k else -8 🧠', run() { if (G.clout >= 30) { G.cash += 400000; fx({ clout: 4 }); return 'Uncle likes your confidence. ₦400,000 seed money land.'; } fx({ sanity: -8 }); return 'He laugh gently. "Come back when you grow." Pride don dent.'; } } ] },
+  { title: '🚌 Danfo wahala', text: 'Conductor: "Chenji no dey, I go give you sweet." You dey look the sweet like cheque.', ch: [
+    { l: 'Fight for ₦200', p: '-5 ⚡ · -4 🧠', run() { fx({ energy: -5, sanity: -4, clout: 1 }); return 'You win the ₦200. Whole bus clap. Conductor swear revenge.'; } },
+    { l: 'Take the sweet', p: '+2 🧠', run() { fx({ sanity: 2 }); return 'Sweet taste like sugar and defeat.'; } } ] },
+  { title: '🎉 Owambe invite!', text: 'Random friend: "Come o, jollof dey! Dress code: aso ebi."', ch: [
+    { l: 'Go spray money', p: '-₦30,000 · +10 🔥 · +40 🍛', run() { G.cash -= 30000; fx({ clout: 10, hunger: 40, sanity: 6 }); return 'You spray crispy notes, DJ call your name thrice. Jollof, small chops, plus clout.'; } },
+    { l: 'Chop and dip', p: '+40 🍛 · +2 🔥', run() { fx({ hunger: 40, clout: 2 }); return 'You chop two plates and leave like ninja. Respect.'; } },
+    { l: 'Skip, I tired', p: '+5 🧠', run() { fx({ sanity: 5 }); return 'You choose sleep over jollof. Mature or boring?'; } } ] },
+  { title: '📲 Fake alert!', text: 'Customer: "Oga, I don send. See alert." SMS look legit... but sender is "Alert.Bank".', ch: [
+    { l: 'Release the goods', p: '-₦25,000 · -6 🧠', run() { G.cash -= 25000; fx({ sanity: -6 }); return 'Alert was fake. Customer run like Usain Bolt. Lesson learned, painfully.'; } },
+    { l: 'Check your bank app', p: '-3 ⚡ · +2 🧠', run() { fx({ energy: -3, sanity: 2 }); return 'No alert. Customer disappear into thin air. You keep your goods and dignity.'; } } ] },
+  { title: '🌧️ Flood on the road', text: 'Rain fall for 30 minutes and now the road be river. Even okada dey swim.', ch: [
+    { l: 'Wait for it to drain', p: '-5 ⚡ · -5 🧠', run() { fx({ energy: -5, sanity: -5 }); return 'You shelter under suya stand and gist with strangers. Time pass.'; } },
+    { l: 'Wade through', p: '-8 ❤️ · +2 🔥', run() { fx({ health: -8, clout: 2 }); return 'Your shoe don drown. Strangers clap. Malaria wan check you in.'; } } ] },
+  { title: '📱 Your post goes viral!', text: 'A random meme of you at the bus stop hit 200k likes.', cond: () => G.clout >= 10, ch: [
+    { l: 'Monetize it', p: '+₦40,000 · +8 🔥', run() { G.cash += 40000; fx({ clout: 8 }); return 'Brand slide in DM with "collab". ₦40,000 pay, plus extra blue ticks.'; } },
+    { l: 'Stay humble', p: '+6 🧠 · +4 🔥', run() { fx({ sanity: 6, clout: 4 }); return 'You ignore the noise. People call you "mature".'; } } ] },
+  { title: '🦟 Malaria strikes', text: 'Body hot, head heavy. Mosquito don win this round.', ch: [
+    { l: 'Hospital', p: '-₦12,000 · +10 ❤️', run() { G.cash -= 12000; fx({ health: 10 }); return 'Doctor: "Malaria plus stress." Injection no be small thing.'; } },
+    { l: 'Paracetamol and strength', p: '-₦1,000 · -12 ❤️', run() { G.cash -= 1000; fx({ health: -12 }); return 'You tough am out. Body shake but still dey stand.'; } } ] },
+  { title: '🏠 Landlord inspection', text: 'Alhaji Baba appear with clipboard: "Why is this wall like this?"', cond: () => !rentFree(), ch: [
+    { l: 'Charm him', p: '+3 rel · -₦3,000 kola', run() { G.cash -= 3000; G.rel.baba += 3; return 'You give small kola. He smile like someone who found ₦1,000 in old trouser.'; } },
+    { l: 'Argue back', p: '-8 🧠 · -3 rel', run() { G.rel.baba = Math.max(0, G.rel.baba - 3); fx({ sanity: -8 }); return 'He promise to "increase the rent". You promise nothing.'; } } ] },
+];
+function randomEvent() {
+  const pool = EVENTS.filter(e => !e.cond || e.cond());
+  const ev = pick(pool);
+  pendingEvent = true;
+  $('box').innerHTML = `<h2>${ev.title}</h2><p>${ev.text}</p>` + ev.ch.map((c, i) => {
+    const ok = c.ok ? c.ok() : true;
+    return `<button class="ch" data-e="${i}" ${ok ? '' : 'disabled style="opacity:.45;cursor:not-allowed"'}><b>${c.l}</b><small>${c.p}</small></button>`;
+  }).join('');
+  $('box').querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+    const c = ev.ch[+b.dataset.e];
+    const msg = c.run();
+    log('🎲 ' + ev.title.replace(/^[^ ]+ /, '') + ': ' + msg, 'info');
+    pendingEvent = false; $('modal').classList.remove('on');
+    checkEnd(); save(); render();
+  });
+  $('modal').classList.add('on');
+}
+
+/* ---------------- actions ---------------- */
+function pv(cash, f) {
+  const out = [];
+  if (cash) out.push(`<span class="pv ${cash < 0 ? 'm' : 'p'}">${cash < 0 ? '-' : '+'}${N(Math.abs(cash))}</span>`);
+  const L = { energy: '⚡', hunger: '🍛', clout: '🔥', sanity: '🧠', health: '❤️' };
+  for (const k in (f || {})) out.push(`<span class="pv ${f[k] < 0 ? 'm' : 'p'}">${f[k] > 0 ? '+' : ''}${f[k]} ${L[k]}</span>`);
+  return out;
+}
+function A(o) { ACTS.push(o); return ACTS.length - 1; }
+function needCash(c) { return G.cash >= c ? '' : `Need ${N(c)}`; }
+const atHome = () => G.area === house().area;
+const homeLock = () => atHome() ? '' : 'You are not home. Cross the bridge first.';
+const workFx = (f) => { const r = { ...f }; if (r.energy < 0) r.energy = Math.round(r.energy * CLASSES[G.cls].work); return r; };
+const pay = x => Math.round(x * CLASSES[G.cls].pay);
+function bridgeFare() { return Math.round((G.ride === 2 ? 8000 : G.ride === 1 ? 2500 : (G.pass >= G.day ? 300 : 1000)) * fuelMult()); }
+
+function build() {
+  ACTS = []; const list = [];
+  const add = (sec, o) => list.push({ sec, i: A(o), o });
+  const H = house();
+
+  if (tab === 'home') {
+    const sleepFx = { energy: 65, sanity: G.house >= 2 ? 10 : 5 };
+    add('Rest', { icon: '🛏️', t: 'Sleep till morning', s: `${H.icon} ${H.name}. Skips to the next morning.`, pre: pv(0, sleepFx), lock: homeLock(), run() {
+      fx(sleepFx); fx({ hunger: -12 });
+      if (G.house === 0 && chance(.3)) { fx({ sanity: -6, energy: -20 }); log('🔥 NEPA took light. Mosquito hold a meeting on your leg. You still manage some sleep.', 'bad'); }
+      else log(pick(['😴 You sleep like Lagos finally gave you a break.', '😴 Fan dey blow, generator off, peace reign.', '😴 Dream say you buy G-Wagon. Reality dey wait.']), 'good');
+      G.slot = 0; newDay(); scatterNPCs(); ambient(); finish(0);
+    } });
+    const meals = [['🍛', 'Bole and Fish', 3500, { hunger: 45, energy: 5, sanity: 2 }], ['🥣', 'Amala and Ewedu', 1800, { hunger: 35, sanity: 3 }], ['🥟', 'Small chops', 1200, { hunger: 20, clout: 1 }]];
+    for (const [ic, nm, c, f] of meals) add('Food', { icon: ic, t: nm, s: 'Order in. 1 time slot.', pre: pv(-c, f), lock: homeLock() || needCash(c), run() { G.cash -= c; fx(f); log(`${ic} You chop ${nm}. ${pick(['Soul don return.', 'Belle dey sing.', 'Na your own Lagos miracle.'])}`, 'good'); finish(1); } });
+    if (rentFree()) add('Bills', { icon: '🏰', t: 'No rent here', s: 'You own this mansion. Landlord problems are for mortals.', pre: [], lock: 'Nothing to pay', run() {} });
+    else add('Bills', { icon: '🧾', t: 'Pay weekly rent', s: `Due Day ${G.rentDue} (${G.rentDue - G.day >= 0 ? 'in ' + (G.rentDue - G.day) + ' days' : 'OVERDUE'}). Takes no time slot.`, pre: pv(-H.rent, { sanity: 4 }), lock: needCash(H.rent), run() { G.cash -= H.rent; G.rentDue = Math.max(G.rentDue, G.day) + 7; fx({ sanity: 4 }); log(`🧾 Rent paid (${N(H.rent)}). Landlord smile like free data.`, 'good'); G.rel.baba = Math.min(100, G.rel.baba + 2); checkEnd(); save(); render(); } });
+  }
+
+  if (tab === 'hustle') {
+    add('Entry gigs', { icon: '🚌', t: 'Bus conductor', s: 'Shout "Oshodi enter!" Mainland only.', pre: pv(3500, workFx({ energy: -22, sanity: -4, clout: 1 })), lock: G.area === 'mainland' ? '' : 'Mainland only', run() { const x = pay(rnd(3500, 6500)); G.cash += x; fx(workFx({ energy: -22, sanity: -4, clout: 1 })); log(`🚌 You hustle as conductor. ${N(x)} for pocket. Voice don go.`, 'good'); finish(1); } });
+    add('Entry gigs', { icon: '🏧', t: 'POS agent', s: 'Withdraw, transfer, "network don bad".', pre: pv(4000, workFx({ energy: -15, sanity: -2 })), lock: '', run() { const x = pay(rnd(4000, 9000)); G.cash += x; fx(workFx({ energy: -15, sanity: -2 })); log(`🏧 POS day: ${N(x)} commission. Customers dey vex for charges.`, 'good'); finish(1); } });
+    const rent = !hasCar();
+    add('Entry gigs', { icon: '🚖', t: rent ? 'Bolt driver (rent a car)' : 'Bolt driver', s: rent ? 'No car, so you rent one for ₦15,000 a shift. Thin margin.' : 'Your own car, your own traffic.', pre: pv(rent ? 4000 : 18000, workFx({ energy: -20, sanity: -6 })), lock: rent ? needCash(15000) : needCash(3000), run() {
+      const gross = pay(rnd(14000, 28000)); const cost = rent ? 15000 : Math.round(3000 * fuelMult());
+      G.cash += gross - cost; fx(workFx({ energy: -20, sanity: -6 }));
+      log(`🚖 Bolt shift: earned ${N(gross)}, spent ${N(cost)} on ${rent ? 'rental' : 'fuel'}.`, gross - cost >= 0 ? 'good' : 'bad');
+      if (chance(.2)) { fx({ sanity: -6 }); log('🚦 Passenger complain about AC and 5-star rating. Traffic still hold you.', 'bad'); }
+      finish(1); } });
+    add('Corporate / tech', { icon: '💻', t: 'Tech Bro/Sis remote gig', s: 'Needs 15 🔥. Pray NEPA no show.', pre: pv(18000, workFx({ energy: -18, sanity: -3 })), lock: G.clout >= 15 ? '' : 'Needs 15 clout', run() { let x = pay(rnd(18000, 40000)); fx(workFx({ energy: -18, sanity: -3 })); if (chance(.25)) { x = Math.round(x / 2); fx({ sanity: -5 }); log('💡 NEPA took light mid-deadline. Half pay.', 'bad'); } G.cash += x; log(`💻 Remote gig: +${N(x)}. Zoom camera off, face on fire.`, 'good'); finish(1); } });
+    add('Corporate / tech', { icon: '🏦', t: 'Lagos Island bank intern', s: 'Island only · Morning or afternoon · 25 🔥.', pre: pv(25000, workFx({ energy: -18, sanity: -8, clout: 3 })), lock: G.area !== 'island' ? 'Island only' : G.slot === 2 ? 'Bank closed at night' : G.clout < 25 ? 'Needs 25 clout' : '', run() { const x = pay(rnd(22000, 35000)); G.cash += x; fx(workFx({ energy: -18, sanity: -8, clout: 3 })); log(`🏦 Intern day: ${N(x)}. Manager call you "young man" and send you to photocopy.`, 'good'); finish(1); } });
+    add('Side hustles', { icon: '👕', t: 'Import thrift bales', s: `Buy a bale ₦50,000, sell at Balogun for profit. In stock: ${G.bales}.`, pre: pv(-50000, workFx({ energy: -8 })), lock: needCash(50000), run() { G.cash -= 50000; G.bales++; fx(workFx({ energy: -8 })); log('👕 You land one bale of okrika. Smell be like adventure.', 'info'); finish(1); } });
+    for (const [lab, stake] of [['Small punt', 20000], ['Big punt (25% of cash)', Math.max(100000, Math.round(G.cash * .25 / 1000) * 1000)]])
+      add('Side hustles', { icon: '📈', t: `Crypto/Forex: ${lab}`, s: `Stake ${N(stake)}. 45%: +80%. Else lose 65%.`, pre: [`<span class="pv">Risk ${N(stake)}</span>`], lock: needCash(stake), run() {
+        if (chance(.45)) { const w = Math.round(stake * .8); G.cash += w; fx({ sanity: 5, clout: 2 }); log(`📈 Chart go moon. +${N(w)}! You post screenshot immediately.`, 'good'); }
+        else { const l = Math.round(stake * .65); G.cash -= l; fx({ sanity: -10 }); log(`📉 Chart go "to the Mariana Trench". -${N(l)}. "It is only a dip" na lie.`, 'bad'); }
+        finish(1); } });
+  }
+
+  if (tab === 'lagos') {
+    const fare = bridgeFare(), other = G.area === 'mainland' ? 'Island' : 'Mainland';
+    const risk = G.noWahala ? 0 : (G.ride === 2 ? .1 : G.ride === 1 ? .2 : .3);
+    add('Commute', { icon: '🌉', t: `Third Mainland Bridge → ${other}`, s: `${G.noWahala ? '"No Wahala" pass active.' : Math.round(risk * 100) + '% chance of a 3-hour hold-up.'} ${fuelMult() > 1 ? '⛽ Fuel scarcity: fare doubled.' : ''}`, pre: pv(-fare, {}), lock: needCash(fare), run() {
+      G.cash -= fare; G.area = G.area === 'mainland' ? 'island' : 'mainland';
+      let extra = 0;
+      if (chance(risk)) { extra = 1; fx({ sanity: -12 }); log('🚗🚗🚗 HOLD-UP on Third Mainland! 3 hours dey pass. Man for next car don eat full dinner.', 'bad'); }
+      else log(G.noWahala ? '🌉 Tunde\'s pass work. You cruise through like VIP.' : '🌉 You cross the bridge without drama. Rare Lagos miracle.', 'good');
+      G.noWahala = false; log(`📍 You don reach ${G.area === 'island' ? 'the Island 🏝️' : 'the Mainland 🏘️'}.`, 'info'); finish(1 + extra); } });
+    add('Mainland spots', { icon: '🎸', t: 'The Shrine', s: 'Afrobeat, sweat and good vibes. Mainland only.', pre: pv(-3000, { sanity: 25, clout: 4, energy: -8 }), lock: G.area === 'mainland' ? needCash(3000) : 'Mainland only', run() { G.cash -= 3000; fx({ sanity: 25, clout: 4, energy: -8 }); log('🎸 The Shrine shake your whole spirit. Saxophone fix your life small.', 'good'); finish(1); } });
+    add('Island spots', { icon: '🧥', t: 'Balogun: cheap outfit', s: 'Bargain with "last price".', pre: pv(-15000, { clout: 4 }), lock: G.area === 'island' ? needCash(15000) : 'Island only', run() { G.cash -= 15000; fx({ clout: 4 }); log('🧥 You haggle till seller beg. Outfit look like ₦150,000, cost ₦15,000.', 'good'); finish(1); } });
+    add('Island spots', { icon: '🧵', t: 'Balogun: designer fit', s: 'Tailor swear na "custom".', pre: pv(-120000, { clout: 11, sanity: 3 }), lock: G.area === 'island' ? needCash(120000) : 'Island only', run() { G.cash -= 120000; fx({ clout: 11, sanity: 3 }); log('🧵 Tailor deliver! Everybody ask who made it. You say "my guy in Paris."', 'good'); finish(1); } });
+    add('Island spots', { icon: '💰', t: `Sell a thrift bale (${G.bales} in stock)`, s: 'Balogun customers dey wait.', pre: pv(75000, {}), lock: G.area !== 'island' ? 'Island only' : G.bales < 1 ? 'No bales' : '', run() { const x = rnd(62000, 98000); G.bales--; G.cash += x; fx({ energy: -6 }); log(`💰 Bale sold: ${N(x)}. "No refund o."`, 'good'); finish(1); } });
+    add('Island spots', { icon: '🍸', t: 'Quilox / VI lounge', s: 'Night only · 20 🔥.', pre: pv(-250000, { clout: 18, sanity: 22, energy: -12 }), lock: G.area !== 'island' ? 'Island only' : G.slot !== 2 ? 'Night only' : G.clout < 20 ? 'Needs 20 clout' : needCash(250000), run() { G.cash -= 250000; fx({ clout: 18, sanity: 22, energy: -12, hunger: -8 }); log('🍸 Sparklers, bouncers, DJ call your name. Sanity restored; account balance in ICU.', 'good'); finish(1); } });
+    add('Island spots', { icon: '🍾', t: 'VIP table: pop bottles and network', s: 'Night · 50 🔥. 40% chance of a ₦3M–₦8M business deal.', pre: pv(-1500000, { clout: 30, sanity: 25 }), lock: G.area !== 'island' ? 'Island only' : G.slot !== 2 ? 'Night only' : G.clout < 50 ? 'Needs 50 clout' : needCash(1500000), run() { G.cash -= 1500000; fx({ clout: 30, sanity: 25, energy: -15 }); log('🍾 You buy a table with fireworks. Everybody now know your name.', 'good'); if (chance(.4)) { const x = rnd(3000000, 8000000); G.cash += x; log(`🤝 A big investor at the next table offer a deal: +${N(x)}!`, 'good'); } else log('📇 Fifteen business cards collected. Zero deals. Lagos is a marathon.', 'info'); finish(1); } });
+  }
+
+  if (tab === 'people') {
+    const here = NPCS.filter(n => G.npcAt[n.id] === G.area && (!n.minClout || G.clout >= n.minClout));
+    const away = NPCS.filter(n => !here.includes(n));
+    return { list, here, away };
+  }
+
+  if (tab === 'upgrades') {
+    const nh = HOUSES[G.house + 1], nr = RIDES[G.ride + 1];
+    if (nh) add('Housing', { icon: nh.icon, t: `Move to ${nh.name}`, s: `${nh.short} · ${nh.rent ? 'rent ' + N(nh.rent) + '/week' : 'no rent, you own it'}. Needs ${nh.clout} 🔥.`, pre: pv(-nh.cost, { clout: 5 }), lock: G.clout < nh.clout ? `Needs ${nh.clout} clout` : needCash(nh.cost), run() { G.cash -= nh.cost; G.house++; G.area = nh.area; G.rentDue = G.day + 7; fx({ clout: 5, sanity: 10 }); log(`${nh.icon} MOVE! You now live in ${nh.name}. Neighbours dey peep through blinds.`, 'good'); finish(1, { noEvent: true }); } });
+    else add('Housing', { icon: '🏰', t: 'Top of the housing ladder', s: 'You own Banana Island. Now rack up the net worth.', pre: [], lock: 'Maxed', run() {} });
+    if (nr) add('Rides', { icon: nr.icon, t: `Buy ${nr.name}`, s: `${G.ride === 0 ? 'Cheaper bridge fare, lower hold-up risk, Bolt on your own car.' : 'Smooth bridge, big clout, no hold-up stories.'} Needs ${nr.clout} 🔥.`, pre: pv(-nr.cost, { clout: G.ride === 0 ? 6 : 15 }), lock: G.clout < nr.clout ? `Needs ${nr.clout} clout` : needCash(nr.cost), run() { G.cash -= nr.cost; G.ride++; fx({ clout: G.ride === 1 ? 6 : 15, sanity: 8 }); log(`${nr.icon} You buy a ${nr.name}. Horn dey pass your name.`, 'good'); finish(1, { noEvent: true }); } });
+    else add('Rides', { icon: '🚙', t: 'G-Wagon owner', s: 'Maxed. Traffic still be traffic, but with leather seats.', pre: [], lock: 'Maxed', run() {} });
+    if (G.ride === 0) add('Rides', { icon: '🎫', t: 'Danfo weekly pass', s: 'Bridge fare drops to ₦300 for 7 days.', pre: pv(-6000, {}), lock: G.pass >= G.day ? 'Already active' : needCash(6000), run() { G.cash -= 6000; G.pass = G.day + 7; log('🎫 Pass bought. Conductor hold am like VIP ticket.', 'good'); save(); render(); } });
+  }
+  return { list };
+}
+
+/* ---------------- NPC interactions ---------------- */
+function npcAct(id, kind) {
+  const n = NPCS.find(x => x.id === id);
+  if (kind === 'chat') {
+    G.rel[id] = Math.min(100, G.rel[id] + 6); fx({ sanity: 4 }); if (n.chat) fx(n.chat);
+    log(`${n.emoji} ${n.name}: ${pick(n.lines)}`, 'npc'); log(`💬 You gist with ${n.name}. Relationship +6.`, 'good'); finish(1);
+  } else if (kind === 'gift') {
+    G.cash -= 5000; G.rel[id] = Math.min(100, G.rel[id] + 12); fx({ sanity: 2 });
+    log(`🎁 You give ${n.name} small something (${N(5000)}). Relationship +12.`, 'good'); finish(1);
+  } else if (kind === 'favor') {
+    G.cd[id] = G.day + 3; const msg = n.favor.run(); log(`${n.emoji} ${msg}`, 'good'); finish(1);
+  }
+}
+
+/* ---------------- render ---------------- */
+function bar(l, v, c) { return `<div class="stat"><div class="l"><span>${l}</span><b>${v}</b></div><div class="bar"><i style="width:${v}%;background:${c}"></i></div></div>`; }
+function render() {
+  if (!G) return;
+  const H = house(), left = G.rentDue - G.day;
+  $('chips').innerHTML = `<span class="chip">📅 Day ${G.day}</span><span class="chip">${SICON[G.slot]} ${SLOTS[G.slot]}</span>` +
+    (rentFree() ? '<span class="chip good">🏰 No rent</span>' : `<span class="chip ${left < 0 ? 'bad' : left <= 2 ? 'warn' : ''}">🧾 Rent ${left < 0 ? 'OVERDUE' : left === 0 ? 'due today' : 'in ' + left + 'd'}</span>`) +
+    (G.fuel > 0 ? `<span class="chip warn">⛽ Fuel ×2 (${G.fuel}d)</span>` : '') + (G.noWahala ? '<span class="chip good">🧢 No Wahala</span>' : '');
+  const b = build();
+  const stats = `<div class="stats"><div class="stat"><div class="l"><span>Cash</span><span>Net worth ${N(netWorth())}</span></div><div class="cash">${N(G.cash)}</div><div class="rl" style="font-size:.7rem;color:var(--mut)">Goal: ${N(50000000)} + Banana Island Mansion</div></div>`
+    + bar('⚡ Energy', G.energy, '#38bdf8') + bar('🍛 Hunger', G.hunger, '#fbbf24') + bar('🔥 Clout', G.clout, '#e879f9') + bar('🧠 Sanity', G.sanity, '#34d399') + bar('❤️ Health', G.health, '#f87171') + '</div>';
+  const loc = G.area === 'island' ? { n: 'Lagos Island', e: '🏝️', d: 'Victoria Island · Lekki · Ikoyi. Money, lounges and traffic with confidence.' } : { n: 'Lagos Mainland', e: '🏘️', d: 'Mushin · Yaba · Ikeja. Where the hustle, gist and danfo live.' };
+  const banner = `<div class="banner ${G.area}"><div><h2>${loc.n}</h2><div style="color:var(--mut);font-size:.82rem">${loc.d}</div><div style="margin-top:6px"><span class="chip">${H.icon} ${H.name}</span> <span class="chip">${ride().icon} ${ride().name}</span></div></div><div class="big">${loc.e}</div></div>`;
+  const tabs = [['home', '🏠 Home'], ['hustle', '💼 The Hustle'], ['lagos', '📍 Landmarks'], ['people', '👥 People'], ['upgrades', '⬆️ Upgrades']];
+  let body = '';
+  const card = (it) => { const o = it.o; return `<button class="card" data-i="${it.i}" ${o.lock ? 'disabled' : ''}><span class="t">${o.icon} ${o.t}</span><span class="s">${o.s}</span><span class="chips">${o.pre.join('')}</span>${o.lock ? `<span class="lock">🔒 ${o.lock}</span>` : ''}</button>`; };
+  if (tab !== 'people') {
+    let last = '';
+    for (const it of b.list) { if (it.sec !== last) { if (last) body += '</div>'; body += `<div class="sec">${it.sec}</div><div class="grid">`; last = it.sec; } body += card(it); }
+    body += '</div>';
+  } else {
+    const npcCard = n => {
+      const r = G.rel[n.id], f = n.favor, cd = (G.cd[n.id] || 0) > G.day;
+      const fl = r < f.need ? `Needs relationship ${f.need}` : f.clout && G.clout < f.clout ? `Needs ${f.clout} clout` : cd ? 'On cooldown' : (f.cost && G.cash < f.cost) ? `Need ${N(f.cost)}` : '';
+      const here = G.npcAt[n.id] === G.area && (!n.minClout || G.clout >= n.minClout);
+      return `<div class="npc"><div class="row"><div class="face">${n.emoji}</div><div style="flex:1"><div class="nm">${n.name} <span class="rl">· ${n.role}</span></div><div class="rl">${tier(r)} · ${r}/100 ${here ? '' : '· not here'}</div><div class="bar" style="margin-top:4px"><i style="width:${r}%;background:#e879f9"></i></div></div></div>
+      <div class="btns"><button class="sm" data-n="${n.id}" data-k="chat" ${here ? '' : 'disabled'}>💬 Gist (1 slot)</button><button class="sm" data-n="${n.id}" data-k="gift" ${here && G.cash >= 5000 ? '' : 'disabled'}>🎁 Gift ₦5,000</button><button class="sm" data-n="${n.id}" data-k="favor" ${here && !fl ? '' : 'disabled'} title="${fl}">⭐ ${f.label} · ${f.desc}</button></div>${here && fl ? `<div class="lock" style="margin-top:4px">🔒 ${fl}</div>` : ''}</div>`;
+    };
+    body = `<div class="sec">Here with you now</div><div class="grid">${b.here.length ? b.here.map(npcCard).join('') : '<p style="color:var(--mut)">Nobody around. Move or wait a slot.</p>'}</div><div class="sec">Somewhere else in Lagos</div><div class="grid">${b.away.map(npcCard).join('')}</div>`;
+  }
+  $('app').innerHTML = stats + banner + `<div class="tabs">${tabs.map(([k, v]) => `<button class="tab ${k === tab ? 'on' : ''}" data-tab="${k}">${v}</button>`).join('')}</div>` + body +
+    `<div class="sec">Lagos gist / activity log</div><div id="log">${G.log.map(l => `<div class="${l.k}">${l.t}</div>`).join('')}</div><p class="note"><button class="sm" id="reset">↺ Restart game</button></p>`;
+  const lg = $('log'); lg.scrollTop = lg.scrollHeight;
+}
+document.addEventListener('click', e => {
+  if (!G || pendingEvent || G.over) return;
+  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; return render(); }
+  const c = e.target.closest('[data-i]'); if (c && !c.disabled) { ACTS[+c.dataset.i].run(); return; }
+  const n = e.target.closest('[data-n]'); if (n && !n.disabled) return npcAct(n.dataset.n, n.dataset.k);
+  if (e.target.id === 'reset') { if (confirm('Restart from the beginning?')) { try { localStorage.removeItem(SAVE); } catch (x) {} start(); } }
+});
+
+/* ---------------- start ---------------- */
+function begin(id) {
+  const C = CLASSES[id];
+  G = { cls: id, day: 1, slot: 0, cash: C.cash, ...C.st, house: C.house, ride: 0, area: HOUSES[C.house].area, rentDue: 8, fuel: 0, pass: 0, bales: 0, noWahala: false, over: null, log: [],
+    rel: Object.fromEntries(NPCS.map(n => [n.id, 0])), cd: {}, npcAt: {} };
+  scatterNPCs();
+  log(`🇳🇬 Welcome to Lagos, ${C.name}! ${HOUSES[C.house].name} na your starting point. Make you no let Lagos chop you.`, 'day');
+  log('💡 Tip: every action uses one time slot. Check People for friends who can help.', 'info');
+  $('modal').classList.remove('on'); tab = 'home'; save(); render();
+}
+function start() {
+  G = null; $('app').innerHTML = ''; $('chips').innerHTML = '';
+  const saved = load();
+  $('box').innerHTML = `<h2>🇳🇬 Naija Hustle</h2><p>Survive Lagos, rise from Mushin to Banana Island. Reach <b>${N(50000000)}</b> net worth and own the mansion. Don't go broke (-₦50,000), mad or sick.</p>
+  ${saved && !saved.over ? `<button class="ch" id="cont"><b>▶ Continue (Day ${saved.day}, ${CLASSES[saved.cls].name})</b><small>Net worth ${N(saved.cash + HOUSES[saved.house].value + RIDES[saved.ride].value + saved.bales * 40000)}</small></button>` : ''}
+  <div class="cls">${Object.entries(CLASSES).map(([k, c]) => `<button class="ch" data-c="${k}"><b>${c.emoji} ${c.name} · ${c.mode}</b><small>${c.blurb}</small></button>`).join('')}</div>`;
+  $('modal').classList.add('on');
+  $('box').querySelectorAll('[data-c]').forEach(b => b.onclick = () => begin(b.dataset.c));
+  const cont = $('cont'); if (cont) cont.onclick = () => { G = saved; if (!G.rel) G.rel = {}; $('modal').classList.remove('on'); render(); };
+}
+start();
+window.__NH = { get G() { return G; }, begin, build, render, finish, npcAct, setTab: t => { tab = t; } };
+</script>
+</body>
+</html>
