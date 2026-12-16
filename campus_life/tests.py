@@ -406,17 +406,37 @@ class PlayMiniGameTests(TestCase):
     def wallet(self):
         return CampusProfile.objects.get(user=self.user).game_wallet
 
-    def test_world_lists_gym_and_bank(self):
+    def test_world_has_arcade_with_every_game(self):
         st = self.client.get(reverse('campus_life_play_state')).json()
         kinds = {b['kind'] for b in st['buildings']}
-        self.assertTrue({'spar', 'vault'} <= kinds)
+        self.assertIn('arcade', kinds)
         self.assertLessEqual(len(st['buildings']), 16)
+        ids = {g['id'] for g in st['arcade']}
+        self.assertTrue({'spar', 'vault', 'snake', 'math', 'classic'} <= ids)
+        for g in st['arcade']:
+            if g['url']:
+                self.assertEqual(self.client.get(g['url'] + '?embed=1').status_code, 200)
+
+    def test_games_hub_page(self):
+        r = self.client.get(reverse('campus_life_arcade'))
+        self.assertContains(r, 'All games')
+        self.assertContains(r, 'Snake')
+
+    def test_spending_reduces_wallet(self):
+        CampusProfile.objects.get_or_create(user=self.user)
+        start = self.wallet()
+        r = self.act(type='vault_start')
+        self.assertTrue(r['ok'])
+        self.assertEqual(r['delta'], -1000)
+        self.assertEqual(self.wallet(), start - 1000)
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=100)
+        self.assertFalse(self.act(type='spar', hits=3)['ok'])
 
     def test_spar_pays_per_hit_and_is_capped(self):
         start = self.client.get(reverse('campus_life_play_state')).json()['stats']['wallet']
         r = self.act(type='spar', hits=99)  # clamped to 3
         self.assertTrue(r['ok'])
-        self.assertEqual(r['state']['stats']['wallet'], start + 3000)
+        self.assertEqual(r['state']['stats']['wallet'], start + 2500)
         self.assertEqual(r['state']['stats']['moves_left'], 4)
         self.assertEqual(r['state']['stats']['energy'], 65)
 

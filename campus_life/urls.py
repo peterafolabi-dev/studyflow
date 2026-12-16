@@ -4,6 +4,7 @@ from . import play, views
 
 urlpatterns = [
     path('', views.home, name='campus_life_home'),
+    path('games/', play.arcade, name='campus_life_arcade'),
     path('play/', play.play, name='campus_life_play'),
     path('play/state/', play.play_state, name='campus_life_play_state'),
     path('play/act/', play.play_act, name='campus_life_play_act'),

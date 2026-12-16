@@ -338,3 +338,4 @@ LOGGING = {
 
 SOCIALACCOUNT_ADAPTER = 'accounts.adapters.StudyFlowSocialAccountAdapter'
 
+X_FRAME_OPTIONS = 'SAMEORIGIN'  # lets our own pages (games) show inside Naija Life; other sites still cannot frame us

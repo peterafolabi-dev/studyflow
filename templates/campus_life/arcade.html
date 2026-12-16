@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Games · Naija Life{% endblock %}
+{% block content %}
+<header class="mb-5">
+  <p class="text-xs uppercase tracking-widest font-bold text-amber-300">Naija Life · StudyFlow</p>
+  <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">All games 🕹️</h1>
+  <p class="text-sm text-slate-400 mt-2 max-w-2xl">Every game in one place. Study games earn a little XP, the classics are just for fun, and the Naija Life mini-games live inside the world.</p>
+</header>
+<div id="ar-list">
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for g in games %}
+    <button type="button" data-url="{{ g.url }}" data-name="{{ g.name }}" class="ar-card text-left rounded-2xl border border-slate-700 bg-slate-900 p-4 hover:border-amber-400 transition">
+      <p class="text-3xl">{{ g.icon }}</p>
+      <h2 class="font-display font-bold text-white mt-1">{{ g.name }}</h2>
+      <p class="text-sm text-slate-400 mt-1">{{ g.blurb }}</p>
+    </button>
+    {% endfor %}
+    {% for g in in_world %}
+    <a href="{% url 'campus_life_play' %}?go=arcade" class="rounded-2xl border border-dashed border-fuchsia-500/60 bg-slate-900 p-4 hover:border-fuchsia-400 transition">
+      <p class="text-3xl">{{ g.icon }}</p>
+      <h2 class="font-display font-bold text-white mt-1">{{ g.name }}</h2>
+      <p class="text-sm text-slate-400 mt-1">{{ g.blurb }}</p>
+      <p class="text-xs mt-2 font-semibold text-fuchsia-300">Play inside Naija Life</p>
+    </a>
+    {% endfor %}
+  </div>
+  <p class="mt-5"><a href="{% url 'campus_life_play' %}" class="inline-block rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900">▶ Play Naija Life</a></p>
+</div>
+<section id="ar-player" class="hidden">
+  <div class="flex items-center justify-between gap-2 mb-2">
+    <button type="button" id="ar-back" class="rounded-xl bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100">← All games</button>
+    <h2 id="ar-title" class="font-display font-bold text-white text-base truncate"></h2>
+  </div>
+  <iframe id="ar-frame" title="Game" class="w-full rounded-2xl border border-slate-700 bg-slate-950" style="height:calc(100dvh - 190px);min-height:420px"></iframe>
+</section>
+<script>
+(function(){
+  var list=document.getElementById('ar-list'),pl=document.getElementById('ar-player'),fr=document.getElementById('ar-frame');
+  document.querySelectorAll('.ar-card').forEach(function(b){b.addEventListener('click',function(){
+    fr.src=b.dataset.url+'?embed=1';document.getElementById('ar-title').textContent=b.dataset.name;
+    list.classList.add('hidden');pl.classList.remove('hidden');window.scrollTo(0,0);});});
+  document.getElementById('ar-back').addEventListener('click',function(){fr.src='about:blank';pl.classList.add('hidden');list.classList.remove('hidden');});
+})();
+</script>
+{% endblock %}

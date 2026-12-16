@@ -30,6 +30,7 @@ const BLD = {
   contracts: { en: 'Contracts board', pcm: 'Contracts board', yo: 'Pátákó iṣẹ́', ha: 'Allon ayyuka', ig: 'Bọọdụ ọrụ' },
   gist: { en: 'Chat corner', pcm: 'Gist corner', yo: 'Ibi ìjíròrò', ha: 'Kusurwar hira', ig: 'Ebe mkparita ụka' },
   empire: { en: 'My businesses', pcm: 'My business', yo: 'Iṣẹ́ òwò mi', ha: 'Kasuwancina', ig: 'Azụmahịa m' },
+  arcade: { en: 'Naija Arcade', pcm: 'Naija Arcade', yo: 'Ibi eré Naija', ha: 'Wurin wasanni', ig: 'Ebe egwuregwu' },
   spar: { en: 'Boxing gym', pcm: 'Boxing gym', yo: 'Gbọ̀ngàn ìdánrawò', ha: 'Dakin dambe', ig: 'Ụlọ mgba ịkụ ibe' },
   vault: { en: 'Naija Bank vault', pcm: 'Naija Bank vault', yo: 'Báńkì Naija', ha: 'Bankin Najeriya', ig: 'Ụlọ akụ Naịjirịa' },
 };
@@ -170,6 +171,7 @@ async function interact() {
   if (b.kind === 'contracts') return openContracts();
   if (b.kind === 'gist') return openGist();
   if (b.kind === 'empire') return openEmpire();
+  if (b.kind === 'arcade') return openArcade();
   if (b.kind === 'spar') return openSpar();
   if (b.kind === 'vault') return openVault();
   const body = near.type === 'lm' || b.kind === 'spot' ? { type: 'spot', key: b.key } : { type: 'action', key: b.key };
@@ -201,10 +203,12 @@ async function transition() {
 function bar(label, v, c) { return `<div class="nl-bar"><span>${label}</span><i><b style="width:${v}%;background:${c}"></b></i><span>${v}</span></div>`; }
 function hud() {
   const s = S.stats;
-  $('h-name').textContent = s.callsign + (s.title ? ' · ' + s.title : '');
+  $('h-name').innerHTML = esc(s.callsign) + (s.title ? ' <span class="nl-title">· ' + esc(s.title) + '</span>' : '');
   $('h-rank').textContent = `${s.rank} · ${s.xp} XP`;
   $('h-bars').innerHTML = bar('⚡', s.energy, '#38bdf8') + bar('🍽', s.hunger, '#fbbf24') + bar('🫶', s.community, '#e879f9') + bar('💚', s.wellbeing, '#34d399');
-  $('h-wallet').textContent = money(s.wallet);
+  const wEl = $('h-wallet');
+  if (hud.w != null && s.wallet !== hud.w) { wEl.style.color = s.wallet < hud.w ? '#fca5a5' : '#bef264'; clearTimeout(hud.t); hud.t = setTimeout(() => wEl.style.color = '', 1400); }
+  hud.w = s.wallet; wEl.textContent = money(s.wallet);
   $('h-moves').textContent = `${s.moves_left}/${s.moves_total}`;
   $('h-day').textContent = tr('day') + ' ' + s.day; $('l-wallet').textContent = tr('wallet'); $('l-moves').textContent = tr('moves');
   $('h-event').textContent = `${S.event.icon} ${S.event.name}`;
@@ -218,7 +222,7 @@ function showPlace() {
 
 /* ---------- overlays ---------- */
 function openOv(html) { $('nl-panel').innerHTML = html; $('nl-ov').classList.add('on'); }
-function closeOv() { spar.run = false; cancelAnimationFrame(spar.raf); $('nl-ov').classList.remove('on'); stage.focus(); }
+function closeOv() { $('nl-panel').classList.remove('wide'); spar.run = false; cancelAnimationFrame(spar.raf); $('nl-ov').classList.remove('on'); stage.focus(); }
 const head = t => `<div class="nl-head"><h3>${t}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div>`;
 let travelZone = null;
 function openTravel() {
@@ -252,6 +256,19 @@ const reopen = { travel: openTravel, contracts: openContracts, gist: openGist, e
 /* ---------- mini-games ---------- */
 // Friendly sparring: stop the glove in the green zone. Cartoon padded gloves, nobody gets hurt.
 const spar = { round: 0, hits: 0, pos: 0, dir: 1, run: false, raf: 0, last: 0, msg: '' };
+const ARC_SEC = { naija: 'In Naija Life', zone: 'Study games (earn XP)', classic: 'Classic arcade' };
+function openArcade() {
+  let html = head('🕹️ Naija Arcade') + '<p class="nl-hint" style="margin:0 0 .6rem">Every game on StudyFlow, in one place.</p>';
+  for (const sec of Object.keys(ARC_SEC)) {
+    const items = (S.arcade || []).filter(g => g.section === sec); if (!items.length) continue;
+    html += `<h4 class="nl-sec">${ARC_SEC[sec]}</h4><div class="nl-grid">` + items.map(g => `<button class="nl-item nl-gamebtn" data-arc="${esc(g.id)}"><h4>${g.icon} ${esc(g.name)}</h4><span>${esc(g.blurb)}</span></button>`).join('') + '</div>';
+  }
+  openOv(html);
+}
+function openGame(g) {
+  $('nl-panel').classList.add('wide');
+  $('nl-panel').innerHTML = `<div class="nl-head"><button class="nl-btn alt" data-arc-back>← All games</button><h3 style="font-size:1rem">${g.icon} ${esc(g.name)}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div><iframe class="nl-frame" src="${g.url}?embed=1" title="${esc(g.name)}"></iframe>`;
+}
 function openSpar() { spar.round = 0; spar.hits = 0; spar.run = false; spar.msg = ''; renderSpar(); }
 function renderSpar() {
   const done = spar.round >= 3;
@@ -308,6 +325,13 @@ let ovKind = null;
 $('nl-panel').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.hasAttribute('data-close')) return closeOv();
+  if (t.hasAttribute('data-arc-back')) { $('nl-panel').classList.remove('wide'); return openArcade(); }
+  if (t.dataset.arc) {
+    const g = (S.arcade || []).find(x => x.id === t.dataset.arc); if (!g) return;
+    if (g.id === 'spar') return openSpar();
+    if (g.id === 'vault') return openVault();
+    return openGame(g);
+  }
   if (t.dataset.zone) { travelZone = t.dataset.zone; return openTravel(); }
   let body = null, keep = null;
   if (t.dataset.travel) { body = { type: 'travel', place: t.dataset.travel, mode: t.dataset.mode }; }
@@ -518,6 +542,7 @@ function frame(ts) {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace();
   window.NLDebug = { get state() { return S; }, P, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  if (/[?&]go=arcade/.test(location.search)) openArcade();
   requestAnimationFrame(frame);
 })();
 })();

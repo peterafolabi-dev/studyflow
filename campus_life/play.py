@@ -5,6 +5,7 @@ import random
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
@@ -20,6 +21,8 @@ VAULT_TRIES = 6
 VAULT_REWARD = 15000
 VAULT_FINE = 2000
 SPAR_PAY = 1000
+SPAR_FEE = 500
+VAULT_FEE = 1000
 
 ACTION_BUILDINGS = [  # (action key, building name, icon)
     ('lecture', 'Lecture hall', '🎓'), ('library', 'Library', '📚'), ('food', 'Mama put', '🍛'),
@@ -55,6 +58,19 @@ def _fmt_effect(a):
     if a['community'] > 0:
         bits.append(f"community +{a['community']}")
     return ' · '.join(bits) or 'Free'
+
+
+def arcade_list():
+    """Every game on the site in one list: in-world mini-games, Game Zone and the classic arcade."""
+    from planner.games import GAMES
+    items = [
+        {'id': 'spar', 'section': 'naija', 'icon': '🥊', 'name': 'Boxing gym', 'blurb': f'Time your punches. Entry ₦{SPAR_FEE:,}, win up to ₦{SPAR_PAY * 3:,}. Uses 1 move.', 'url': ''},
+        {'id': 'vault', 'section': 'naija', 'icon': '🏦', 'name': 'Vault heist puzzle', 'blurb': f'Crack a 4-digit code. Kit ₦{VAULT_FEE:,}, prize ₦{VAULT_REWARD:,}. Uses 1 move.', 'url': ''},
+    ]
+    for slug, g in GAMES.items():
+        items.append({'id': slug, 'section': 'zone', 'icon': g['icon'], 'name': g['name'], 'blurb': g['blurb'] + ' Earns XP.', 'url': reverse('arcade_game', args=[slug])})
+    items.append({'id': 'classic', 'section': 'classic', 'icon': '🕹️', 'name': '2048, Memory Match and Speed Typer', 'blurb': 'The classic arcade corner. No limits, just for fun.', 'url': reverse('break_room')})
+    return items
 
 
 def build_state(user):
@@ -96,8 +112,7 @@ def build_state(user):
         {'kind': 'contracts', 'key': 'contracts', 'label': 'Contracts board', 'icon': '📋', 'hint': 'Daily and weekly rewards', 'blocked': '', 'tone': 'hub'},
         {'kind': 'gist', 'key': 'gist', 'label': 'Chat corner', 'icon': '💬', 'hint': "Today's campus story", 'blocked': '', 'tone': 'hub'},
         {'kind': 'empire', 'key': 'empire', 'label': 'My businesses', 'icon': '🏪', 'hint': 'Collect daily income', 'blocked': '', 'tone': 'hub'},
-        {'kind': 'spar', 'key': 'spar', 'label': 'Boxing gym', 'icon': '🥊', 'hint': 'Friendly sparring game', 'blocked': 'Too tired. Rest first.' if profile.energy < SPAR_ENERGY else '', 'tone': 'fun'},
-        {'kind': 'vault', 'key': 'vault', 'label': 'Naija Bank vault', 'icon': '🏦', 'hint': 'Cartoon heist code puzzle', 'blocked': 'Too tired. Rest first.' if profile.energy < VAULT_ENERGY else '', 'tone': 'fun'},
+        {'kind': 'arcade', 'key': 'arcade', 'label': 'Naija Arcade', 'icon': '🕹️', 'hint': 'Boxing, vault heist, 2048, Snake, quizzes and more', 'blocked': '', 'tone': 'fun'},
     ]
     lm = here_node.get('landmark')
     landmark = None
@@ -132,7 +147,7 @@ def build_state(user):
                   'moves_total': MOVES_PER_DAY, 'day': profile.game_day, 'rank': rank['name'], 'xp': xp,
                   'callsign': profile.callsign or user.username, 'title': profile.equipped_title},
         'event': {'name': event['name'], 'icon': event['icon'], 'blurb': event['blurb']},
-        'buildings': buildings, 'landmark': landmark,
+        'buildings': buildings, 'landmark': landmark, 'arcade': arcade_list(),
         'mission': {**mission, 'done': profile.mission_claim_day == profile.game_day},
         'zones': [{'key': z['key'], 'name': z['name'], 'icon': z['icon']} for z in naija.ZONES],
         'travel': travel_places,
@@ -202,28 +217,32 @@ def _spar(profile, user, hits):
         return False, 'Bad result.', 0
     if profile.energy < SPAR_ENERGY:
         return False, 'You are too tired to spar. Rest first.', 0
+    if profile.game_wallet < SPAR_FEE:
+        return False, f'The gym entry fee is ₦{SPAR_FEE:,} game cash.', 0
     pay = SPAR_PAY * hits
     profile.energy -= SPAR_ENERGY
     profile.hunger = max(0, profile.hunger - 6)
     profile.community = min(100, profile.community + 3 * hits)
     profile.wellbeing = min(100, profile.wellbeing + 2 * hits)
-    profile.game_wallet += pay
+    profile.game_wallet += pay - SPAR_FEE
     story = ['You swung at the air and the coach laughed kindly. No prize this time.',
              'One clean hit! The padded gloves made a soft thump.',
              'Two hits! The crowd cheered.',
              'Three clean hits! You won on points and the gym clapped for you.'][hits]
-    if pay:
-        story += f' +₦{pay:,} game cash.'
-    return True, story, pay
+    story += f' Entry fee -₦{SPAR_FEE:,}' + (f', prize +₦{pay:,}.' if pay else '.')
+    return True, story, pay - SPAR_FEE
 
 
 def _vault_start(request, profile, user):
     if profile.energy < VAULT_ENERGY:
         return False, 'You are too tired for a heist. Rest first.', 0
+    if profile.game_wallet < VAULT_FEE:
+        return False, f'The cartoon heist kit costs ₦{VAULT_FEE:,} game cash.', 0
     digits = random.sample('0123456789', 4)
     request.session['nl_vault'] = {'secret': ''.join(digits), 'left': VAULT_TRIES, 'history': [], 'day': profile.game_day}
     profile.energy -= VAULT_ENERGY
-    return True, 'The vault door hums. You have 6 tries to crack the 4-digit code.', 0
+    profile.game_wallet -= VAULT_FEE
+    return True, f'Heist kit -₦{VAULT_FEE:,}. The vault door hums. You have 6 tries to crack the 4-digit code.', -VAULT_FEE
 
 
 def _vault_guess(request, profile, user, guess):
@@ -323,3 +342,10 @@ def play_act(request):
     if kind == 'vault_start' and ok:
         extra['vault'] = {'left': VAULT_TRIES, 'history': [], 'over': False}
     return JsonResponse({'ok': ok, 'message': msg, 'delta': delta, 'state': build_state(user), **extra})
+
+
+@login_required
+def arcade(request):
+    """One page that lists every game on the site and plays them in place."""
+    items = [g for g in arcade_list() if g['url']]
+    return render(request, 'campus_life/arcade.html', {'games': items, 'in_world': [g for g in arcade_list() if not g['url']]})
