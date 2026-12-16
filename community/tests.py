@@ -367,3 +367,11 @@ class FeedbackCsvExportTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp['Content-Type'], 'text/csv')
         self.assertIn('Great app', resp.content.decode())
+
+
+class ChatRoomDeepLinkTests(TestCase):
+    def test_chat_page_reads_room_param(self):
+        u = get_user_model().objects.create_user('deeplink', password='pw12345!x')
+        self.client.force_login(u)
+        r = self.client.get(reverse('global_chat') + '?room=futminna')
+        self.assertContains(r, "URLSearchParams(location.search).get('room')")

@@ -534,8 +534,13 @@
         mentionList.classList.add('hidden'); chatInput.focus(); chatInput.setSelectionRange(before.length, before.length);
     });
 
-    renderRooms();
-    fetchMessages(true);
+    const wantedRoom = new URLSearchParams(location.search).get('room');
+    if (wantedRoom && ROOMS.some(r => r.slug === wantedRoom)) {
+        switchRoom(wantedRoom);
+    } else {
+        renderRooms();
+        fetchMessages(true);
+    }
     refreshRoomsMeta();
     setInterval(() => fetchMessages(false), 3000);
     setInterval(refreshRoomsMeta, 15000);

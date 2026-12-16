@@ -240,7 +240,7 @@ function openGist() {
   const g = S.gist, room = g.room === 'campus' ? 'campus-chat' : 'global-chat';
   const bub = g.bubbles.map(b => `<div class="nl-bub"><small>${esc(b[0])}</small>${esc(b[1])}</div>`).join('');
   const ch = g.choices.map(c => `<div class="nl-item"><h4>${esc(c.label)}</h4><p class="nl-hint" style="margin:0">${esc(c.effect)} · 🫶 +${c.community} · 💚 +${c.wellbeing}</p><button class="nl-btn mt-2" data-gist="${c.key}" ${S.stats.moves_left ? '' : 'disabled'}>${esc(tr('reply'))}</button></div>`).join('');
-  openOv(head('# ' + room + ' · ' + esc(g.title)) + `<div class="nl-chat">${bub}</div><p class="nl-hint" style="margin:0 0 .5rem">${esc(g.scene)}</p><div class="nl-grid">${ch}</div><p class="nl-hint"><a href="${NL.chat}" style="color:#ffd36b">Open the real chat</a> to talk with students.</p>`);
+  openOv(head('# ' + room + ' · ' + esc(g.title)) + `<div class="nl-chat">${bub}</div><p class="nl-hint" style="margin:0 0 .5rem">${esc(g.scene)}</p><div class="nl-grid">${ch}</div><p class="nl-hint"><a href="${NL.chat}?room=${g.room === 'campus' ? 'futminna' : 'global'}" style="color:#ffd36b">Open the real ${g.room === 'campus' ? 'campus' : 'global'} chat</a> to talk with students.</p>`);
 }
 function openEmpire() {
   const b = S.business;
