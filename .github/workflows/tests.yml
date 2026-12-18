@@ -20,6 +20,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # A real PostgreSQL server for the row-lock concurrency tests (SQLite ignores row locks).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       # Throwaway values for CI only; the tests use a temporary SQLite database.
       SECRET_KEY: ci-only-not-a-real-secret
@@ -44,3 +59,12 @@ jobs:
 
       - name: Run tests
         run: python manage.py test --noinput
+
+      - name: Concurrency tests on PostgreSQL (row locks)
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          set -o pipefail
+          python manage.py test campus_life.tests_concurrency --noinput -v 2 2>&1 | tee concurrency.log
+          # These tests skip themselves on SQLite. A skip here would mean they proved nothing, so fail the build.
+          ! grep -qi "skipped" concurrency.log

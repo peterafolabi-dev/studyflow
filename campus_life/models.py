@@ -94,3 +94,30 @@ class Business(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'key'], name='unique_business_per_user')]
+
+
+class ActionReceipt(models.Model):
+    """One row per game action the client sent, keyed by a client-made nonce.
+
+    A repeated nonce (double tap, retry after a dropped connection) returns the stored result
+    instead of applying the action a second time.
+    """
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='campus_action_receipts')
+    nonce = models.CharField(max_length=64)
+    response = models.JSONField(default=dict)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'nonce'], name='unique_action_nonce_per_user')]
+
+
+class VaultRun(models.Model):
+    """The secret code of a player's current vault heist. Never sent to the browser.
+
+    Kept in the database (not the session) so it is covered by the same row lock as the wallet.
+    """
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='campus_vault_run')
+    secret = models.CharField(max_length=4)
+    left = models.PositiveSmallIntegerField(default=6)
+    history = models.JSONField(default=list)
+    game_day = models.PositiveIntegerField(default=1)

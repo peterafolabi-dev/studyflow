@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from campus_life.models import CampusProfile, CreditEvent
+from campus_life.models import ActionReceipt, CampusGameLog, CampusProfile, CreditEvent, VaultRun
 from campus_life.services import credit_balance, earn_credits
 from planner.models import Course, Flashcard, FlashcardDeck, StudySession, Task
 
@@ -447,18 +447,18 @@ class PlayMiniGameTests(TestCase):
 
     def test_vault_win(self):
         self.assertTrue(self.act(type='vault_start')['ok'])
-        secret = self.client.session['nl_vault']['secret']
+        secret = VaultRun.objects.get(user=self.user).secret
         before = self.wallet()
         r = self.act(type='vault_guess', guess=secret)
         self.assertTrue(r['ok'])
         self.assertTrue(r['vault']['over'])
         self.assertEqual(self.wallet(), before + 15000)
-        self.assertNotIn('nl_vault', self.client.session)
+        self.assertFalse(VaultRun.objects.filter(user=self.user).exists())
 
     def test_vault_lose_pays_small_fine_and_secret_stays_server_side(self):
         r = self.act(type='vault_start')
         self.assertNotIn('secret', str(r))
-        secret = self.client.session['nl_vault']['secret']
+        secret = VaultRun.objects.get(user=self.user).secret
         wrong = next(g for g in ('0123', '4567', '8901', '2345') if g != secret)
         before = self.wallet()
         last = None
@@ -473,3 +473,94 @@ class PlayMiniGameTests(TestCase):
         self.act(type='vault_start')
         self.assertFalse(self.act(type='vault_guess', guess='1122')['ok'])
         self.assertFalse(self.act(type='vault_guess', guess='abcd')['ok'])
+
+
+class ActionNonceTests(TestCase):
+    """Duplicate-action protection and all-or-nothing behaviour of /play/act/ (runs on any database)."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('noncer', password='pw12345!x')
+        self.client.force_login(self.user)
+        self.url = reverse('campus_life_play_act')
+
+    def post(self, client=None, **body):
+        import json
+        return (client or self.client).post(self.url, json.dumps(body), content_type='application/json')
+
+    def profile(self):
+        return CampusProfile.objects.get(user=self.user)
+
+    def test_same_nonce_applies_once_and_returns_same_result(self):
+        first = self.post(type='action', key='library', nonce='abcdef123456').json()
+        wallet, moves = self.profile().game_wallet, self.profile().actions_today
+        again = self.post(type='action', key='library', nonce='abcdef123456').json()
+        self.assertTrue(first['ok'] and again['ok'])
+        self.assertTrue(again['replay'])
+        self.assertNotIn('replay', first)
+        self.assertEqual((first['message'], first['delta']), (again['message'], again['delta']))
+        self.assertEqual((self.profile().game_wallet, self.profile().actions_today), (wallet, moves))
+        self.assertEqual(CampusGameLog.objects.filter(user=self.user).count(), 1)
+
+    def test_different_nonces_are_separate_moves(self):
+        self.post(type='action', key='library', nonce='nonce-one-0001')
+        self.post(type='action', key='library', nonce='nonce-two-0002')
+        self.assertEqual(self.profile().actions_today, 2)
+
+    def test_nonces_are_per_player(self):
+        other = get_user_model().objects.create_user('other', password='pw12345!x')
+        from django.test import Client
+        c2 = Client()
+        c2.force_login(other)
+        self.post(type='action', key='library', nonce='shared-nonce-1')
+        r = self.post(client=c2, type='action', key='library', nonce='shared-nonce-1').json()
+        self.assertTrue(r['ok'])
+        self.assertNotIn('replay', r)
+
+    def test_bad_nonce_is_rejected_and_missing_nonce_still_works(self):
+        for bad in ('short', 'has spaces in it!', 'x' * 65, 123, ['a']):
+            self.assertEqual(self.post(type='action', key='library', nonce=bad).status_code, 400)
+        self.assertEqual(CampusGameLog.objects.filter(user=self.user).count(), 0)
+        self.assertFalse(ActionReceipt.objects.filter(user=self.user).exists())
+        self.assertTrue(self.post(type='action', key='library').json()['ok'])
+
+    def test_failed_result_is_also_replayed(self):
+        CampusProfile.objects.update_or_create(user=self.user, defaults={'energy': 0})
+        a = self.post(type='action', key='library', nonce='tired-nonce-01').json()
+        self.assertFalse(a['ok'])
+        CampusProfile.objects.filter(user=self.user).update(energy=100)
+        b = self.post(type='action', key='library', nonce='tired-nonce-01').json()
+        self.assertFalse(b['ok'])
+        self.assertTrue(b['replay'])
+        self.assertEqual(self.profile().actions_today, 0)
+
+    def test_move_limit_still_five_per_day(self):
+        CampusProfile.objects.update_or_create(user=self.user, defaults={'energy': 100})
+        results = [self.post(type='action', key='library', nonce=f'limit-nonce-{i:03d}').json() for i in range(7)]
+        self.assertEqual([r['ok'] for r in results], [True] * 5 + [False] * 2)
+        self.assertIn('moves', results[-1]['message'])
+        self.assertEqual(self.profile().actions_today, 5)
+
+    def test_error_mid_action_rolls_everything_back(self):
+        from unittest import mock
+        from django.test import Client
+        CampusProfile.objects.update_or_create(user=self.user, defaults={'energy': 100})
+        before = self.profile()
+        snapshot = (before.game_wallet, before.energy, before.actions_today)
+        c = Client(raise_request_exception=False)
+        c.force_login(self.user)
+        with mock.patch('campus_life.play.CampusGameLog.objects.create', side_effect=RuntimeError('boom')):
+            r = self.post(client=c, type='action', key='library', nonce='boom-nonce-001')
+        self.assertEqual(r.status_code, 500)
+        after = self.profile()
+        self.assertEqual((after.game_wallet, after.energy, after.actions_today), snapshot)
+        self.assertFalse(ActionReceipt.objects.filter(user=self.user).exists())
+        # The same request can be retried safely afterwards.
+        self.assertTrue(self.post(type='action', key='library', nonce='boom-nonce-001').json()['ok'])
+
+    def test_old_receipts_are_pruned(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        ActionReceipt.objects.create(user=self.user, nonce='ancient-nonce-1', response={'ok': True},
+                                     created_at=timezone.now() - timedelta(days=3))
+        self.post(type='action', key='library', nonce='fresh-nonce-001')
+        self.assertEqual(list(ActionReceipt.objects.filter(user=self.user).values_list('nonce', flat=True)), ['fresh-nonce-001'])

@@ -1,8 +1,11 @@
 """Naija Life: the walkable world. A JSON API behind the canvas game on /campus-life/play/."""
 import json
 import random
+import re
+from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -12,7 +15,8 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.models import Profile
 
 from . import business, naija, ops
-from .models import CampusGameLog, CampusProfile
+from .locks import locked_profile
+from .models import ActionReceipt, CampusGameLog, CampusProfile, VaultRun
 from .views import GAME_ACTIONS, GIST_EVENTS, MISSIONS, MOVES_PER_DAY
 
 SPAR_ENERGY = 15
@@ -30,16 +34,13 @@ ACTION_BUILDINGS = [  # (action key, building name, icon)
 ]
 
 
+NONCE_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
+RECEIPT_KEEP = timedelta(days=2)
+
+
 def _profile(user):
-    profile, _ = CampusProfile.objects.get_or_create(user=user)
-    today = timezone.localdate()
-    if profile.last_game_date != today:
-        if profile.last_game_date:
-            profile.game_day += max(1, (today - profile.last_game_date).days)
-        profile.actions_today = 0
-        profile.last_game_date = today
-        profile.save(update_fields=['game_day', 'actions_today', 'last_game_date'])
-    return profile
+    """Locked profile for the player (see locks.locked_profile). Call inside transaction.atomic()."""
+    return locked_profile(user)
 
 
 def _home(user):
@@ -240,16 +241,17 @@ def _vault_start(request, profile, user):
     if profile.game_wallet < VAULT_FEE:
         return False, f'The cartoon heist kit costs ₦{VAULT_FEE:,} game cash.', 0
     digits = random.sample('0123456789', 4)
-    request.session['nl_vault'] = {'secret': ''.join(digits), 'left': VAULT_TRIES, 'history': [], 'day': profile.game_day}
+    VaultRun.objects.update_or_create(user=user, defaults={'secret': ''.join(digits), 'left': VAULT_TRIES, 'history': [], 'game_day': profile.game_day})
     profile.energy -= VAULT_ENERGY
     profile.game_wallet -= VAULT_FEE
     return True, f'Heist kit -₦{VAULT_FEE:,}. The vault door hums. You have 6 tries to crack the 4-digit code.', -VAULT_FEE
 
 
 def _vault_guess(request, profile, user, guess):
-    v = request.session.get('nl_vault')
-    if not v:
+    run = VaultRun.objects.filter(user=user).first()
+    if not run:
         return None, 'Start a heist first.', 0
+    v = {'secret': run.secret, 'left': run.left, 'history': list(run.history)}
     if not (len(guess) == 4 and guess.isdigit() and len(set(guess)) == 4):
         return None, 'Enter 4 different digits.', 0
     exact, partial = _score(v['secret'], guess)
@@ -267,9 +269,10 @@ def _vault_guess(request, profile, user, guess):
         profile.game_wallet -= fine
     result = {'history': v['history'], 'left': max(0, v['left']), 'over': over}
     if over:
-        request.session.pop('nl_vault', None)
+        run.delete()
     else:
-        request.session['nl_vault'] = v
+        run.left, run.history = v['left'], v['history']
+        run.save(update_fields=['left', 'history'])
     return result, message, delta
 
 
@@ -284,15 +287,8 @@ def play_state(request):
     return JsonResponse(build_state(request.user))
 
 
-@login_required
-@require_POST
-def play_act(request):
-    try:
-        data = json.loads(request.body or b'{}')
-    except ValueError:
-        return JsonResponse({'ok': False, 'message': 'Bad request.'}, status=400)
-    user = request.user
-    profile = _profile(user)
+def _run_action(request, user, profile, data):
+    """Apply one action to the locked profile. Returns the JSON payload (without the world state)."""
     home = _home(user)
     rank = ops.rank_info(ops.total_xp(user))
     event = naija.city_today(timezone.localdate())
@@ -302,15 +298,15 @@ def play_act(request):
     if kind == 'vault_guess':
         result, msg, delta = _vault_guess(request, profile, user, str(data.get('guess', '')))
         if result is None:
-            return JsonResponse({'ok': False, 'message': msg, 'state': build_state(user)})
+            return {'ok': False, 'message': msg}
         if result['over']:
             profile.save(update_fields=['game_wallet'])
             CampusGameLog.objects.create(user=user, action_code='vault', message=msg[:180], wallet_delta=delta, game_day=profile.game_day)
-        return JsonResponse({'ok': True, 'message': msg, 'delta': delta, 'vault': result, 'state': build_state(user)})
+        return {'ok': True, 'message': msg, 'delta': delta, 'vault': result}
 
     if kind in ('spot', 'travel', 'action', 'gist', 'spar', 'vault_start'):
         if profile.actions_today >= MOVES_PER_DAY:
-            return JsonResponse({'ok': False, 'message': 'That is all your moves for today. A new campus day opens tomorrow.', 'state': build_state(user)})
+            return {'ok': False, 'message': 'That is all your moves for today. A new campus day opens tomorrow.'}
         if kind == 'spot':
             ok, msg, delta = naija.do_spot(profile, user, str(data.get('key', '')), event, home)
             code = 'local'
@@ -339,10 +335,46 @@ def play_act(request):
         ok, msg = business.buy(profile, str(data.get('key', '')), rank['index'])
     elif kind == 'biz_upgrade':
         ok, msg = business.upgrade(profile, str(data.get('key', '')))
-    extra = {}
+    payload = {'ok': ok, 'message': msg, 'delta': delta}
     if kind == 'vault_start' and ok:
-        extra['vault'] = {'left': VAULT_TRIES, 'history': [], 'over': False}
-    return JsonResponse({'ok': ok, 'message': msg, 'delta': delta, 'state': build_state(user), **extra})
+        payload['vault'] = {'left': VAULT_TRIES, 'history': [], 'over': False}
+    return payload
+
+
+@login_required
+@require_POST
+def play_act(request):
+    """One game action. The whole thing is a single transaction behind a lock on the player's profile row.
+
+    That serialises a player's requests, so the five-moves-a-day limit, the wallet, rewards and the action log
+    cannot drift apart when requests overlap. A client-made nonce makes retries and double taps harmless.
+    """
+    try:
+        data = json.loads(request.body or b'{}')
+    except ValueError:
+        return JsonResponse({'ok': False, 'message': 'Bad request.'}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({'ok': False, 'message': 'Bad request.'}, status=400)
+    user = request.user
+    nonce = data.get('nonce')
+    if nonce is not None and not (isinstance(nonce, str) and NONCE_RE.match(nonce)):
+        return JsonResponse({'ok': False, 'message': 'Bad request.'}, status=400)
+
+    replay = False
+    with transaction.atomic():
+        profile = _profile(user)          # takes the row lock; released when this block commits
+        stored = ActionReceipt.objects.filter(user=user, nonce=nonce).first() if nonce else None
+        if stored:
+            payload, replay = stored.response, True
+        else:
+            payload = _run_action(request, user, profile, data)
+            if nonce:
+                ActionReceipt.objects.filter(user=user, created_at__lt=timezone.now() - RECEIPT_KEEP).delete()
+                ActionReceipt.objects.create(user=user, nonce=nonce, response=payload)
+    body = {**payload, 'state': build_state(user)}
+    if replay:
+        body['replay'] = True
+    return JsonResponse(body)
 
 
 @login_required

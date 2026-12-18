@@ -178,11 +178,16 @@ async function interact() {
   await act(body);
 }
 
+let retry = null;
+function newNonce() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '') : Date.now().toString(36) + Math.random().toString(36).slice(2, 14); }
 async function act(body, quiet) {
   if (busy) return null;
   busy = true;
   let res = null;
-  try { res = await api(NL.act, body); } catch (e) { toast('Connection problem. Try again.', true); busy = false; return null; }
+  // A retry of the exact same request after a dropped connection reuses its nonce, so the server applies it only once.
+  const sig = JSON.stringify(body);
+  const nonce = retry && retry.sig === sig ? retry.nonce : newNonce();
+  try { res = await api(NL.act, { ...body, nonce }); retry = null; } catch (e) { retry = { sig, nonce }; toast('Connection problem. Try again.', true); busy = false; return null; }
   const before = S && S.place.key;
   S = res.state; hud();
   if (!quiet || !res.ok) toast(res.message, !res.ok);

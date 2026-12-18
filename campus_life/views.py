@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Sum
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -8,6 +9,7 @@ from accounts.models import Profile
 from planner.models import StudySession
 from resources.models import Loan
 
+from .locks import locked_profile
 from .models import CampusGameLog, CampusProfile, SavingsGoal
 from .services import credit_balance
 from . import ops, naija, business
@@ -121,15 +123,17 @@ def _today_actions(profile):
 
 @login_required
 def home(request):
-    profile, _ = CampusProfile.objects.get_or_create(user=request.user)
-    today = timezone.localdate()
-    if profile.last_game_date != today:
-        if profile.last_game_date:
-            profile.game_day += max(1, (today - profile.last_game_date).days)
-        profile.actions_today = 0
-        profile.last_game_date = today
-        profile.save(update_fields=['game_day', 'actions_today', 'last_game_date'])
+    """HQ page. Every POST runs in one transaction that holds the player's row lock, so wallet changes,
+    purchases and the daily move limit cannot race each other or the game API."""
+    if request.method == 'POST':
+        with transaction.atomic():
+            return _home(request)
+    return _home(request)
 
+
+def _home(request):
+    profile = locked_profile(request.user)
+    today = timezone.localdate()
     account_profile = Profile.objects.filter(user=request.user).first()
     university = getattr(account_profile, 'university', 'FUT Minna')
     xp_total = ops.total_xp(request.user)
