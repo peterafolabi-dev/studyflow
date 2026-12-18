@@ -96,6 +96,6 @@ body.nl-locked .nl-stage{height:100vh;height:100dvh}
     <div class="flex gap-2"><button class="nl-btn alt" id="nl-fs" type="button">Full screen</button><a class="nl-btn alt" href="{% url 'campus_life_arcade' %}" style="text-decoration:none">All games</a><a class="nl-btn" id="nl-hq" href="{% url 'campus_life_home' %}" style="text-decoration:none">HQ and rewards</a></div>
   </div>
 </div>
-<script>window.NL={state:"{% url 'campus_life_play_state' %}",act:"{% url 'campus_life_play_act' %}",csrf:"{{ csrf_token }}",chat:"{% url 'global_chat' %}"};</script>
+<script>window.NL={state:"{% url 'campus_life_play_state' %}",act:"{% url 'campus_life_play_act' %}",pos:"{% url 'campus_life_play_pos' %}",csrf:"{{ csrf_token }}",chat:"{% url 'global_chat' %}"};</script>
 <script src="{% static 'js/naija_game.js' %}?v=7"></script>
 {% endblock %}

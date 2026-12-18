@@ -39,6 +39,10 @@ class CampusProfile(models.Model):
     actions_today = models.PositiveSmallIntegerField(default=0)
     last_game_date = models.DateField(null=True, blank=True)
     game_location = models.CharField(max_length=40, default='Campus')
+    # Last walking position in the 2D town, so a reload puts the player back where they stood.
+    pos_place = models.CharField(max_length=40, blank=True, default='')
+    pos_x = models.PositiveSmallIntegerField(null=True, blank=True)
+    pos_y = models.PositiveSmallIntegerField(null=True, blank=True)
     mission_claim_day = models.PositiveIntegerField(default=0)
     callsign = models.CharField(max_length=20, blank=True, default='')
     equipped_title = models.CharField(max_length=30, blank=True, default='')

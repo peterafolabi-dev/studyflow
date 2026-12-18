@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from django.contrib.auth import get_user_model
@@ -564,3 +565,44 @@ class ActionNonceTests(TestCase):
                                      created_at=timezone.now() - timedelta(days=3))
         self.post(type='action', key='library', nonce='fresh-nonce-001')
         self.assertEqual(list(ActionReceipt.objects.filter(user=self.user).values_list('nonce', flat=True)), ['fresh-nonce-001'])
+
+
+class PlayerPositionTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('walker', password='pw12345!x')
+        self.client.force_login(self.user)
+        self.url = reverse('campus_life_play_pos')
+
+    def save(self, body):
+        return self.client.post(self.url, json.dumps(body), content_type='application/json')
+
+    def test_new_player_has_no_saved_position(self):
+        self.assertIsNone(self.client.get(reverse('campus_life_play_state')).json()['pos'])
+
+    def test_position_is_saved_and_returned_in_state(self):
+        self.assertEqual(self.save({'x': 640.6, 'y': 905, 'place': 'campus'}).status_code, 200)
+        pos = self.client.get(reverse('campus_life_play_state')).json()['pos']
+        self.assertEqual(pos, {'x': 640, 'y': 905, 'place': 'campus'})
+
+    def test_bad_positions_are_rejected_and_nothing_is_saved(self):
+        bad = [{'x': -1, 'y': 5, 'place': 'a'}, {'x': 5, 'y': 99999, 'place': 'a'}, {'x': 'a', 'y': 5, 'place': 'a'},
+               {'x': True, 'y': 5, 'place': 'a'}, {'x': 5, 'y': 5, 'place': '<script>'}, {'x': 5, 'y': 5}, [1, 2],
+               {'x': float('nan'), 'y': 5, 'place': 'a'}]
+        for body in bad:
+            self.assertEqual(self.save(body).status_code, 400, body)
+        self.assertIsNone(CampusProfile.objects.get_or_create(user=self.user)[0].pos_x)
+        self.assertEqual(self.client.post(self.url, 'not json', content_type='application/json').status_code, 400)
+
+    def test_position_save_needs_login_and_post(self):
+        self.client.logout()
+        self.assertEqual(self.save({'x': 5, 'y': 5, 'place': 'a'}).status_code, 302)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    def test_game_actions_do_not_wipe_the_saved_position(self):
+        self.save({'x': 300, 'y': 400, 'place': 'campus'})
+        act = reverse('campus_life_play_act')
+        self.client.post(act, json.dumps({'type': 'action', 'key': 'library', 'nonce': 'abcdefgh12345'}), content_type='application/json')
+        p = CampusProfile.objects.get(user=self.user)
+        self.assertEqual((p.pos_x, p.pos_y, p.pos_place), (300, 400, 'campus'))
+        self.assertEqual(p.actions_today, 1)

@@ -101,6 +101,9 @@ function buildScene() {
     npcs.push({ x, y, tx: x, ty: y, wait: r() * 3, hue: Math.floor(r() * 360), skin: ['#8d5524', '#c68642', '#a9713d', '#e0ac69'][i % 4], step: r() * 6, say: '', sayT: 0 });
   }
   P.x = SPAWN.x; P.y = SPAWN.y;
+  // Put the player back where they last stood, if that spot is still open ground in this place.
+  const sp = S.pos;
+  if (sp && sp.place === S.place.key && Number.isFinite(sp.x) && Number.isFinite(sp.y) && !solidAt(sp.x, sp.y)) { P.x = sp.x; P.y = sp.y; }
 }
 
 function solidAt(x, y) {
@@ -179,6 +182,19 @@ async function interact() {
 }
 
 let retry = null;
+
+/* ---------- remember position ---------- */
+let savedAt = { x: -1, y: -1, key: '' };
+function savePos(force) {
+  if (!S || !scene) return;
+  const x = Math.round(P.x), y = Math.round(P.y), key = S.place.key;
+  if (!force && Math.abs(x - savedAt.x) < 6 && Math.abs(y - savedAt.y) < 6 && key === savedAt.key) return;
+  savedAt = { x, y, key };
+  try { fetch(NL.pos, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': NL.csrf }, body: JSON.stringify({ x, y, place: key }), credentials: 'same-origin', keepalive: true }).catch(() => {}); } catch (e) { /* best effort */ }
+}
+setInterval(() => savePos(false), 5000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') savePos(false); });
+window.addEventListener('pagehide', () => savePos(false));
 function newNonce() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '') : Date.now().toString(36) + Math.random().toString(36).slice(2, 14); }
 async function act(body, quiet) {
   if (busy) return null;
@@ -545,7 +561,7 @@ function frame(ts) {
 }
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
-  buildScene(); applyLang(); syncFull(); showPlace();
+  buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
   window.NLDebug = { get state() { return S; }, P, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   requestAnimationFrame(frame);

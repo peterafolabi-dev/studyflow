@@ -36,6 +36,8 @@ ACTION_BUILDINGS = [  # (action key, building name, icon)
 
 NONCE_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
 RECEIPT_KEEP = timedelta(days=2)
+PLACE_RE = re.compile(r'^[A-Za-z0-9_ :.-]{1,40}$')
+MAP_W, MAP_H = 1850, 1700   # keep in step with W and H in static/js/naija_game.js
 
 
 def _profile(user):
@@ -148,6 +150,8 @@ def build_state(user):
                   'wellbeing': profile.wellbeing, 'wallet': profile.game_wallet, 'moves_left': moves_left,
                   'moves_total': MOVES_PER_DAY, 'day': profile.game_day, 'rank': rank['name'], 'xp': xp,
                   'callsign': profile.callsign or user.username, 'title': profile.equipped_title},
+        'pos': ({'x': profile.pos_x, 'y': profile.pos_y, 'place': profile.pos_place}
+                if profile.pos_x is not None and profile.pos_y is not None else None),
         'event': {'name': event['name'], 'icon': event['icon'], 'blurb': event['blurb']},
         'buildings': buildings, 'landmark': landmark, 'arcade': arcade_list(),
         'mission': {**mission, 'done': profile.mission_claim_day == profile.game_day},
@@ -285,6 +289,25 @@ def play(request):
 @require_GET
 def play_state(request):
     return JsonResponse(build_state(request.user))
+
+
+@login_required
+@require_POST
+def play_pos(request):
+    """Remember where the player is standing. Not a move: it touches only the three position columns."""
+    try:
+        data = json.loads(request.body or b'{}')
+    except ValueError:
+        return JsonResponse({'ok': False}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({'ok': False}, status=400)
+    x, y, place = data.get('x'), data.get('y'), data.get('place')
+    ok_num = lambda v, hi: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 <= v <= hi
+    if not (ok_num(x, MAP_W) and ok_num(y, MAP_H) and isinstance(place, str) and PLACE_RE.match(place)):
+        return JsonResponse({'ok': False}, status=400)
+    CampusProfile.objects.get_or_create(user=request.user)
+    CampusProfile.objects.filter(user=request.user).update(pos_x=int(x), pos_y=int(y), pos_place=place)
+    return JsonResponse({'ok': True})
 
 
 def _run_action(request, user, profile, data):
