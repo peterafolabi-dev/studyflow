@@ -1,0 +1,91 @@
+http://127.0.0.1:8000/
+StudyFlow
+Dashboard
+Courses
+Library
+Study Room
+Weekly Plan
+Campus
+Community
+Messages
+C
+ci_demo
+✅
+
+Welcome to StudyFlow, ci_demo! Let's get started.
+
+✕
+💡
+Your home base: See what's due, review flashcards and finish the setup steps below. Start with the first unticked step.
+Confused, or something not working? Use the star button (bottom right) to tell us, or open My feedback to see replies.
+Got it
+Welcome to StudyFlow, ci_demo 🎉
+
+You have 3 open tasks across 3 courses. Let's get to work.
+
+⭐ Level 2
+0 / 200 XP · 200 to Level 3
+🃏
+SPACED REPETITION
+• Due Today
+9 Flashcards Ready for Review
+
+Reinforce retention with SM-2 scheduled active recall.
+
+🚀
+Review Due Cards (9) →
+
+NEXT EXAM
+
+Calculus I
+
+In 9 days · see your revision plan →
+
+STUDY GOAL THIS WEEK
+1.4 / 8 h
+Start a session →
+TASKS FINISHED THIS WEEK
+0
+See tasks → Share my week 📤
+DAY STREAK
+0
+Finish a task or review a card to start one.
+🃏
+DO THIS NEXT
+9 flashcards due
+Short reviews now beat long cramming later.
+Review now
+🚀
+Account Setup: 33%
+
+Finish these 6 quick steps (2 done). Each one links straight to where you do it.
+
+✓
+📚
+Add your courses
+
+Type the courses you take this semester. Everything else builds on them.
+
+2
+🃏
+Review a flashcard
+
+Open the demo deck and rate one card. StudyFlow schedules the next review.
+
+Start review
+3
+✅
+Finish a task
+
+Tick off your demo task below, or add a real deadline from a course page.
+
+See tasks
+✓
+🎧
+Do a focus session
+
+Run one Pomodoro in the Study Room. It counts toward your streak.
+
+5
+🎯
+Tra
