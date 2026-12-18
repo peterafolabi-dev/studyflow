@@ -606,3 +606,100 @@ class PlayerPositionTests(TestCase):
         p = CampusProfile.objects.get(user=self.user)
         self.assertEqual((p.pos_x, p.pos_y, p.pos_place), (300, 400, 'campus'))
         self.assertEqual(p.actions_today, 1)
+
+
+class BuildingListTests(TestCase):
+    """Every building in every place must be a distinct thing: no duplicate keys or labels, and the
+    local spots are told apart from the generic campus buildings."""
+
+    def test_every_place_has_distinct_buildings(self):
+        from campus_life import naija
+        user = get_user_model().objects.create_user('mapper', password='pw12345!x')
+        self.client.force_login(user)
+        checked = 0
+        for place in naija.PLACES:
+            CampusProfile.objects.update_or_create(user=user, defaults={'game_location': place['name']})
+            state = self.client.get(reverse('campus_life_play_state')).json()
+            if state['place']['key'] != place['key']:
+                continue
+            checked += 1
+            blds = state['buildings']
+            self.assertEqual(len({b['key'] for b in blds}), len(blds), f"duplicate key in {place['key']}")
+            self.assertEqual(len({b['label'].lower() for b in blds}), len(blds), f"duplicate label in {place['key']}")
+            for b in blds:
+                if b['kind'] == 'spot':
+                    self.assertTrue(b['tag'].startswith('📍'))
+                if b['kind'] == 'action':
+                    self.assertTrue(b['tag'].startswith('🎒'))
+        self.assertGreater(checked, 30, 'the test must really visit the places')
+
+
+class ChatCornerTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('gossip', password='pw12345!x')
+        self.client.force_login(self.user)
+        self.act = reverse('campus_life_play_act')
+
+    def state(self):
+        return self.client.get(reverse('campus_life_play_state')).json()
+
+    def reply(self, key, n='a1b2c3d4e5'):
+        return self.client.post(self.act, json.dumps({'type': 'gist', 'key': key, 'nonce': n}), content_type='application/json').json()
+
+    def test_choices_have_different_real_costs_and_the_log_matches(self):
+        g = self.state()['gist']
+        warm = max(g['choices'], key=lambda c: c['community'])
+        calm = next(c for c in g['choices'] if c is not warm)
+        self.assertEqual((warm['wallet'], warm['energy']), (-500, -4))
+        self.assertEqual((calm['wallet'], calm['energy']), (0, 4))
+        before = CampusProfile.objects.get(user=self.user)
+        out = self.reply(warm['key'])
+        self.assertTrue(out['ok'])
+        after = CampusProfile.objects.get(user=self.user)
+        self.assertEqual(after.game_wallet, before.game_wallet - 500)
+        self.assertEqual(after.energy, before.energy - 4)
+        self.assertEqual(after.actions_today, 1)
+        log = CampusGameLog.objects.get(user=self.user)
+        self.assertEqual(log.wallet_delta, -500)
+
+    def test_calm_reply_is_free_and_gives_energy(self):
+        g = self.state()['gist']
+        calm = min(g['choices'], key=lambda c: c['community'])
+        CampusProfile.objects.update_or_create(user=self.user, defaults={'energy': 50, 'game_wallet': 0})
+        self.assertTrue(self.reply(calm['key'])['ok'])
+        p = CampusProfile.objects.get(user=self.user)
+        self.assertEqual((p.game_wallet, p.energy), (0, 54))
+
+    def test_cannot_treat_without_cash_or_energy_and_no_move_is_spent(self):
+        g = self.state()['gist']
+        warm = max(g['choices'], key=lambda c: c['community'])
+        CampusProfile.objects.update_or_create(user=self.user, defaults={'game_wallet': 100})
+        self.assertFalse(self.reply(warm['key'])['ok'])
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=5000, energy=2)
+        self.assertFalse(self.reply(warm['key'], 'z9y8x7w6v5')['ok'])
+        self.assertEqual(CampusProfile.objects.get(user=self.user).actions_today, 0)
+        self.assertEqual(CampusGameLog.objects.filter(user=self.user).count(), 0)
+
+    def test_different_players_get_different_stories_on_the_same_day(self):
+        titles = set()
+        for i in range(7):
+            u = get_user_model().objects.create_user(f'p{i}', password='pw12345!x')
+            c = self.client_class()
+            c.force_login(u)
+            titles.add(c.get(reverse('campus_life_play_state')).json()['gist']['title'])
+        self.assertGreater(len(titles), 3)
+
+    def test_unknown_reply_is_rejected(self):
+        self.assertFalse(self.reply('nope')['ok'])
+
+
+class HQChatCornerTests(TestCase):
+    def test_hq_reply_matches_the_game_rules_and_log(self):
+        user = get_user_model().objects.create_user('hqgist', password='pw12345!x')
+        self.client.force_login(user)
+        page = self.client.get(reverse('campus_life_home'))
+        warm = max(page.context['gist_event']['choices'], key=lambda c: c['community'])
+        self.client.post(reverse('campus_life_home'), {'action': 'play_game', 'game_action': 'gist', 'gist_choice': warm['key']})
+        p = CampusProfile.objects.get(user=user)
+        self.assertEqual((p.game_wallet, p.actions_today), (25000 - 500, 1))
+        self.assertEqual(CampusGameLog.objects.get(user=user).wallet_delta, -500)

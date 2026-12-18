@@ -7,10 +7,9 @@ from django.utils import timezone
 
 from accounts.models import Profile
 from planner.models import StudySession
-from resources.models import Loan
 
 from .locks import locked_profile
-from .models import CampusGameLog, CampusProfile, SavingsGoal
+from .models import CampusGameLog, CampusProfile
 from .services import credit_balance
 from . import ops, naija, business
 
@@ -107,18 +106,37 @@ for _e in GIST_EVENTS:
     _e['room'], _e['bubbles'] = GIST_SCENES.get(_e['title'], ('campus', []))
 
 
-def _today_actions(profile):
-    """Everyday moves with the reason one is blocked, so the cards can explain themselves."""
-    cards = []
-    for key, a in GAME_ACTIONS.items():
-        reason = ''
-        if profile.energy < max(0, -a['energy']):
-            reason = 'Too tired. Rest first.'
-        elif profile.game_wallet < a['cost']:
-            reason = f"Need ₦{a['cost']:,}."
-        cards.append({**a, 'key': key, 'blocked': reason,
-                      'is_mission': False})
-    return cards
+GIST_TREAT = 500      # the warmer reply means buying someone a drink or snack
+GIST_EFFORT = 4       # and it takes a little energy; the calm reply gives that energy back
+
+
+def gist_for(profile):
+    """Today's chat-corner story. Players on the same game day get different stories (offset by user id)."""
+    gist = GIST_EVENTS[(profile.game_day - 1 + profile.user_id) % len(GIST_EVENTS)]
+    top = max(c['community'] for c in gist['choices'])
+    choices = []
+    for c in gist['choices']:
+        social = c['community'] == top
+        wallet, energy = (-GIST_TREAT, -GIST_EFFORT) if social else (0, GIST_EFFORT)
+        note = f' · you treat them, ₦{GIST_TREAT:,}' if social else ' · calm and free, regain a little energy'
+        choices.append({**c, 'wallet': wallet, 'energy': energy, 'effect': c['effect'] + note})
+    return {**gist, 'choices': choices}
+
+
+def apply_gist(profile, choice_key):
+    gist = gist_for(profile)
+    c = next((i for i in gist['choices'] if i['key'] == choice_key), None)
+    if not c:
+        return False, 'Choose one of the replies.', 0
+    if profile.energy < max(0, -c['energy']):
+        return False, 'You are too tired for that reply. Rest first.', 0
+    if profile.game_wallet + c['wallet'] < 0:
+        return False, 'Not enough game cash to treat them.', 0
+    profile.community = min(100, profile.community + c['community'])
+    profile.wellbeing = min(100, profile.wellbeing + c['wellbeing'])
+    profile.energy = min(100, profile.energy + c['energy'])
+    profile.game_wallet += c['wallet']
+    return True, c['story'], c['wallet']
 
 
 @login_required
@@ -177,7 +195,7 @@ def _home(request):
         return redirect('campus_life_home')
 
     mission = MISSIONS[(profile.game_day - 1) % len(MISSIONS)]
-    gist_event = GIST_EVENTS[(profile.game_day - 1) % len(GIST_EVENTS)]
+    gist_event = gist_for(profile)
     game_log = CampusGameLog.objects.filter(user=request.user)[:5]
     if request.method == 'POST' and request.POST.get('action') == 'play_game':
         if profile.actions_today >= MOVES_PER_DAY:
@@ -191,10 +209,10 @@ def _home(request):
             if not choice:
                 messages.error(request, 'Choose one of today’s campus story options.')
                 return redirect('campus_life_home')
-            profile.community = min(100, profile.community + choice['community'])
-            profile.wellbeing = min(100, profile.wellbeing + choice['wellbeing'])
-            story = choice['story']
-            wallet_delta = 0
+            ok, story, wallet_delta = apply_gist(profile, choice_key)
+            if not ok:
+                messages.error(request, story)
+                return redirect('campus_life_home')
             code = 'gist_' + choice['key']
         elif game_action in ('travel', 'local'):
             if game_action == 'travel':
@@ -266,36 +284,6 @@ def _home(request):
         profile.career_celebration_pending = False
         profile.save(update_fields=['career_celebration_pending'])
 
-    furniture = [
-        {'name': 'Study desk', 'icon': '🪑', 'threshold': 0},
-        {'name': 'Lecture notes', 'icon': '📚', 'threshold': 5},
-        {'name': 'Wall poster', 'icon': '🖼️', 'threshold': 15},
-        {'name': 'Reading lamp', 'icon': '💡', 'threshold': 30},
-    ]
-    landmarks = [{
-        'name': 'IBB Library regular',
-        'earned': Loan.objects.filter(user=request.user).count() >= 3,
-        'description': 'Borrow from the IBB Library three times.',
-    }]
-    goal = SavingsGoal.objects.filter(user=request.user).first()
-    if request.method == 'POST':
-        action = request.POST.get('action')
-        if action == 'save_goal':
-            title_value = request.POST.get('title', '').strip()[:80]
-            try:
-                target = int(request.POST.get('target_credits', '0'))
-            except ValueError:
-                target = 0
-            if title_value and target > 0:
-                SavingsGoal.objects.update_or_create(
-                    user=request.user,
-                    defaults={'title': title_value, 'target_credits': target},
-                )
-                messages.success(request, 'Your playful study goal was saved.')
-            else:
-                messages.error(request, 'Enter a goal name and a positive Credits target.')
-            return redirect('campus_life_home')
-
     return render(request, 'campus_life/home.html', {
         'rank': rank,
         'event': event,
@@ -314,19 +302,11 @@ def _home(request):
         'career_title': title,
         'show_career_celebration': show_career_celebration,
         'study_hours': round(hours, 1),
-        'furniture': [item for item in furniture if credits >= item['threshold']],
-        'goal': goal,
-        'goal_progress': min(100, int(credits * 100 / goal.target_credits)) if goal else 0,
-        'goal_credits': min(credits, goal.target_credits) if goal else 0,
-        'landmarks': landmarks,
         'game_profile': profile,
-        'game_actions': GAME_ACTIONS,
-        'today_actions': _today_actions(profile),
         'game_log': game_log,
         'mission': mission,
         'gist_event': gist_event,
         'mission_complete': profile.mission_claim_day == profile.game_day,
         'moves_left': max(0, MOVES_PER_DAY - profile.actions_today),
         'moves_total': MOVES_PER_DAY,
-        'game_university': university,
     })

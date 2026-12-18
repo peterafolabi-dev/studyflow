@@ -162,7 +162,7 @@ function findNear() {
   if (best.type === 'npc') { pr.className = 'nl-prompt'; pr.innerHTML = `<span class="nl-key">E</span><b>${esc(tr('talk'))}</b>`; return; }
   const b = best.b, blocked = b.blocked || (S.stats.moves_left <= 0 && ['spot', 'action'].includes(b.kind) ? tr('nomoves') : '');
   pr.className = 'nl-prompt' + (blocked ? ' is-blocked' : '');
-  pr.innerHTML = `<span class="nl-key">E</span><b>${esc(bname(b))}</b><small>${esc(blocked || b.hint)}</small>`;
+  pr.innerHTML = `<span class="nl-key">E</span><b>${esc(bname(b))}</b><small>${esc(blocked || ((b.tag ? b.tag + ' · ' : '') + b.hint))}</small>`;
 }
 
 /* ---------- interact ---------- */
@@ -264,7 +264,7 @@ function openContracts() {
 function openGist() {
   const g = S.gist, room = g.room === 'campus' ? 'campus-chat' : 'global-chat';
   const bub = g.bubbles.map(b => `<div class="nl-bub"><small>${esc(b[0])}</small>${esc(b[1])}</div>`).join('');
-  const ch = g.choices.map(c => `<div class="nl-item"><h4>${esc(c.label)}</h4><p class="nl-hint" style="margin:0">${esc(c.effect)} · 🫶 +${c.community} · 💚 +${c.wellbeing}</p><button class="nl-btn mt-2" data-gist="${c.key}" ${S.stats.moves_left ? '' : 'disabled'}>${esc(tr('reply'))}</button></div>`).join('');
+  const ch = g.choices.map(c => `<div class="nl-item"><h4>${esc(c.label)}</h4><p class="nl-hint" style="margin:0">${esc(c.effect)} · 🫶 +${c.community} · 💚 +${c.wellbeing} · ${c.wallet ? '💸 ' + money(c.wallet) + ' · ' : ''}⚡ ${c.energy > 0 ? '+' : ''}${c.energy}</p><button class="nl-btn mt-2" data-gist="${c.key}" ${S.stats.moves_left ? '' : 'disabled'}>${esc(tr('reply'))}</button></div>`).join('');
   openOv(head('# ' + room + ' · ' + esc(g.title)) + `<div class="nl-chat">${bub}</div><p class="nl-hint" style="margin:0 0 .5rem">${esc(g.scene)}</p><div class="nl-grid">${ch}</div><p class="nl-hint"><a href="${NL.chat}?room=${g.room === 'campus' ? 'futminna' : 'global'}" style="color:#ffd36b">Open the real ${g.room === 'campus' ? 'campus' : 'global'} chat</a> to talk with students.</p>`);
 }
 function openEmpire() {

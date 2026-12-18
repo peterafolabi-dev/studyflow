@@ -17,7 +17,7 @@ from accounts.models import Profile
 from . import business, naija, ops
 from .locks import locked_profile
 from .models import ActionReceipt, CampusGameLog, CampusProfile, VaultRun
-from .views import GAME_ACTIONS, GIST_EVENTS, MISSIONS, MOVES_PER_DAY
+from .views import GAME_ACTIONS, MISSIONS, MOVES_PER_DAY, apply_gist, gist_for
 
 SPAR_ENERGY = 15
 VAULT_ENERGY = 5
@@ -101,7 +101,8 @@ def build_state(user):
         elif profile.game_wallet + sp['wallet'] < 0:
             blocked = 'Not enough game cash.'
         buildings.append({'kind': 'spot', 'key': sp['key'], 'label': sp['label'], 'icon': sp['icon'],
-                          'hint': _fmt_effect(sp), 'blocked': blocked, 'tone': 'spot'})
+                          'hint': _fmt_effect(sp), 'blocked': blocked, 'tone': 'spot',
+                          'tag': f"📍 Local · {here_node['area']}"})
     for key, name, icon in ACTION_BUILDINGS:
         a = GAME_ACTIONS[key]
         blocked = ''
@@ -110,7 +111,7 @@ def build_state(user):
         elif profile.game_wallet < a['cost']:
             blocked = f"Need ₦{a['cost']:,}."
         buildings.append({'kind': 'action', 'key': key, 'label': name, 'icon': icon, 'hint': _fmt_effect(a),
-                          'blocked': blocked, 'tone': 'action'})
+                          'blocked': blocked, 'tone': 'action', 'tag': '🎒 Campus classic'})
     buildings += [
         {'kind': 'travel', 'key': 'travel', 'label': 'Motor park', 'icon': '🚏', 'hint': 'Travel to any state', 'blocked': '', 'tone': 'hub'},
         {'kind': 'contracts', 'key': 'contracts', 'label': 'Contracts board', 'icon': '📋', 'hint': 'Daily and weekly rewards', 'blocked': '', 'tone': 'hub'},
@@ -140,7 +141,7 @@ def build_state(user):
 
     contracts = ops.todays_contracts(user)
     biz = business.view(user, profile, rank['index'], today)
-    gist = GIST_EVENTS[(profile.game_day - 1) % len(GIST_EVENTS)]
+    gist = gist_for(profile)
     mission = MISSIONS[(profile.game_day - 1) % len(MISSIONS)]
     zone = here_node['zone']
     return {
@@ -166,7 +167,8 @@ def build_state(user):
                      'cards': [{k: c[k] for k in ('key', 'name', 'icon', 'cost', 'owned', 'level', 'pending', 'daily', 'locked', 'rank', 'maxed', 'upgrade_cost', 'can_afford')} for c in biz['cards']]},
         'gist': {'title': gist['title'], 'scene': gist['scene'], 'room': gist['room'], 'bubbles': gist['bubbles'],
                  'choices': [{'key': c['key'], 'label': c['label'], 'effect': c['effect'],
-                              'community': c['community'], 'wellbeing': c['wellbeing']} for c in gist['choices']]},
+                              'community': c['community'], 'wellbeing': c['wellbeing'],
+                              'wallet': c['wallet'], 'energy': c['energy']} for c in gist['choices']]},
     }
 
 
@@ -200,14 +202,7 @@ def _apply_action(profile, key):
     return True, story, delta
 
 
-def _apply_gist(profile, choice_key):
-    gist = GIST_EVENTS[(profile.game_day - 1) % len(GIST_EVENTS)]
-    c = next((i for i in gist['choices'] if i['key'] == choice_key), None)
-    if not c:
-        return False, 'Choose one of the replies.', 0
-    profile.community = min(100, profile.community + c['community'])
-    profile.wellbeing = min(100, profile.wellbeing + c['wellbeing'])
-    return True, c['story'], 0
+# Chat-corner logic lives in views.py so the HQ page and the game API behave identically.
 
 
 def _score(secret, guess):
@@ -346,7 +341,7 @@ def _run_action(request, user, profile, data):
             ok, msg, delta = _vault_start(request, profile, user)
             code = 'vault_start'
         else:
-            ok, msg, delta = _apply_gist(profile, str(data.get('key', '')))
+            ok, msg, delta = apply_gist(profile, str(data.get('key', '')))
             code = 'gist_' + str(data.get('key', ''))
         if ok:
             _spend_move(profile, user, code, msg, delta)
