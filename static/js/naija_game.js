@@ -291,30 +291,87 @@ function openGame(g) {
   $('nl-panel').innerHTML = `<div class="nl-head"><button class="nl-btn alt" data-arc-back>← All games</button><h3 style="font-size:1rem">${g.icon} ${esc(g.name)}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div><iframe class="nl-frame" src="${g.url}?embed=1" title="${esc(g.name)}"></iframe>`;
 }
 function openSpar() { spar.round = 0; spar.hits = 0; spar.run = false; spar.msg = ''; renderSpar(); }
+const SPAR_OPP = [
+  { name: 'Mighty Musa', trunks: '#dc2626', skin: '#8d5524', zone: .20, speed: 1.0 },
+  { name: 'Sule Thunder', trunks: '#7c3aed', skin: '#a9713d', zone: .16, speed: 1.35 },
+  { name: 'Champion Ade', trunks: '#f59e0b', skin: '#6b3f1d', zone: .12, speed: 1.7 },
+];
+const sparFx = { kind: '', t: 0, shake: 0 };
+// While a punch result is on screen the ring still shows the opponent just fought.
+function sparOpp() { const i = (!spar.run && sparFx.kind) ? spar.round - 1 : spar.round; return SPAR_OPP[Math.max(0, Math.min(2, i))]; }
 function renderSpar() {
-  const done = spar.round >= 3;
-  openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .6rem">Padded gloves, soft ring, no injuries. Stop the glove inside the green zone to land a hit. Costs 1 move and 15 energy.</p>
-    <div style="position:relative;height:34px;background:#111827;border:1px solid #334155"><div style="position:absolute;left:41%;width:18%;top:0;bottom:0;background:rgba(74,222,128,.35);border-left:2px solid #4ade80;border-right:2px solid #4ade80"></div><div id="spar-m" style="position:absolute;top:2px;bottom:2px;width:12px;left:0;background:#f5a524"></div></div>
-    <p class="nl-hint">${esc(tr('round'))} ${Math.min(3, spar.round + (spar.run ? 1 : 0))}/3 · ${esc(tr('hits'))}: ${spar.hits}</p><p class="nl-hint" style="color:#fff">${esc(spar.msg)}</p>
-    <div style="margin-top:.6rem">${done ? `<button class="nl-btn" data-spar-start>${esc(tr('again'))}</button>` : spar.run ? `<button class="nl-btn" data-spar-go>${esc(tr('punch'))}</button>` : `<button class="nl-btn" data-spar-start>${esc(tr('start'))}</button>`}</div>`);
-  if (spar.run) loopSpar();
+  const done = spar.round >= 3, o = sparOpp(), z = o.zone * 100, left = 50 - z / 2;
+  const verdict = done ? (spar.hits === 3 ? '🏆 KNOCKOUT! You beat all three!' : spar.hits ? `🥊 You landed ${spar.hits} of 3 punches.` : 'No clean hits this time. Try again!') : '';
+  openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .5rem">Soft ring, padded gloves, no injuries. Tap PUNCH when the marker is in the green zone. 3 rounds, 3 opponents. Costs 1 move and 15 energy, entry ₦500, up to ₦3,000 prize.</p>
+    <canvas id="spar-cv" width="480" height="260" style="width:100%;display:block;border:1px solid #334155;background:#0b1220;touch-action:manipulation"></canvas>
+    <div style="position:relative;height:30px;margin-top:.5rem;background:#111827;border:1px solid #334155"><div style="position:absolute;left:${left}%;width:${z}%;top:0;bottom:0;background:rgba(74,222,128,.35);border-left:2px solid #4ade80;border-right:2px solid #4ade80"></div><div id="spar-m" style="position:absolute;top:2px;bottom:2px;width:12px;left:0;background:#f5a524"></div></div>
+    <p class="nl-hint" style="margin:.4rem 0 0">${esc(tr('round'))} ${Math.min(3, spar.round + (spar.run ? 1 : 0))}/3 · vs ${esc(o.name)} · ${esc(tr('hits'))}: ${spar.hits}</p>
+    <p class="nl-hint" style="color:#fff;min-height:1.2em;margin:.2rem 0">${esc(done ? verdict + ' ' + spar.msg : spar.msg)}</p>
+    <div style="margin-top:.4rem">${done ? `<button class="nl-btn" data-spar-start>${esc(tr('again'))}</button>` : spar.run ? `<button class="nl-btn" data-spar-go style="width:100%;padding:.9rem;font-size:1.2rem">👊 ${esc(tr('punch'))}</button>` : `<button class="nl-btn" data-spar-start style="width:100%;padding:.8rem">${esc(spar.round ? 'Next round' : tr('start'))}</button>`}</div>`);
+  const cv2 = $('spar-cv'); if (cv2) cv2.addEventListener('pointerdown', () => { if (spar.run) sparPunch(); });
+  loopSpar();
+}
+function sparBoxer(c, x, y, face, skin, trunks, glove, t, punch, hurt) {
+  const bob = Math.sin(t * 5 + (face > 0 ? 0 : 1.7)) * 3, k = hurt ? -face * 14 * hurt : 0, px = x + k;
+  c.save(); c.translate(px, y + bob); c.scale(face, 1);
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 70 - bob, 30, 8, 0, 0, 7); c.fill();
+  c.fillStyle = skin; c.fillRect(-14, 32, 10, 34); c.fillRect(4, 32, 10, 34);                     // legs
+  c.fillStyle = trunks; c.fillRect(-18, 18, 36, 20);                                              // trunks
+  c.fillStyle = skin; c.fillRect(-16, -22, 32, 42);                                               // torso
+  c.beginPath(); c.arc(0, -34, 14, 0, 7); c.fill();                                               // head
+  c.fillStyle = '#17120e'; c.beginPath(); c.arc(0, -38, 14, Math.PI, 0); c.fill();
+  c.fillStyle = '#fff'; c.fillRect(4, -36, 4, 4);                                                 // eye
+  const reach = punch ? 34 + 26 * punch : 12;                                                      // front arm
+  c.fillStyle = skin; c.fillRect(8, -12, reach, 9);
+  c.fillStyle = glove; c.beginPath(); c.arc(8 + reach + 6, -8, 11, 0, 7); c.fill();
+  c.fillStyle = skin; c.fillRect(-4, -8, 16, 9); c.fillStyle = glove; c.beginPath(); c.arc(16, 0, 10, 0, 7); c.fill(); // guard glove
+  c.restore();
+}
+function drawSpar(c, W2, H2, t) {
+  const g = c.createLinearGradient(0, 0, 0, H2); g.addColorStop(0, '#1e1b4b'); g.addColorStop(1, '#0f172a'); c.fillStyle = g; c.fillRect(0, 0, W2, H2);
+  c.fillStyle = '#111827'; for (let i = 0; i < 26; i++) { const x = i * 20 + 6, h = 18 + (i * 7) % 12; c.beginPath(); c.arc(x, 44 - h / 3, 8, 0, 7); c.fill(); c.fillRect(x - 9, 44 - h / 3, 18, h); }   // crowd
+  c.fillStyle = '#e2e8f0'; for (let i = 0; i < 9; i++) { c.globalAlpha = .5 + .5 * Math.sin(t * 3 + i); c.fillRect(30 + i * 52, 10 + (i % 3) * 8, 3, 3); } c.globalAlpha = 1;   // camera flashes
+  const fy = 150; c.fillStyle = '#2a4365'; c.beginPath(); c.moveTo(40, fy); c.lineTo(W2 - 40, fy); c.lineTo(W2 - 10, H2 - 6); c.lineTo(10, H2 - 6); c.closePath(); c.fill();   // canvas floor
+  c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.strokeRect(70, fy + 14, W2 - 140, H2 - fy - 34);
+  ['#ef4444', '#f8fafc', '#3b82f6'].forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(40, fy - 70 + i * 22); c.lineTo(W2 - 40, fy - 70 + i * 22); c.stroke(); });   // ropes
+  [40, W2 - 40].forEach(x => { c.fillStyle = '#475569'; c.fillRect(x - 6, fy - 84, 12, 90); c.fillStyle = '#ef4444'; c.fillRect(x - 6, fy - 84, 12, 12); });   // posts
+  const o = sparOpp(), f = sparFx, atk = f.kind === 'hit' || f.kind === 'miss' ? Math.sin(Math.min(1, f.t / .35) * Math.PI) : 0;
+  sparBoxer(c, 130, fy - 36, 1, '#a9713d', '#008751', '#16a34a', t, atk, f.kind === 'counter' ? Math.sin(Math.min(1, f.t / .4) * Math.PI) : 0);
+  sparBoxer(c, W2 - 130, fy - 36, -1, o.skin, o.trunks, '#dc2626', t + 1, f.kind === 'counter' ? Math.sin(Math.min(1, f.t / .4) * Math.PI) : 0, f.kind === 'hit' ? Math.sin(Math.min(1, f.t / .4) * Math.PI) : 0);
+  c.font = '800 13px Rajdhani,system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd36b'; c.fillText((S.stats.callsign || 'YOU').toUpperCase().slice(0, 12), 130, H2 - 16); c.fillText(o.name.toUpperCase(), W2 - 130, H2 - 16);
+  for (let i = 0; i < 3; i++) { c.fillStyle = i < spar.hits ? '#4ade80' : 'rgba(255,255,255,.2)'; c.fillRect(W2 - 220 + i * 22, 8, 18, 8); }     // punches landed
+  if (f.kind && f.t < 1) {
+    c.globalAlpha = 1 - f.t; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#000';
+    const txt = f.kind === 'hit' ? 'POW!' : f.kind === 'miss' ? 'MISS' : 'OOF', col = f.kind === 'hit' ? '#facc15' : '#f87171', y = 110 - f.t * 30;
+    c.font = '900 40px Rajdhani,system-ui,sans-serif'; c.strokeText(txt, W2 / 2, y); c.fillStyle = col; c.fillText(txt, W2 / 2, y);
+    if (f.kind === 'hit') for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, r = 24 + f.t * 46; c.fillStyle = '#fde047'; c.fillRect(W2 - 150 + Math.cos(a) * r, 96 + Math.sin(a) * r, 5, 5); }
+    c.globalAlpha = 1;
+  }
 }
 function loopSpar() {
-  cancelAnimationFrame(spar.raf);
-  const tick = ts => { const m = $('spar-m'); if (!m || !spar.run) return; const dt = Math.min(.05, (ts - spar.last) / 1000 || 0); spar.last = ts; spar.pos += spar.dir * dt * (0.9 + spar.round * .35); if (spar.pos > 1) { spar.pos = 1; spar.dir = -1; } if (spar.pos < 0) { spar.pos = 0; spar.dir = 1; } m.style.left = `calc(${spar.pos * 100}% - ${spar.pos * 12}px)`; spar.raf = requestAnimationFrame(tick); };
+  cancelAnimationFrame(spar.raf); spar.last = 0;
+  const tick = ts => {
+    const m = $('spar-m'), cv2 = $('spar-cv'); if (!m || !cv2) return;
+    const dt = Math.min(.05, (ts - spar.last) / 1000 || 0); spar.last = ts;
+    if (spar.run) { spar.pos += spar.dir * dt * 0.9 * sparOpp().speed; if (spar.pos > 1) { spar.pos = 1; spar.dir = -1; } if (spar.pos < 0) { spar.pos = 0; spar.dir = 1; } m.style.left = `calc(${spar.pos * 100}% - ${spar.pos * 12}px)`; }
+    sparFx.t += dt; drawSpar(cv2.getContext('2d'), cv2.width, cv2.height, ts / 1000);
+    spar.raf = requestAnimationFrame(tick);
+  };
   spar.raf = requestAnimationFrame(tick);
 }
-function sparStart() { if (spar.round >= 3) { spar.round = 0; spar.hits = 0; } spar.run = true; spar.pos = 0; spar.dir = 1; spar.msg = ''; renderSpar(); }
+function sparStart() { if (spar.round >= 3) { spar.round = 0; spar.hits = 0; } spar.run = true; spar.pos = 0; spar.dir = 1; spar.msg = ''; sparFx.kind = ''; renderSpar(); }
 async function sparPunch() {
   if (!spar.run) return;
-  spar.run = false; cancelAnimationFrame(spar.raf);
-  const hit = spar.pos > .41 && spar.pos < .59; if (hit) spar.hits++; spar.round++;
-  spar.msg = hit ? 'Clean hit! The crowd cheers.' : 'Missed! The coach laughs kindly.';
+  spar.run = false;
+  const z = sparOpp().zone, hit = spar.pos > .5 - z / 2 && spar.pos < .5 + z / 2;
+  if (hit) spar.hits++; spar.round++;
+  sparFx.kind = hit ? 'hit' : 'miss'; sparFx.t = 0;
+  spar.msg = hit ? 'Clean hit! The crowd goes wild.' : 'Missed! ' + SPAR_OPP[Math.min(2, spar.round - 1)].name + ' dodged it.';
   if (spar.round >= 3) {
     const res = await act({ type: 'spar', hits: spar.hits }, true);
     spar.msg = res ? res.message : spar.msg;
   }
-  renderSpar();
+  const keepFx = { kind: sparFx.kind, t: sparFx.t }; renderSpar(); sparFx.kind = keepFx.kind; sparFx.t = 0;
 }
 
 // Vault heist puzzle: crack a 4-digit code (digits never repeat). A cartoon heist with fictional cash.
