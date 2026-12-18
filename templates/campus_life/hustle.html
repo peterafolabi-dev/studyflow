@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Naija Hustle · a Lagos life-sim</title>
+<title>Naija Life: Lagos Story</title>
 <style>
 :root{--bg:#0b1220;--card:#111a2e;--card2:#16213a;--line:#23324f;--tx:#e8eefc;--mut:#93a4c3;--g:#22c55e;--a:#f5a524;--r:#f87171;--b:#38bdf8;--p:#e879f9}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -47,7 +47,7 @@ h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0}
 <body>
 <div class="wrap">
   <div class="flag"></div>
-  <div class="top"><h1>🇳🇬 Naija Hustle <span style="color:var(--mut);font-weight:500;font-size:.8rem">· Lagos life-sim prototype</span></h1><div id="chips" class="top" style="gap:6px"></div></div>
+  <div class="top"><h1>🇳🇬 Naija Life: Lagos Story <span style="color:var(--mut);font-weight:500;font-size:.8rem">· part of Naija Lifetype</span></h1><div id="chips" class="top" style="gap:6px"></div></div>
   <div id="app"></div>
   <p class="note">Game cash is pretend and has no cash value. Everything here is fictional comedy about Lagos life and all the characters are made up.</p>
 </div>
@@ -426,7 +426,7 @@ function begin(id) {
 function start() {
   G = null; $('app').innerHTML = ''; $('chips').innerHTML = '';
   const saved = load();
-  $('box').innerHTML = `<h2>🇳🇬 Naija Hustle</h2><p>Survive Lagos, rise from Mushin to Banana Island. Reach <b>${N(50000000)}</b> net worth and own the mansion. Don't go broke (-₦50,000), mad or sick.</p>
+  $('box').innerHTML = `<h2>🇳🇬 Naija Life: Lagos Story</h2><p>Survive Lagos, rise from Mushin to Banana Island. Reach <b>${N(50000000)}</b> net worth and own the mansion. Don't go broke (-₦50,000), mad or sick.</p>
   ${saved && !saved.over ? `<button class="ch" id="cont"><b>▶ Continue (Day ${saved.day}, ${CLASSES[saved.cls].name})</b><small>Net worth ${N(saved.cash + HOUSES[saved.house].value + RIDES[saved.ride].value + saved.bales * 40000)}</small></button>` : ''}
   <div class="cls">${Object.entries(CLASSES).map(([k, c]) => `<button class="ch" data-c="${k}"><b>${c.emoji} ${c.name} · ${c.mode}</b><small>${c.blurb}</small></button>`).join('')}</div>`;
   $('modal').classList.add('on');

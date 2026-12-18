@@ -70,7 +70,7 @@ def arcade_list():
         {'id': 'spar', 'section': 'naija', 'icon': '🥊', 'name': 'Boxing gym', 'blurb': f'Time your punches. Entry ₦{SPAR_FEE:,}, win up to ₦{SPAR_PAY * 3:,}. Uses 1 move.', 'url': ''},
         {'id': 'vault', 'section': 'naija', 'icon': '🏦', 'name': 'Vault heist puzzle', 'blurb': f'Crack a 4-digit code. Kit ₦{VAULT_FEE:,}, prize ₦{VAULT_REWARD:,}. Uses 1 move.', 'url': ''},
     ]
-    items.append({'id': 'hustle', 'section': 'naija', 'icon': '🇳🇬', 'name': 'Naija Hustle', 'blurb': 'Lagos life-sim: rise from Mushin to Banana Island. Pick a class, hustle, meet NPCs and survive random events.', 'url': reverse('campus_life_hustle')})
+    items.append({'id': 'hustle', 'section': 'naija', 'icon': '🇳🇬', 'name': 'Naija Life: Lagos Story', 'blurb': 'Part of Naija Life. Rise from Mushin to Banana Island: pick a class, hustle, meet NPCs and survive random events.', 'url': reverse('campus_life_hustle')})
     for slug, g in GAMES.items():
         items.append({'id': slug, 'section': 'zone', 'icon': g['icon'], 'name': g['name'], 'blurb': g['blurb'] + ' Earns XP.', 'url': reverse('arcade_game', args=[slug])})
     items.append({'id': 'classic', 'section': 'classic', 'icon': '🕹️', 'name': '2048, Memory Match and Speed Typer', 'blurb': 'The classic arcade corner. No limits, just for fun.', 'url': reverse('break_room')})

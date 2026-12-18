@@ -277,7 +277,7 @@ const reopen = { travel: openTravel, contracts: openContracts, gist: openGist, e
 /* ---------- mini-games ---------- */
 // Friendly sparring: stop the glove in the green zone. Cartoon padded gloves, nobody gets hurt.
 const spar = { round: 0, hits: 0, pos: 0, dir: 1, run: false, raf: 0, last: 0, msg: '' };
-const ARC_SEC = { naija: 'In Naija Life', zone: 'Study games (earn XP)', classic: 'Classic arcade' };
+const ARC_SEC = { naija: '🇳🇬 Naija Life games', zone: '📚 StudyFlow Game Zone · study games that earn XP (not part of Naija Life)', classic: '📚 StudyFlow classic arcade · just for fun (not part of Naija Life)' };
 function openArcade() {
   let html = head('🕹️ Naija Arcade') + '<p class="nl-hint" style="margin:0 0 .6rem">Every game on StudyFlow, in one place.</p>';
   for (const sec of Object.keys(ARC_SEC)) {
@@ -292,11 +292,11 @@ function openGame(g) {
 }
 function openSpar() { spar.round = 0; spar.hits = 0; spar.run = false; spar.msg = ''; renderSpar(); }
 const SPAR_OPP = [
-  { name: 'Mighty Musa', trunks: '#dc2626', skin: '#8d5524', zone: .20, speed: 1.0 },
-  { name: 'Sule Thunder', trunks: '#7c3aed', skin: '#a9713d', zone: .16, speed: 1.35 },
-  { name: 'Champion Ade', trunks: '#f59e0b', skin: '#6b3f1d', zone: .12, speed: 1.7 },
+  { name: 'Mighty Musa', trunks: '#dc2626', skin: '#8d5524', zone: .20, speed: 1.0, bulk: 1.15, beard: true },
+  { name: 'Sule Thunder', trunks: '#7c3aed', skin: '#a9713d', zone: .16, speed: 1.35, bulk: 1.25, beard: true },
+  { name: 'Champion Ade', trunks: '#f59e0b', skin: '#6b3f1d', zone: .12, speed: 1.7, bulk: 1.38, beard: true, belt: true },
 ];
-const sparFx = { kind: '', t: 0, shake: 0 };
+const sparFx = { kind: '', t: 0, bell: 0 };
 // While a punch result is on screen the ring still shows the opponent just fought.
 function sparOpp() { const i = (!spar.run && sparFx.kind) ? spar.round - 1 : spar.round; return SPAR_OPP[Math.max(0, Math.min(2, i))]; }
 function renderSpar() {
@@ -311,38 +311,67 @@ function renderSpar() {
   const cv2 = $('spar-cv'); if (cv2) cv2.addEventListener('pointerdown', () => { if (spar.run) sparPunch(); });
   loopSpar();
 }
-function sparBoxer(c, x, y, face, skin, trunks, glove, t, punch, hurt) {
-  const bob = Math.sin(t * 5 + (face > 0 ? 0 : 1.7)) * 3, k = hurt ? -face * 14 * hurt : 0, px = x + k;
-  c.save(); c.translate(px, y + bob); c.scale(face, 1);
+function sparBoxer(c, x, y, face, skin, trunks, glove, t, punch, hurt, o) {
+  o = o || {}; const bk = o.bulk || 1, bob = Math.sin(t * 5 + (face > 0 ? 0 : 1.7)) * 3, k = hurt ? -face * 14 * hurt : 0;
+  c.save(); c.translate(x + k, y + bob); c.scale(face * bk, bk);
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 70 - bob, 30, 8, 0, 0, 7); c.fill();
-  c.fillStyle = skin; c.fillRect(-14, 32, 10, 34); c.fillRect(4, 32, 10, 34);                     // legs
-  c.fillStyle = trunks; c.fillRect(-18, 18, 36, 20);                                              // trunks
-  c.fillStyle = skin; c.fillRect(-16, -22, 32, 42);                                               // torso
-  c.beginPath(); c.arc(0, -34, 14, 0, 7); c.fill();                                               // head
-  c.fillStyle = '#17120e'; c.beginPath(); c.arc(0, -38, 14, Math.PI, 0); c.fill();
-  c.fillStyle = '#fff'; c.fillRect(4, -36, 4, 4);                                                 // eye
-  const reach = punch ? 34 + 26 * punch : 12;                                                      // front arm
-  c.fillStyle = skin; c.fillRect(8, -12, reach, 9);
-  c.fillStyle = glove; c.beginPath(); c.arc(8 + reach + 6, -8, 11, 0, 7); c.fill();
-  c.fillStyle = skin; c.fillRect(-4, -8, 16, 9); c.fillStyle = glove; c.beginPath(); c.arc(16, 0, 10, 0, 7); c.fill(); // guard glove
+  c.fillStyle = skin; c.fillRect(-14, 32, 10, 34); c.fillRect(4, 32, 10, 34);                       // legs
+  c.fillStyle = '#fff'; c.fillRect(-14, 60, 10, 6); c.fillRect(4, 60, 10, 6);                       // boots
+  c.fillStyle = trunks; c.fillRect(-18, 18, 36, 20); c.fillStyle = '#fff'; c.fillRect(-18, 18, 36, 3);   // trunks + waistband
+  c.fillStyle = skin; c.beginPath(); c.moveTo(-20, -18); c.lineTo(20, -18); c.lineTo(16, 20); c.lineTo(-16, 20); c.closePath(); c.fill();   // torso (broad shoulders)
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(-1, -14, 2, 30); c.fillRect(-12, 0, 24, 2); c.fillRect(-12, 9, 24, 2);                        // abs
+  if (o.belt) { c.fillStyle = '#facc15'; c.fillRect(-18, 12, 36, 7); c.fillStyle = '#fff7ae'; c.fillRect(-5, 12, 10, 7); }               // champion belt
+  c.fillStyle = skin; c.beginPath(); c.arc(0, -34, 14, 0, 7); c.fill();                              // head
+  if (o.beard) { c.fillStyle = '#17120e'; c.beginPath(); c.arc(0, -29, 14, 0.15, Math.PI - 0.15); c.fill(); c.fillStyle = skin; c.fillRect(-6, -30, 12, 3); }
+  else { c.fillStyle = '#17120e'; c.beginPath(); c.arc(0, -38, 14, Math.PI, 0); c.fill(); }
+  c.fillStyle = '#fff'; c.fillRect(4, -37, 4, 3); c.fillStyle = '#000'; c.fillRect(6, -37, 2, 3);
+  const reach = punch ? 34 + 26 * punch : 12;
+  c.fillStyle = skin; c.fillRect(8, -12, reach, 10);
+  c.fillStyle = glove; c.beginPath(); c.arc(8 + reach + 6, -7, 12, 0, 7); c.fill();
+  c.fillStyle = skin; c.fillRect(-4, -8, 16, 10); c.fillStyle = glove; c.beginPath(); c.arc(16, 1, 11, 0, 7); c.fill();
   c.restore();
 }
+function sparPerson(c, x, y, col, skin, up, t, i) {          // a crowd member; arms go up when the crowd cheers
+  const hop = up ? Math.abs(Math.sin(t * 9 + i)) * 6 : 0; y -= hop;
+  c.fillStyle = col; c.fillRect(x - 8, y + 4, 16, 18); c.fillStyle = skin; c.beginPath(); c.arc(x, y - 3, 7, 0, 7); c.fill();
+  c.fillStyle = '#17120e'; c.beginPath(); c.arc(x, y - 5, 7, Math.PI, 0); c.fill();
+  c.fillStyle = skin; if (up) { c.fillRect(x - 12, y - 14, 4, 18); c.fillRect(x + 8, y - 14, 4, 18); } else { c.fillRect(x - 11, y + 6, 3, 10); c.fillRect(x + 8, y + 6, 3, 10); }
+}
+function sparRef(c, x, y, t, wave) {
+  c.save(); c.translate(x, y); const sway = Math.sin(t * 2) * 2;
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 62, 18, 6, 0, 0, 7); c.fill();
+  c.fillStyle = '#111827'; c.fillRect(-9, 30, 7, 32); c.fillRect(2, 30, 7, 32);
+  for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#111' : '#fff'; c.fillRect(-12, -14 + i * 7, 24, 7); }   // striped shirt
+  c.fillStyle = '#a9713d'; c.beginPath(); c.arc(sway, -26, 10, 0, 7); c.fill();
+  c.fillStyle = '#17120e'; c.beginPath(); c.arc(sway, -29, 10, Math.PI, 0); c.fill();
+  c.fillStyle = '#111'; c.fillRect(-6 + sway, -17, 12, 4);                                                    // bow tie
+  c.fillStyle = '#a9713d'; c.fillRect(-17, -10, 5, 18);
+  if (wave) { c.fillRect(12, -34 - wave * 6, 5, 30); } else { c.fillRect(12, -10, 5, 18); }                  // right arm up to declare the winner
+  c.restore();
+}
+const CROWD = Array.from({ length: 16 }, (_, i) => ({ x: 22 + i * 29, col: ['#ef4444', '#22c55e', '#3b82f6', '#f59e0b', '#a855f7', '#ec4899'][i % 6], skin: ['#8d5524', '#a9713d', '#6b3f1d', '#c68642'][i % 4] }));
+const CHANTS = ['Oya jab am!', 'Ehen! Show them!', 'Na you!', 'Dodge! Dodge!', 'Abeg hit am!', 'Champion!'];
 function drawSpar(c, W2, H2, t) {
+  const f = sparFx, o = sparOpp(), cheer = (f.kind === 'hit' && f.t < 1.4) || (spar.round >= 3 && spar.hits >= 2);
   const g = c.createLinearGradient(0, 0, 0, H2); g.addColorStop(0, '#1e1b4b'); g.addColorStop(1, '#0f172a'); c.fillStyle = g; c.fillRect(0, 0, W2, H2);
-  c.fillStyle = '#111827'; for (let i = 0; i < 26; i++) { const x = i * 20 + 6, h = 18 + (i * 7) % 12; c.beginPath(); c.arc(x, 44 - h / 3, 8, 0, 7); c.fill(); c.fillRect(x - 9, 44 - h / 3, 18, h); }   // crowd
-  c.fillStyle = '#e2e8f0'; for (let i = 0; i < 9; i++) { c.globalAlpha = .5 + .5 * Math.sin(t * 3 + i); c.fillRect(30 + i * 52, 10 + (i % 3) * 8, 3, 3); } c.globalAlpha = 1;   // camera flashes
-  const fy = 150; c.fillStyle = '#2a4365'; c.beginPath(); c.moveTo(40, fy); c.lineTo(W2 - 40, fy); c.lineTo(W2 - 10, H2 - 6); c.lineTo(10, H2 - 6); c.closePath(); c.fill();   // canvas floor
+  c.fillStyle = '#e2e8f0'; for (let i = 0; i < 9; i++) { c.globalAlpha = .5 + .5 * Math.sin(t * 3 + i); c.fillRect(30 + i * 52, 6 + (i % 3) * 6, 3, 3); } c.globalAlpha = 1;
+  CROWD.forEach((p, i) => sparPerson(c, p.x, 52 + (i % 2) * 6, p.col, p.skin, cheer, t, i));              // crowd behind the ropes
+  const fy = 150; c.fillStyle = '#2a4365'; c.beginPath(); c.moveTo(40, fy); c.lineTo(W2 - 40, fy); c.lineTo(W2 - 10, H2 - 6); c.lineTo(10, H2 - 6); c.closePath(); c.fill();
   c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.strokeRect(70, fy + 14, W2 - 140, H2 - fy - 34);
-  ['#ef4444', '#f8fafc', '#3b82f6'].forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(40, fy - 70 + i * 22); c.lineTo(W2 - 40, fy - 70 + i * 22); c.stroke(); });   // ropes
-  [40, W2 - 40].forEach(x => { c.fillStyle = '#475569'; c.fillRect(x - 6, fy - 84, 12, 90); c.fillStyle = '#ef4444'; c.fillRect(x - 6, fy - 84, 12, 12); });   // posts
-  const o = sparOpp(), f = sparFx, atk = f.kind === 'hit' || f.kind === 'miss' ? Math.sin(Math.min(1, f.t / .35) * Math.PI) : 0;
-  sparBoxer(c, 130, fy - 36, 1, '#a9713d', '#008751', '#16a34a', t, atk, f.kind === 'counter' ? Math.sin(Math.min(1, f.t / .4) * Math.PI) : 0);
-  sparBoxer(c, W2 - 130, fy - 36, -1, o.skin, o.trunks, '#dc2626', t + 1, f.kind === 'counter' ? Math.sin(Math.min(1, f.t / .4) * Math.PI) : 0, f.kind === 'hit' ? Math.sin(Math.min(1, f.t / .4) * Math.PI) : 0);
-  c.font = '800 13px Rajdhani,system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd36b'; c.fillText((S.stats.callsign || 'YOU').toUpperCase().slice(0, 12), 130, H2 - 16); c.fillText(o.name.toUpperCase(), W2 - 130, H2 - 16);
-  for (let i = 0; i < 3; i++) { c.fillStyle = i < spar.hits ? '#4ade80' : 'rgba(255,255,255,.2)'; c.fillRect(W2 - 220 + i * 22, 8, 18, 8); }     // punches landed
+  ['#ef4444', '#f8fafc', '#3b82f6'].forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(40, fy - 70 + i * 22); c.lineTo(W2 - 40, fy - 70 + i * 22); c.stroke(); });
+  [40, W2 - 40].forEach(x => { c.fillStyle = '#475569'; c.fillRect(x - 6, fy - 84, 12, 90); c.fillStyle = '#ef4444'; c.fillRect(x - 6, fy - 84, 12, 12); });
+  const hitA = f.kind === 'hit' ? Math.sin(Math.min(1, f.t / .4) * Math.PI) : 0, atk = (f.kind === 'hit' || f.kind === 'miss') ? Math.sin(Math.min(1, f.t / .35) * Math.PI) : 0;
+  const ctr = f.kind === 'miss' ? Math.sin(Math.min(1, Math.max(0, f.t - .3) / .4) * Math.PI) : 0;       // after a miss the opponent counters
+  sparRef(c, W2 / 2, fy - 50, t, spar.round >= 3 ? (spar.hits >= 2 ? 1 : 0) : 0);
+  sparBoxer(c, 120, fy - 36, 1, '#a9713d', '#008751', '#16a34a', t, atk, ctr, { bulk: 1 });
+  sparBoxer(c, W2 - 120, fy - 36, -1, o.skin, o.trunks, '#dc2626', t + 1, ctr, hitA, o);
+  c.font = '800 13px Rajdhani,system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd36b'; c.fillText((S.stats.callsign || 'YOU').toUpperCase().slice(0, 12), 120, H2 - 16); c.fillText(o.name.toUpperCase(), W2 - 120, H2 - 16);
+  for (let i = 0; i < 3; i++) { c.fillStyle = i < spar.hits ? '#4ade80' : 'rgba(255,255,255,.2)'; c.fillRect(W2 - 220 + i * 22, 8, 18, 8); }
+  if (cheer) { const ch = CHANTS[(spar.round + spar.hits) % CHANTS.length]; c.font = '700 14px system-ui,sans-serif'; c.fillStyle = 'rgba(255,255,255,.92)'; c.textAlign = 'left'; c.fillText('📣 ' + ch, 14, 16); c.textAlign = 'center'; }
+  if (spar.run && f.bell > 0) { c.globalAlpha = Math.min(1, f.bell); c.font = '900 34px Rajdhani,system-ui,sans-serif'; c.lineWidth = 5; c.strokeStyle = '#000'; const txt = '🔔 ROUND ' + (spar.round + 1); c.strokeText(txt, W2 / 2, 96); c.fillStyle = '#fde047'; c.fillText(txt, W2 / 2, 96); c.globalAlpha = 1; }
   if (f.kind && f.t < 1) {
     c.globalAlpha = 1 - f.t; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#000';
-    const txt = f.kind === 'hit' ? 'POW!' : f.kind === 'miss' ? 'MISS' : 'OOF', col = f.kind === 'hit' ? '#facc15' : '#f87171', y = 110 - f.t * 30;
+    const txt = f.kind === 'hit' ? 'POW!' : 'MISS', col = f.kind === 'hit' ? '#facc15' : '#f87171', y = 118 - f.t * 30;
     c.font = '900 40px Rajdhani,system-ui,sans-serif'; c.strokeText(txt, W2 / 2, y); c.fillStyle = col; c.fillText(txt, W2 / 2, y);
     if (f.kind === 'hit') for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, r = 24 + f.t * 46; c.fillStyle = '#fde047'; c.fillRect(W2 - 150 + Math.cos(a) * r, 96 + Math.sin(a) * r, 5, 5); }
     c.globalAlpha = 1;
@@ -354,12 +383,12 @@ function loopSpar() {
     const m = $('spar-m'), cv2 = $('spar-cv'); if (!m || !cv2) return;
     const dt = Math.min(.05, (ts - spar.last) / 1000 || 0); spar.last = ts;
     if (spar.run) { spar.pos += spar.dir * dt * 0.9 * sparOpp().speed; if (spar.pos > 1) { spar.pos = 1; spar.dir = -1; } if (spar.pos < 0) { spar.pos = 0; spar.dir = 1; } m.style.left = `calc(${spar.pos * 100}% - ${spar.pos * 12}px)`; }
-    sparFx.t += dt; drawSpar(cv2.getContext('2d'), cv2.width, cv2.height, ts / 1000);
+    sparFx.t += dt; sparFx.bell = Math.max(0, sparFx.bell - dt); drawSpar(cv2.getContext('2d'), cv2.width, cv2.height, ts / 1000);
     spar.raf = requestAnimationFrame(tick);
   };
   spar.raf = requestAnimationFrame(tick);
 }
-function sparStart() { if (spar.round >= 3) { spar.round = 0; spar.hits = 0; } spar.run = true; spar.pos = 0; spar.dir = 1; spar.msg = ''; sparFx.kind = ''; renderSpar(); }
+function sparStart() { if (spar.round >= 3) { spar.round = 0; spar.hits = 0; } spar.run = true; spar.pos = 0; spar.dir = 1; spar.msg = ''; sparFx.kind = ''; sparFx.bell = 1.2; renderSpar(); }
 async function sparPunch() {
   if (!spar.run) return;
   spar.run = false;
