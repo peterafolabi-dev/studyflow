@@ -98,7 +98,7 @@ function buildScene() {
     const onH = r() < .5;
     const x = onH ? 150 + r() * (W - 300) : ROAD_X[Math.floor(r() * 3)] + (r() - .5) * 40;
     const y = onH ? ROAD_Y[Math.floor(r() * 3)] + (r() - .5) * 40 : 150 + r() * (H - 300);
-    npcs.push({ x, y, tx: x, ty: y, wait: r() * 3, hue: Math.floor(r() * 360), skin: ['#8d5524', '#c68642', '#a9713d', '#e0ac69'][i % 4], step: r() * 6, say: '', sayT: 0 });
+    npcs.push({ x, y, tx: x, ty: y, wait: r() * 3, hue: Math.floor(r() * 360), skin: ['#8d5524', '#c68642', '#a9713d', '#e0ac69'][i % 4], step: r() * 6, say: '', sayT: 0, who: NPC_FOLK[i % NPC_FOLK.length] });
   }
   P.x = SPAWN.x; P.y = SPAWN.y;
   // Put the player back where they last stood, if that spot is still open ground in this place.
@@ -168,7 +168,7 @@ function findNear() {
 /* ---------- interact ---------- */
 async function interact() {
   if (!near || busy || $('nl-ov').classList.contains('on')) return;
-  if (near.type === 'npc') { const n = near.n; n.say = say(); n.sayT = 3.5; return; }
+  if (near.type === 'npc') return openNpcChat(near.n);
   const b = near.b;
   if (b.kind === 'travel') return openTravel();
   if (b.kind === 'contracts') return openContracts();
@@ -240,6 +240,71 @@ function showPlace() {
   const p = $('h-place'); p.querySelector('h2').textContent = `${S.place.icon} ${S.place.name}`;
   p.querySelector('p').textContent = `${S.place.state}${S.place.area && S.place.area !== S.place.name ? ' · ' + S.place.area : ''} · ${S.place.vibe}`;
   p.style.opacity = 1; clearTimeout(showPlace.t); showPlace.t = setTimeout(() => p.style.opacity = 0, 4500);
+}
+
+/* ---------- chat with people in town (replies are written in the game; nothing you type leaves your phone) ---------- */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const NPC_FOLK = [
+  { name: 'Mama Chidi', icon: '👩🏾‍🍳', role: 'Mama put seller', tip: 'Chop before you read o. Empty belly no dey hold sense. My jollof na ₦700 only.' },
+  { name: 'Bayo', icon: '🏍️', role: 'Okada rider', tip: 'Abeg know your route. Lagos traffic no dey look face.' },
+  { name: 'Aisha', icon: '📚', role: 'Final-year student', tip: 'Start your past questions early. Na those ones dey save person.' },
+  { name: 'Emeka', icon: '📱', role: 'Phone repairer', tip: 'Small small hustle fit grow big. I start with one screwdriver.' },
+  { name: 'Tunde', icon: '⚽', role: 'Football fan', tip: 'Make you rest well. Even Super Eagles need substitution.' },
+  { name: 'Hajia Zainab', icon: '🧕🏾', role: 'Provision shop owner', tip: 'Save small every day. Many drops make river.' },
+  { name: 'Chinedu', icon: '💻', role: 'Coding student', tip: 'Build one small project every week. Show am to people.' },
+  { name: 'Blessing', icon: '💇🏾‍♀️', role: 'Hair stylist', tip: 'Be kind to customers, they go bring more customers.' },
+  { name: 'Uncle Sam', icon: '🚕', role: 'Bolt driver', tip: 'No rush the road. Better late than the late.' },
+];
+const CHAT_RULES = [
+  [/\b(hi|hello|hey|good (morning|afternoon|evening)|how far|wetin dey|sup)\b/, n => [`Ehen! ${n.name} here. How far? Wetin bring you this side?`, `Hello o! Na ${n.role.toLowerCase()} be my work. How body?`]],
+  [/\b(how (are|r) you|how body|how you dey|how you doing)\b/, n => ['I dey try, thank God. Lagos no easy but we dey push. You nko?', 'Body dey inside cloth! And you?']],
+  [/\b(name|who are you|who be you)\b/, n => [`Dem call me ${n.name}. I be ${n.role.toLowerCase()}.`]],
+  [/\b(money|cash|broke|poor|rich|naira|salary|pay)\b/, n => ['Money dey, but you go work for am. Try the Contracts board and your businesses, small small e go add.', 'No be so for everybody o. Save small, spend with sense, and no join "get rich quick".']],
+  [/\b(job|work|hustle|business|gig|internship)\b/, n => [`${n.tip}`, 'Do the daily contracts and check My businesses for income. Hustle no get shame.']],
+  [/\b(school|exam|study|class|lecture|cgpa|gpa|test|assignment)\b/, n => ['Read small every day, no wait for last night. Use the flashcards and the study games.', 'Lecture hall dey that side. Go sit down, e go help your head.']],
+  [/\b(food|hungry|eat|chop|jollof|rice|suya)\b/, n => ['Hunger go make you dull. Eat something and your energy go rise.', 'Good food na power. Check the Mama put or the canteen for good food.']],
+  [/\b(tired|sleep|rest|energy|stress|stressed)\b/, n => ['Abeg rest. Hostel dey for resting. No burn yourself finish.', 'Even phone need charge. You too need rest.']],
+  [/\b(game|play|box|boxing|fight|vault|arcade)\b/, n => ['Boxing gym dey for the arcade o. Time your punches well, the champion no be joke!', 'Try the vault heist puzzle too, but think well before you guess.']],
+  [/\b(football|match|super eagles|arsenal|chelsea|man u|barca|real madrid)\b/, n => ['Football na life! Who you dey support? Make we no fight over am o.', 'Super Eagles go fly again, I just feel am.']],
+  [/\b(love|girlfriend|boyfriend|crush|relationship)\b/, n => ['Ah, love matter! Focus your books first, the heart go wait small.', 'Be good friend first, the rest go follow.']],
+  [/\b(where|direction|road|travel|state|lagos|abuja|minna)\b/, n => ['Use the Motor park to travel to any state. Choose well!', 'Walk around the plaza, many places dey for here. Check the map for corner.']],
+  [/\b(help|advice|tip|what should i do|guide)\b/, n => [`${n.tip}`]],
+  [/\b(thank|thanks|tanx|well done|nice)\b/, n => ['You are welcome! Na so we dey do for here.', 'No wahala! Come back anytime.']],
+  [/\b(bye|goodbye|later|see you|i dey go|go now)\b/, n => ['Go well! Make you waka safe.', 'Alright, till we meet again!']],
+  [/\b(joke|funny|laugh)\b/, n => ['Why the danfo no fit hide? Because everybody go shout "Oya enter!"', 'Lagos person tell Abuja person: "Traffic na our national sport!" Hahaha.']],
+];
+const CHAT_FALLBACK = n => [`${n.tip}`, 'Hmm, tell me more. I dey listen.', 'You get point o. Ask me about work, food, school or game.', 'Abeg, I no too understand, but na wa o! Try ask me about money, school or the games.'];
+function npcReply(n, text, last) {
+  const t = text.toLowerCase();
+  let pool = null;
+  const short = t.split(/\s+/).length <= 3;
+  for (const [i, [re, f]] of CHAT_RULES.entries()) if ((i > 0 || short) && re.test(t)) { pool = f(n.who); break; }
+  if (!pool) pool = CHAT_FALLBACK(n.who);
+  const opts = pool.filter(x => x !== last); return pick(opts.length ? opts : pool);
+}
+function openNpcChat(n) {
+  const w = n.who || NPC_FOLK[0], lines = []; let last = '';
+  const add = (from, msg) => { lines.push({ from, msg }); paint(); };
+  const paint = () => {
+    const box = document.getElementById('npc-log'); if (!box) return;
+    box.innerHTML = lines.map(l => `<div class="nl-bub" style="${l.from === 'me' ? 'margin-left:auto;background:rgba(245,165,36,.22);border-radius:14px 14px 4px 14px' : ''}"><small>${l.from === 'me' ? esc(S.stats.callsign || 'You') : esc(w.icon + ' ' + w.name)}</small>${esc(l.msg)}</div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  };
+  const send = txt => {
+    txt = String(txt || '').trim().slice(0, 140); if (!txt) return;
+    add('me', txt);
+    const typing = setTimeout(() => { last = npcReply(n, txt, last); add('npc', last); n.say = last.slice(0, 40); n.sayT = 2; }, 500 + Math.random() * 500);
+    openNpcChat.t = typing;
+  };
+  const chips = ['Hello!', 'How far?', 'Any advice?', 'Tell me a joke', 'Where can I eat?'];
+  openOv(head(`${w.icon} ${esc(w.name)} · ${esc(w.role)}`) +
+    `<div id="npc-log" class="nl-chat" style="max-height:46vh;overflow:auto"></div>
+     <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0">${chips.map(c => `<button class="nl-btn alt" data-npc-chip="${esc(c)}" style="font-size:.7rem;padding:.25rem .6rem">${esc(c)}</button>`).join('')}</div>
+     <form id="npc-form" style="display:flex;gap:.4rem"><input id="npc-in" maxlength="140" autocomplete="off" placeholder="Type a message…" style="flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(245,165,36,.4);border-radius:10px;color:#fff;padding:.5rem .7rem;font-size:16px"><button class="nl-btn" type="submit">Send</button></form>
+     <p class="nl-hint">${esc(w.name)} is a made-up character. Replies are written in the game, and nothing you type leaves your phone.</p>`);
+  add('npc', pick([`Ehen! ${w.name} here, ${w.role.toLowerCase()}. How far? Wetin you wan ask?`, `Hello o! I be ${w.name}. Make we gist small.`]));
+  document.getElementById('npc-form').onsubmit = e => { e.preventDefault(); const i = document.getElementById('npc-in'); send(i.value); i.value = ''; i.focus(); };
+  document.querySelectorAll('[data-npc-chip]').forEach(b => b.onclick = () => send(b.dataset.npcChip));
 }
 
 /* ---------- overlays ---------- */
@@ -649,7 +714,7 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get state() { return S; }, get scene() { return scene; }, P, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   requestAnimationFrame(frame);
 })();
