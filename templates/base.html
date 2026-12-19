@@ -95,6 +95,7 @@
     });
   </script>
 
+<style>/* Mobile standards: 16px inputs stop iOS zoom-on-focus; 44px minimum touch targets (WCAG 2.5.5 / Apple HIG) */@media (max-width:640px){input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{font-size:16px!important}header button,header a[href],#feedback-widget button,#ai-chat-widget>button,main button:not(.inline-btn),main a.btn,main a[class*=rounded]{min-height:44px;min-width:44px;display:inline-flex;align-items:center}footer a[href],main li>a[href],main a[href]:only-child{display:inline-block;padding-block:.45rem}[id*=menu] a[href]{min-height:44px;display:flex;align-items:center}#feedback-widget button{width:44px;height:44px}}</style>
 <style>@media (min-width:640px){#command-palette-trigger:not(:hover):not(:focus-visible) .cp-label{display:none}}body.mobile-menu-open #command-palette-trigger,body.mobile-menu-open #feedback-widget,body.mobile-menu-open #ai-chat-widget{display:none !important}</style>
 {% if request.GET.embed %}<style>body>header,body>footer,#ai-chat-widget,#feedback-widget,#command-palette-trigger,#page-help{display:none!important}body{min-height:0}</style>{% endif %}
 </head>
