@@ -21,7 +21,7 @@ function stripeTexture() {
 
 function makeBoxer({ skin, trunks, glove, bulk = 1, beard = false, belt = false, hair = false }) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const skinM = mat(skin, { roughness: .5 }), trunkM = mat(trunks), gloveM = mat(glove, { roughness: .35 });
+  const skinM = mat(skin, { roughness: .38, metalness: .04 }), trunkM = mat(trunks, { roughness: .45 }), gloveM = mat(glove, { roughness: .22, metalness: .15 });
   const add = (g, m, x, y, z, p = body) => { const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.castShadow = true; p.add(me); return me; };
   // legs and boots
   for (const z of [-.2, .2]) { add(new THREE.CylinderGeometry(.13 * bulk, .11 * bulk, .85, 12), skinM, 0, .45, z * bulk, root); add(new THREE.BoxGeometry(.34, .14, .2), mat('#f8fafc'), .06, .07, z * bulk, root); }
@@ -29,7 +29,10 @@ function makeBoxer({ skin, trunks, glove, bulk = 1, beard = false, belt = false,
   add(new THREE.CylinderGeometry(.36 * bulk, .4 * bulk, .38, 16), trunkM, 0, 1.0, 0);
   add(new THREE.CylinderGeometry(.4 * bulk, .4 * bulk, .06, 16), mat('#f8fafc'), 0, 1.2, 0);
   add(new THREE.CylinderGeometry(.5 * bulk, .34 * bulk, .78, 16), skinM, 0, 1.58, 0);
-  for (const z of [-.5, .5]) add(new THREE.SphereGeometry(.2 * bulk, 14, 12), skinM, 0, 1.88, z * bulk);
+  for (const z of [-.2, .2]) { const pc = add(new THREE.SphereGeometry(.2 * bulk, 14, 12), skinM, .3 * bulk, 1.72, z * bulk); pc.scale.set(.6, .8, 1); }   // pecs
+  for (let r = 0; r < 3; r++) for (const z of [-.1, .1]) { const ab = add(new THREE.SphereGeometry(.085 * bulk, 10, 8), skinM, .34 * bulk, 1.5 - r * .15, z * bulk); ab.scale.set(.5, .75, 1.05); }   // abs
+  add(new THREE.CylinderGeometry(.14 * bulk, .2 * bulk, .22, 12), skinM, 0, 2.0, 0);   // trapezius
+  for (const z of [-.5, .5]) add(new THREE.SphereGeometry(.24 * bulk, 16, 14), skinM, 0, 1.88, z * bulk);
   if (belt) { add(new THREE.CylinderGeometry(.42 * bulk, .42 * bulk, .12, 16), mat('#facc15', { metalness: .8, roughness: .25 }), 0, 1.22, 0); add(new THREE.BoxGeometry(.06, .2, .2), mat('#fff7ae', { metalness: .9, roughness: .2 }), .42 * bulk, 1.22, 0); }
   // head
   const head = new THREE.Group(); head.position.set(.02, 2.12, 0); body.add(head);
@@ -37,16 +40,18 @@ function makeBoxer({ skin, trunks, glove, bulk = 1, beard = false, belt = false,
   add(new THREE.CylinderGeometry(.1, .12, .12, 10), skinM, -.02, -.22, 0, head);
   if (beard) { const b = add(new THREE.SphereGeometry(.245, 18, 12, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), mat('#17120e', { roughness: .9 }), 0, -.02, 0, head); b.scale.set(1.02, .9, 1.02); }
   if (hair) add(new THREE.SphereGeometry(.25, 16, 10, 0, Math.PI * 2, 0, Math.PI * .5), mat('#17120e', { roughness: .9 }), 0, .03, 0, head);
-  for (const z of [-.1, .1]) add(new THREE.SphereGeometry(.03, 8, 8), mat('#111'), .22, .04, z, head);
+  for (const z of [-.1, .1]) { add(new THREE.SphereGeometry(.03, 8, 8), mat('#111'), .22, .04, z, head); const br = add(new THREE.BoxGeometry(.04, .025, .1), mat('#17120e'), .225, .1, z * 1.05, head); br.rotation.x = z * 1.4; }
+  const nose = add(new THREE.SphereGeometry(.04, 8, 8), skinM, .245, -.02, 0, head); nose.scale.set(1, 1.1, .9);
+  add(new THREE.BoxGeometry(.02, .02, .12), mat('#3b1d12'), .235, -.1, 0, head);
   // arms: pivot at shoulder, forearm stretches on punch
   const arms = [];
   for (const z of [-.5, .5]) {
     const piv = new THREE.Group(); piv.position.set(0, 1.88, z * bulk); body.add(piv);
     const arm = add(new THREE.CylinderGeometry(.09 * bulk, .08 * bulk, 1, 10), skinM, 0, 0, 0, piv); arm.rotation.z = Math.PI / 2;
-    const gl = add(new THREE.SphereGeometry(.2 * bulk, 16, 14), gloveM, 0, 0, 0, piv);
-    arms.push({ piv, arm, gl, z });
+    const gl = add(new THREE.SphereGeometry(.25 * bulk, 20, 16), gloveM, 0, 0, 0, piv); gl.scale.set(1.1, .95, 1); const cuff = add(new THREE.CylinderGeometry(.17 * bulk, .17 * bulk, .12, 12), mat('#f8fafc', { roughness: .5 }), 0, 0, 0, piv); cuff.rotation.z = Math.PI / 2;
+    arms.push({ piv, arm, gl, cuff, z });
   }
-  const setArm = (a, len, up, side) => { a.arm.scale.y = len; a.arm.position.x = len / 2; a.gl.position.x = len; a.piv.rotation.z = up; a.piv.rotation.y = side; };
+  const setArm = (a, len, up, side) => { a.arm.scale.y = len; a.arm.position.x = len / 2; a.gl.position.x = len; a.cuff.position.x = len - .22; a.piv.rotation.z = up; a.piv.rotation.y = side; };
   const api = {
     root, body, head, arms, setArm,
     pose(t, punch, hurt, win) {
@@ -90,6 +95,19 @@ export function createRing() {
   const rim = new THREE.PointLight('#60a5fa', 40, 18); rim.position.set(-6, 4, -4); scene.add(rim);
   const rim2 = new THREE.PointLight('#f97316', 36, 18); rim2.position.set(6, 4, -4); scene.add(rim2);
 
+  // stage light rig: coloured spot heads, visible beams and glow, like an arena broadcast
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const glow = (col, x, y, z, sc, op = 1) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: op })); sp.position.set(x, y, z); sp.scale.setScalar(sc); scene.add(sp); return sp; };
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(22, .18, .18), mat('#1f2937', { metalness: .7 })); truss.position.set(0, 8.2, -2); scene.add(truss);
+  const beams = [];
+  [-9, -5.4, -1.8, 1.8, 5.4, 9].forEach((x, i) => {
+    const col = i % 2 ? '#ef4444' : '#3b82f6';
+    glow(col, x, 8.1, -2, 2.4, .95);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 8.2, 24, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    cone.position.set(x * .55, 4.1, -2 + (i % 2 ? 1 : -1)); cone.rotation.z = (x * .55 - x) * .06; scene.add(cone); beams.push(cone);
+  });
+  const bokeh = [];
+  for (let i = 0; i < 70; i++) { const col = ['#fde68a', '#93c5fd', '#fca5a5', '#fff'][i % 4]; const b = glow(col, -13 + Math.random() * 26, 1.2 + Math.random() * 3.6, -7.5 - Math.random() * 5, .3 + Math.random() * .35, .55); b.userData.ph = Math.random() * 6; bokeh.push(b); }
   // ring
   const apron = new THREE.Mesh(new THREE.BoxGeometry(9.2, .5, 9.2), mat('#7f1d1d')); apron.position.y = -.25; apron.receiveShadow = true; scene.add(apron);
   const floor = new THREE.Mesh(new THREE.BoxGeometry(8.6, .1, 8.6), [mat('#1e3a8a'), mat('#1e3a8a'), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: .8 }), mat('#1e3a8a'), mat('#1e3a8a'), mat('#1e3a8a')]); floor.position.y = .02; floor.receiveShadow = true; scene.add(floor);
@@ -151,10 +169,15 @@ export function createRing() {
     // crowd
     const cheer = (kind === 'hit' && fx.t < 1.6) || win;
     for (const g of crowd) { const u = g.userData, ph = t * (cheer ? 10 : 2.2) + u.s; g.position.y = (g.userData.base ??= g.position.y) + (cheer ? Math.abs(Math.sin(ph)) * .3 : Math.sin(ph) * .03); u.aL.rotation.z = cheer ? 2.7 + Math.sin(ph) * .3 : .1; u.aR.rotation.z = cheer ? -2.7 - Math.sin(ph) * .3 : -.1; u.aL.position.y = cheer ? 1.4 : .95; u.aR.position.y = cheer ? 1.4 : .95; }
+    beams.forEach((b, i) => { b.material.opacity = .06 + .03 * Math.sin(t * 1.4 + i) + (cheer ? .05 : 0); });
+    bokeh.forEach(b => { b.material.opacity = .35 + .35 * Math.sin(t * 3 + b.userData.ph) * (cheer ? 1.4 : 1); });
     // camera: gentle sway + hit shake
     shake = Math.max(0, shake - dt * 1.2);
-    cam.position.set(camBase.x + Math.sin(ct * .4) * .5 + (Math.random() - .5) * shake * .5, camBase.y + (Math.random() - .5) * shake * .4, camBase.z + (sp.run ? -.4 : 0));
-    cam.lookAt(0, 1.35, 0);
+    const intro = clamp((fx.bell || 0) / 1.2, 0, 1), ease = intro * intro * (3 - 2 * intro);   // 1 at the bell, easing to 0
+    const px = camBase.x + Math.sin(ct * .4) * .5 + (Math.random() - .5) * shake * .5, py = camBase.y + (Math.random() - .5) * shake * .4, pz = camBase.z + (sp.run ? -.4 : 0);
+    cam.position.set(lerp(px, 0.4, ease), lerp(py, 2.1, ease), lerp(pz, 3.3, ease));
+    cam.lookAt(lerp(0, 1.7, ease), lerp(1.35, 1.9, ease), 0);
+    cam.fov = lerp(42, 30, ease); cam.updateProjectionMatrix();
     renderer.render(scene, cam);
   }
   return { canvas, frame, resize, renderer, dispose() { renderer.dispose(); } };

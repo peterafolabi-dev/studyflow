@@ -361,7 +361,7 @@ function loadRing() {
   if (ring3dTried) return; ring3dTried = true;
   try {
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return;
-    import((window.NL_STATIC || '/static/js/') + 'ring3d.js?v=3').then(m => { ring3d = m.createRing(); if ($('spar-cv')) renderSpar(); }).catch(() => { ring3d = null; });
+    import((window.NL_STATIC || '/static/js/') + 'ring3d.js?v=4').then(m => { ring3d = m.createRing(); if ($('spar-cv')) renderSpar(); }).catch(() => { ring3d = null; });
   } catch (e) { ring3d = null; }
 }
 function openSpar() { spar.round = 0; spar.hits = 0; spar.run = false; spar.msg = ''; renderSpar(); loadRing(); }
