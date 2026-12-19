@@ -356,7 +356,15 @@ function openGame(g) {
   $('nl-panel').classList.add('wide');
   $('nl-panel').innerHTML = `<div class="nl-head"><button class="nl-btn alt" data-arc-back>← All games</button><h3 style="font-size:1rem">${g.icon} ${esc(g.name)}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div><iframe class="nl-frame" src="${g.url}?embed=1" title="${esc(g.name)}"></iframe>`;
 }
-function openSpar() { spar.round = 0; spar.hits = 0; spar.run = false; spar.msg = ''; renderSpar(); }
+let ring3d = null, ring3dTried = false;
+function loadRing() {
+  if (ring3dTried) return; ring3dTried = true;
+  try {
+    const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return;
+    import((window.NL_STATIC || '/static/js/') + 'ring3d.js?v=3').then(m => { ring3d = m.createRing(); if ($('spar-cv')) renderSpar(); }).catch(() => { ring3d = null; });
+  } catch (e) { ring3d = null; }
+}
+function openSpar() { spar.round = 0; spar.hits = 0; spar.run = false; spar.msg = ''; renderSpar(); loadRing(); }
 const SPAR_OPP = [
   { name: 'Mighty Musa', trunks: '#dc2626', skin: '#8d5524', zone: .20, speed: 1.0, bulk: 1.15, beard: true },
   { name: 'Sule Thunder', trunks: '#7c3aed', skin: '#a9713d', zone: .16, speed: 1.35, bulk: 1.25, beard: true },
@@ -369,12 +377,12 @@ function renderSpar() {
   const done = spar.round >= 3, o = sparOpp(), z = o.zone * 100, left = 50 - z / 2;
   const verdict = done ? (spar.hits === 3 ? '🏆 KNOCKOUT! You beat all three!' : spar.hits ? `🥊 You landed ${spar.hits} of 3 punches.` : 'No clean hits this time. Try again!') : '';
   openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .5rem">Soft ring, padded gloves, no injuries. Tap PUNCH when the marker is in the green zone. 3 rounds, 3 opponents. Costs 1 move and 15 energy, entry ₦500, up to ₦3,000 prize.</p>
-    <canvas id="spar-cv" width="480" height="260" style="width:100%;display:block;border:1px solid #334155;background:#0b1220;touch-action:manipulation"></canvas>
+    ${ring3d ? '<div id="spar-cv" style="width:100%;aspect-ratio:480/260;border:1px solid #334155;background:#070b16;touch-action:manipulation"></div>' : '<canvas id="spar-cv" width="480" height="260" style="width:100%;display:block;border:1px solid #334155;background:#0b1220;touch-action:manipulation"></canvas>'}
     <div style="position:relative;height:30px;margin-top:.5rem;background:#111827;border:1px solid #334155"><div style="position:absolute;left:${left}%;width:${z}%;top:0;bottom:0;background:rgba(74,222,128,.35);border-left:2px solid #4ade80;border-right:2px solid #4ade80"></div><div id="spar-m" style="position:absolute;top:2px;bottom:2px;width:12px;left:0;background:#f5a524"></div></div>
     <p class="nl-hint" style="margin:.4rem 0 0">${esc(tr('round'))} ${Math.min(3, spar.round + (spar.run ? 1 : 0))}/3 · vs ${esc(o.name)} · ${esc(tr('hits'))}: ${spar.hits}</p>
     <p class="nl-hint" style="color:#fff;min-height:1.2em;margin:.2rem 0">${esc(done ? verdict + ' ' + spar.msg : spar.msg)}</p>
     <div style="margin-top:.4rem">${done ? `<button class="nl-btn" data-spar-start>${esc(tr('again'))}</button>` : spar.run ? `<button class="nl-btn" data-spar-go style="width:100%;padding:.9rem;font-size:1.2rem">👊 ${esc(tr('punch'))}</button>` : `<button class="nl-btn" data-spar-start style="width:100%;padding:.8rem">${esc(spar.round ? 'Next round' : tr('start'))}</button>`}</div>`);
-  const cv2 = $('spar-cv'); if (cv2) cv2.addEventListener('pointerdown', () => { if (spar.run) sparPunch(); });
+  const cv2 = $('spar-cv'); if (cv2) { if (ring3d) cv2.appendChild(ring3d.canvas); cv2.addEventListener('pointerdown', () => { if (spar.run) sparPunch(); }); }
   loopSpar();
 }
 function sparBoxer(c, x, y, face, skin, trunks, glove, t, punch, hurt, o) {
@@ -449,7 +457,7 @@ function loopSpar() {
     const m = $('spar-m'), cv2 = $('spar-cv'); if (!m || !cv2) return;
     const dt = Math.min(.05, (ts - spar.last) / 1000 || 0); spar.last = ts;
     if (spar.run) { spar.pos += spar.dir * dt * 0.9 * sparOpp().speed; if (spar.pos > 1) { spar.pos = 1; spar.dir = -1; } if (spar.pos < 0) { spar.pos = 0; spar.dir = 1; } m.style.left = `calc(${spar.pos * 100}% - ${spar.pos * 12}px)`; }
-    sparFx.t += dt; sparFx.bell = Math.max(0, sparFx.bell - dt); drawSpar(cv2.getContext('2d'), cv2.width, cv2.height, ts / 1000);
+    sparFx.t += dt; sparFx.bell = Math.max(0, sparFx.bell - dt); if (ring3d && cv2.contains(ring3d.canvas)) ring3d.frame(dt, ts / 1000, sparFx, spar, sparOpp()); else if (cv2.getContext) drawSpar(cv2.getContext('2d'), cv2.width, cv2.height, ts / 1000);
     spar.raf = requestAnimationFrame(tick);
   };
   spar.raf = requestAnimationFrame(tick);
@@ -714,7 +722,7 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   requestAnimationFrame(frame);
 })();
