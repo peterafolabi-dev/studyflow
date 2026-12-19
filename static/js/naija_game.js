@@ -176,7 +176,7 @@ async function interact() {
   if (b.kind === 'empire') return openEmpire();
   if (b.kind === 'lagos') { const g = (S.arcade || []).find(x => x.id === 'hustle'); if (g) { openOv(''); openGame(g); } return; }
   if (b.kind === 'arcade') return openArcade();
-  if (b.kind === 'spar') return openSpar();
+  if (b.kind === 'spar') return openFight();
   if (b.kind === 'vault') return openVault();
   const body = near.type === 'lm' || b.kind === 'spot' ? { type: 'spot', key: b.key } : { type: 'action', key: b.key };
   await act(body);
@@ -309,7 +309,7 @@ function openNpcChat(n) {
 
 /* ---------- overlays ---------- */
 function openOv(html) { $('nl-panel').innerHTML = html; $('nl-ov').classList.add('on'); }
-function closeOv() { $('nl-panel').classList.remove('wide'); spar.run = false; cancelAnimationFrame(spar.raf); $('nl-ov').classList.remove('on'); stage.focus(); }
+function closeOv() { if (fightMod) fightMod.stop(); $('nl-panel').classList.remove('wide'); spar.run = false; cancelAnimationFrame(spar.raf); $('nl-ov').classList.remove('on'); stage.focus(); }
 const head = t => `<div class="nl-head"><h3>${t}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div>`;
 let travelZone = null;
 function openTravel() {
@@ -355,6 +355,31 @@ function openArcade() {
 function openGame(g) {
   $('nl-panel').classList.add('wide');
   $('nl-panel').innerHTML = `<div class="nl-head"><button class="nl-btn alt" data-arc-back>← All games</button><h3 style="font-size:1rem">${g.icon} ${esc(g.name)}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div><iframe class="nl-frame" src="${g.url}?embed=1" title="${esc(g.name)}"></iframe>`;
+}
+
+/* ---------- real-time 3D boxing bout (falls back to the simple timing game when WebGL is missing) ---------- */
+let fightMod = null, fightTried = false, fightLevel = 0;
+function webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+async function loadFight() {
+  if (fightMod) return fightMod; if (fightTried) return null; fightTried = true;
+  try { const base = window.NL_STATIC || '/static/js/'; const m = await import(base + 'fight3d.js?v=3'); fightMod = await m.createFight(base.replace(/js\/$/, 'models/') + 'boxer.glb?v=1'); } catch (e) { console.error(e); fightMod = null; }
+  return fightMod;
+}
+async function openFight() {
+  if (!webglOk()) return openSpar();
+  openOv(head('🥊 ' + esc(tr('spar'))) + '<p class="nl-hint">Loading the ring…</p>');
+  const fm = await loadFight(); if (!fm) return openSpar();
+  const o = SPAR_OPP[fightLevel % 3], fee = '₦500';
+  openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .5rem">Soft ring, padded gloves, no injuries. 3 rounds of 40 seconds against ${esc(o.name)}. JAB and CROSS to hit, hold BLOCK to defend, ◀ ▶ to move. Each round you win pays ₦1,000. Costs 1 move, 15 energy and a ${fee} entry.</p>
+    <div id="fight-box"></div><p id="fight-msg" class="nl-hint" style="color:#fff;min-height:1.2em;margin:.4rem 0"></p><div id="fight-act"></div>`);
+  $('fight-box').appendChild(fm.el); fm.resize();
+  fm.start({ youName: S.stats.callsign || 'You', oppName: o.name, oppLook: o, level: fightLevel % 3, onEnd: async wins => {
+    $('fight-msg').textContent = 'Counting the scorecards…';
+    const res = await act({ type: 'spar', hits: wins }, true);
+    $('fight-msg').textContent = (wins === 3 ? '🏆 Clean sweep! ' : wins ? `🥊 You won ${wins} of 3 rounds. ` : 'You lost every round this time. ') + (res ? res.message : '');
+    if (wins >= 2) fightLevel++;
+    $('fight-act').innerHTML = `<button class="nl-btn" id="fight-again">${esc(tr('again'))}</button>`; $('fight-again').onclick = () => openFight();
+  } });
 }
 let ring3d = null, ring3dTried = false;
 function loadRing() {
@@ -509,7 +534,7 @@ $('nl-panel').addEventListener('click', async e => {
   if (t.hasAttribute('data-arc-back')) { $('nl-panel').classList.remove('wide'); return openArcade(); }
   if (t.dataset.arc) {
     const g = (S.arcade || []).find(x => x.id === t.dataset.arc); if (!g) return;
-    if (g.id === 'spar') return openSpar();
+    if (g.id === 'spar') return openFight();
     if (g.id === 'vault') return openVault();
     return openGame(g);
   }
@@ -722,7 +747,7 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   requestAnimationFrame(frame);
 })();

@@ -116,7 +116,8 @@ export function createRing() {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, 2.1, 12), mat('#334155', { metalness: .5 })); post.position.set(sx * 4.2, 1.05, sz * 4.2); post.castShadow = true; scene.add(post);
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .35, 12), mat('#dc2626')); pad.position.set(sx * 4.2, 1.7, sz * 4.2); scene.add(pad);
   }
-  const rope = (x1, z1, x2, z2, y, col) => { const len = Math.hypot(x2 - x1, z2 - z1), m = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, len, 8), mat(col, { roughness: .4 })); m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2); m.rotation.z = Math.PI / 2; m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); m.rotation.order = 'YZX'; scene.add(m); return m; };
+  const nearRopes = [];
+  const rope = (x1, z1, x2, z2, y, col) => { const len = Math.hypot(x2 - x1, z2 - z1), m = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, len, 8), mat(col, { roughness: .4 })); m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2); m.rotation.z = Math.PI / 2; m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); m.rotation.order = 'YZX'; scene.add(m); if (z1 === 4.2 && z2 === 4.2) nearRopes.push(m); return m; };
   [.75, 1.2, 1.65].forEach((y, i) => { rope(-4.2, -4.2, 4.2, -4.2, y, ropeCols[i]); rope(4.2, -4.2, 4.2, 4.2, y, ropeCols[i]); rope(4.2, 4.2, -4.2, 4.2, y, ropeCols[i]); rope(-4.2, 4.2, -4.2, -4.2, y, ropeCols[i]); });
 
   // crowd on three tiers behind and either side
@@ -137,12 +138,13 @@ export function createRing() {
   const you = makeBoxer({ skin: '#a9713d', trunks: '#008751', glove: '#16a34a', hair: true }); you.root.position.set(-1.7, 0, 0); scene.add(you.root);
   let opp = null, oppKey = '';
   const ref = makeRef(); ref.g.position.set(0, 0, -2.3); ref.g.scale.setScalar(.95); scene.add(ref.g);
+  let proc = true;
   const youMark = { x: -1.7 }, oppMark = { x: 1.7 };
   let shake = 0, lastKind = '', lastT = 99;
 
   function setOpp(o) {
     if (oppKey === o.name) return; oppKey = o.name; if (opp) scene.remove(opp.root);
-    opp = makeBoxer({ skin: o.skin, trunks: o.trunks, glove: '#dc2626', bulk: o.bulk, beard: !!o.beard, belt: !!o.belt }); opp.root.position.set(1.7, 0, 0); opp.root.rotation.y = Math.PI; scene.add(opp.root);
+    opp = makeBoxer({ skin: o.skin, trunks: o.trunks, glove: '#dc2626', bulk: o.bulk, beard: !!o.beard, belt: !!o.belt }); opp.root.position.set(1.7, 0, 0); opp.root.rotation.y = Math.PI; opp.root.visible = proc; scene.add(opp.root);
   }
   function resize() {
     const p = canvas.parentElement; if (!p) return; const w = Math.max(200, p.clientWidth), h = Math.round(w * 260 / 480);
@@ -180,5 +182,11 @@ export function createRing() {
     cam.fov = lerp(42, 30, ease); cam.updateProjectionMatrix();
     renderer.render(scene, cam);
   }
-  return { canvas, frame, resize, renderer, dispose() { renderer.dispose(); } };
+  function arenaTick(t, cheer) {
+    beams.forEach((b, i) => { b.material.opacity = .06 + .03 * Math.sin(t * 1.4 + i) + (cheer ? .05 : 0); });
+    bokeh.forEach(b => { b.material.opacity = .35 + .35 * Math.sin(t * 3 + b.userData.ph) * (cheer ? 1.4 : 1); });
+    for (const g of crowd) { const u = g.userData, ph = t * (cheer ? 10 : 2.2) + u.s; g.position.y = (g.userData.base ??= g.position.y) + (cheer ? Math.abs(Math.sin(ph)) * .3 : Math.sin(ph) * .03); u.aL.rotation.z = cheer ? 2.7 + Math.sin(ph) * .3 : .1; u.aR.rotation.z = cheer ? -2.7 - Math.sin(ph) * .3 : -.1; u.aL.position.y = cheer ? 1.4 : .95; u.aR.position.y = cheer ? 1.4 : .95; }
+  }
+  function hideProcedural() { proc = false; nearRopes.forEach(r => { r.visible = false; }); you.root.visible = false; ref.g.visible = false; if (opp) opp.root.visible = false; }
+  return { canvas, frame, resize, renderer, scene, cam, arenaTick, hideProcedural, dispose() { renderer.dispose(); } };
 }
