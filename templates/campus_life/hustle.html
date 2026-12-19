@@ -42,18 +42,20 @@ h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0}
 .box h2{font-size:1.2rem}.box p{color:#cbd5e1}.ch{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem;margin-top:8px}.ch:hover{border-color:var(--a)}.ch small{display:block;color:var(--mut)}
 .cls{display:grid;gap:8px;margin-top:10px}.cls .ch b{font-size:1rem}
 .note{font-size:.72rem;color:var(--mut);margin-top:10px}
+body.embed .top h1 span,body.embed .flag{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="flag"></div>
-  <div class="top"><h1>🇳🇬 Naija Life: Lagos Story <span style="color:var(--mut);font-weight:500;font-size:.8rem">· part of Naija Lifetype</span></h1><div id="chips" class="top" style="gap:6px"></div></div>
+  <div class="top"><h1>🇳🇬 Naija Life: Lagos Story <span style="color:var(--mut);font-weight:500;font-size:.8rem">· part of Naija Life</span></h1><div id="chips" class="top" style="gap:6px"></div></div>
   <div id="app"></div>
   <p class="note">Game cash is pretend and has no cash value. Everything here is fictional comedy about Lagos life and all the characters are made up.</p>
 </div>
 <div class="modal" id="modal"><div class="box" id="box"></div></div>
 
 <script>
+if (/[?&]embed=1/.test(location.search)) document.body.classList.add('embed');
 'use strict';
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;

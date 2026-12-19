@@ -174,6 +174,7 @@ async function interact() {
   if (b.kind === 'contracts') return openContracts();
   if (b.kind === 'gist') return openGist();
   if (b.kind === 'empire') return openEmpire();
+  if (b.kind === 'lagos') { const g = (S.arcade || []).find(x => x.id === 'hustle'); if (g) { openOv(''); openGame(g); } return; }
   if (b.kind === 'arcade') return openArcade();
   if (b.kind === 'spar') return openSpar();
   if (b.kind === 'vault') return openVault();
@@ -648,7 +649,7 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get state() { return S; }, P, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { get state() { return S; }, get scene() { return scene; }, P, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   requestAnimationFrame(frame);
 })();
