@@ -1,9 +1,10 @@
 /* Naija Life: a walkable top-down world. All money is fictional game cash. */
 (() => {
 'use strict';
-const COLS = [250, 700, 1150, 1600], ROWS = [250, 650, 1050, 1450], W = 1850, H = 1700, BW = 210, BH = 140;
-const ROAD_Y = [450, 850, 1250], ROAD_X = [475, 925, 1375], ROAD = 92;
-const SPAWN = { x: 925, y: 1010 }, PLAZA = { x: 925, y: 850, r: 130 };
+const OFF = 900;                       // the original town sits in the middle of a much larger map
+const COLS = [250, 700, 1150, 1600].map(v => v + OFF), ROWS = [250, 650, 1050, 1450].map(v => v + OFF), W = 1850 + 2 * OFF, H = 1700 + 2 * OFF, BW = 210, BH = 140;
+const ROAD_Y = [450 + OFF, 850 + OFF, 1250 + OFF, OFF / 2, H - OFF / 2], ROAD_X = [475 + OFF, 925 + OFF, 1375 + OFF, OFF / 2, W - OFF / 2], ROAD = 92;   // the last two of each are the outer ring road
+const SPAWN = { x: 925 + OFF, y: 1010 + OFF }, PLAZA = { x: 925 + OFF, y: 850 + OFF, r: 130 };
 const GROUND = { sw: ['#2f7a45', '#276a3b'], ss: ['#2a7a58', '#226a4a'], se: ['#4f7d34', '#436d2b'], nc: ['#7d8a3e', '#6f7b35'], nw: ['#b39a55', '#a38b49'], ne: ['#b58d52', '#a57f48'] };
 const TONE = { spot: ['#f5a524', '#7c4a03'], action: ['#38bdf8', '#0c4a6e'], hub: ['#a3e635', '#3f6212'], fun: ['#e879f9', '#701a75'] };
 const $ = id => document.getElementById(id);
@@ -75,24 +76,51 @@ async function api(url, body) {
 function toast(msg, bad) { const t = $('nl-toast'); t.textContent = msg; t.className = 'nl-toast on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3800); }
 function floater(text, color) { floaters.push({ x: P.x, y: P.y - 70, text, color: color || '#bef264', t: 0 }); }
 
+
+/* Scenery outside the original town: border buildings, market, motor park, park with a pond, a stadium. All walkable around, solid where drawn. */
+function makeScenery(r) {
+  const out = [], nearRoad = (x, y, m) => ROAD_Y.some(ry => Math.abs(y - ry) < m) || ROAD_X.some(rx => Math.abs(x - rx) < m);
+  const put = o => { if (!nearRoad(o.x, o.y, ROAD / 2 + o.h / 2 * .0 + 70)) out.push(o); };
+  for (let x = 250; x < W - 200; x += 330) { put({ k: 'bld', x, y: 230, w: 190, h: 190, rot: 0, m: Math.floor(r() * 8) }); put({ k: 'bld', x, y: H - 230, w: 190, h: 190, rot: Math.PI, m: Math.floor(r() * 8) }); }
+  for (let y = 560; y < H - 500; y += 330) { put({ k: 'bld', x: 230, y, w: 190, h: 190, rot: Math.PI / 2, m: Math.floor(r() * 8) }); put({ k: 'bld', x: W - 230, y, w: 190, h: 190, rot: -Math.PI / 2, m: Math.floor(r() * 8) }); }
+  const coreL = OFF + 150, coreR = W - OFF - 150;
+  for (const row of [OFF * .6 + 40, OFF * .6 + 190]) for (let x = coreL + 40; x < coreR; x += 135) put({ k: 'stall', x, y: row, w: 100, h: 70, c: Math.floor(r() * 6) });       // market (north band)
+  for (let x = coreL + 100; x < coreR - 100; x += 230) put({ k: 'bus', x, y: H - OFF * .6 - 40, w: 190, h: 70 });                                                          // motor park (south band)
+  out.push({ k: 'pond', x: OFF * .62, y: H / 2, w: 260, h: 200 });                                                                                                        // park pond (west band)
+  out.push({ k: 'pitch', x: W - OFF * .6, y: H / 2, w: 300, h: 560 });                                                                                                    // stadium pitch (east band)
+  out.push({ k: 'stand', x: W - OFF * .6 + 205, y: H / 2, w: 90, h: 600, rot: -Math.PI / 2 });
+  out.push({ k: 'stand', x: W - OFF * .6, y: H / 2 - 330, w: 330, h: 60, rot: 0 }); out.push({ k: 'stand', x: W - OFF * .6, y: H / 2 + 330, w: 330, h: 60, rot: Math.PI });
+  return out;
+}
+function drawScen(sc) {
+  const x = sc.x - sc.w / 2, y = sc.y - sc.h / 2; ctx.save();
+  if (sc.k === 'pond') { ctx.fillStyle = '#3b82c4'; ctx.beginPath(); ctx.ellipse(sc.x, sc.y, sc.w / 2, sc.h / 2, 0, 0, 7); ctx.fill(); }
+  else if (sc.k === 'pitch') { ctx.fillStyle = '#2f9e44'; ctx.fillRect(x, y, sc.w, sc.h); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(x + 10, y + 10, sc.w - 20, sc.h - 20); }
+  else { ctx.fillStyle = sc.k === 'bld' ? '#94a3b8' : sc.k === 'stall' ? '#f59e0b' : sc.k === 'bus' ? '#facc15' : '#64748b'; ctx.fillRect(x, y, sc.w, sc.h); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x, y + sc.h * .6, sc.w, sc.h * .4); }
+  ctx.restore();
+}
+const scenSolid = (x, y, rad) => scene.scen && scene.scen.some(s => s.k !== 'pitch' && Math.abs(x - s.x) < s.w / 2 + rad * .8 && Math.abs(y - s.y) < s.h / 2 + rad * .8);
+
 /* ---------- scene ---------- */
 function buildScene() {
   const r = rng(S.place.key);
   const list = S.buildings.slice(0, 16);
   const blds = list.map((b, i) => ({ ...b, x: COLS[i % 4], y: ROWS[Math.floor(i / 4)], w: BW, h: BH }));
-  const trees = [];
+  const scen = makeScenery(r), trees = [];
   const free = (x, y, pad) => {
     if (x < 40 || y < 40 || x > W - 40 || y > H - 40) return false;
     if (ROAD_Y.some(ry => Math.abs(y - ry) < ROAD / 2 + 30) || ROAD_X.some(rx => Math.abs(x - rx) < ROAD / 2 + 30)) return false;
     if (Math.hypot(x - PLAZA.x, y - PLAZA.y) < PLAZA.r + 40) return false;
     if (blds.some(b => Math.abs(x - b.x) < b.w / 2 + pad && y > b.y - b.h / 2 - 90 && y < b.y + b.h / 2 + 80)) return false;
+    if (scen.some(q => Math.abs(x - q.x) < q.w / 2 + 40 && Math.abs(y - q.y) < q.h / 2 + 40)) return false;
     return !trees.some(t => Math.hypot(t.x - x, t.y - y) < 70);
   };
-  for (let n = 0; n < 700 && trees.length < 85; n++) { const x = r() * W, y = r() * H; if (free(x, y, 30)) trees.push({ x, y, s: .8 + r() * .5 }); }
+  for (let n = 0; n < 4000 && trees.length < 260; n++) { const x = r() * W, y = r() * H; if (free(x, y, 30)) trees.push({ x, y, s: .8 + r() * .5 }); }
   const north = ['nc', 'nw', 'ne'].includes(S.place.zone);
-  scene = { key: S.place.key, blds, trees, north, lm: S.landmark ? { ...S.landmark, x: PLAZA.x, y: PLAZA.y, r: 46 } : null, veh: [
+  scene = { key: S.place.key, blds, trees, scen, north, lm: S.landmark ? { ...S.landmark, x: PLAZA.x, y: PLAZA.y, r: 46 } : null, veh: [
     { axis: 'x', pos: 0, lane: ROAD_Y[1] - 18, speed: 140, kind: 'danfo' }, { axis: 'x', pos: 900, lane: ROAD_Y[0] + 18, speed: -110, kind: 'keke' },
-    { axis: 'y', pos: 400, lane: ROAD_X[0] + 18, speed: 120, kind: 'bolt' }] };
+    { axis: 'y', pos: 400, lane: ROAD_X[0] + 18, speed: 120, kind: 'bolt' },
+    { axis: 'x', pos: 300, lane: ROAD_Y[4] - 18, speed: 170, kind: 'bolt' }, { axis: 'y', pos: 1200, lane: ROAD_X[3] + 18, speed: -130, kind: 'danfo' }] };
   npcs = [];
   for (let i = 0; i < 9; i++) {
     const onH = r() < .5;
@@ -103,15 +131,62 @@ function buildScene() {
   P.x = SPAWN.x; P.y = SPAWN.y;
   // Put the player back where they last stood, if that spot is still open ground in this place.
   const sp = S.pos;
-  if (sp && sp.place === S.place.key && Number.isFinite(sp.x) && Number.isFinite(sp.y) && !solidAt(sp.x, sp.y)) { P.x = sp.x; P.y = sp.y; }
+  if (sp && sp.place === S.place.key && Number.isFinite(sp.x) && Number.isFinite(sp.y) && sp.x > OFF && sp.x < W - OFF && sp.y > OFF && sp.y < H - OFF && !solidAt(sp.x, sp.y)) { P.x = sp.x; P.y = sp.y; }
   if (town3d) town3d.build(town3dInfo());
 }
 
+
+/* ---------- interiors (3D only): walk into a building, look around, do the building's action at its counter, desk or bed ---------- */
+let room = null;                                  // { b, spec, townScene, townNpcs, back }
+const ROOM_CLERK = { food: 'Mama Chidi', study: 'Aisha', lecture: 'Emeka', shop: 'Bayo' };
+function roomTheme(b) {
+  const k = ((b.key || '') + ' ' + (b.label || '')).toLowerCase();
+  if (/lecture|class|school|lab\b|exam/.test(k)) return 'lecture';
+  if (/library|book|study|reading/.test(k)) return 'study';
+  if (/food|mama|canteen|restaurant|suya|buka|eat|chop|bakery|cafe|snack/.test(k) || ['🍛', '🍲', '🍢', '🍗', '🥘', '🍽️'].includes(b.icon)) return 'food';
+  if (/rest|hostel|sleep|hotel|lodge|bed|apartment|home/.test(k) || b.icon === '🛏️') return 'rest';
+  return 'shop';
+}
+function fade(fn) {
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity .22s;z-index:99998;pointer-events:none'; document.body.appendChild(d);
+  requestAnimationFrame(() => { d.style.opacity = '1'; setTimeout(() => { try { fn(); } finally { d.style.opacity = '0'; setTimeout(() => d.remove(), 260); } }, 240); });
+}
+function enterRoom(b) {
+  if (!town3d || room) return false;
+  const theme = roomTheme(b), spec = town3d.roomSpec(theme);
+  fade(() => {
+    const who = NPC_FOLK.find(n => n.name === ROOM_CLERK[theme]) || NPC_FOLK[0];
+    const clerk = spec.clerk ? [{ x: spec.clerk.x, y: spec.clerk.y, tx: spec.clerk.x, ty: spec.clerk.y, still: true, hue: 30, skin: '#8d5524', who, step: 0, say: '', sayT: 0, wait: 0 }] : [];
+    room = { b, spec, townScene: scene, townNpcs: npcs, back: { x: P.x, y: P.y } };
+    scene = { blds: [], veh: [], trees: [], lm: null }; npcs = clerk;
+    P.x = spec.spawn.x; P.y = spec.spawn.y; cam.x = P.x; cam.y = P.y; near = null;
+    town3d.build({ room: { theme }, npcs: town3dInfo().npcs });
+    document.body.classList.add('nl-in-room');
+  });
+  return true;
+}
+function leaveRoom() {
+  if (!room) return;
+  fade(() => {
+    const r = room; room = null; scene = r.townScene; npcs = r.townNpcs; P.x = r.back.x; P.y = r.back.y; cam.x = P.x; cam.y = P.y; near = null;
+    town3d.build(town3dInfo()); document.body.classList.remove('nl-in-room');
+  });
+}
+function roomSolid(x, y) {
+  const rad = 14, sp = room.spec;
+  if (x < rad + 8 || x > sp.W - rad - 8 || y < 70 || y > sp.H + 14) return true;
+  for (const [cx, cy, w, h] of sp.solids) if (Math.abs(x - cx) < w / 2 + rad * .7 && Math.abs(y - cy) < h / 2 + rad * .7) return true;
+  return false;
+}
+
 function solidAt(x, y) {
+  if (room) return roomSolid(x, y);
   const rad = 16;
   if (x < rad || y < rad || x > W - rad || y > H - rad) return true;
   for (const b of scene.blds) if (x > b.x - b.w / 2 - rad + 4 && x < b.x + b.w / 2 + rad - 4 && y > b.y - b.h / 2 - 30 && y < b.y + b.h / 2 + 4) return true;
   if (scene.lm && Math.hypot(x - scene.lm.x, y - scene.lm.y) < scene.lm.r + rad) return true;
+  if (scenSolid(x, y, rad)) return true;
+  if (scene.scen && scene.scen.some(q => q.k === 'pond' && ((x - q.x) / (q.w / 2 + rad)) ** 2 + ((y - q.y) / (q.h / 2 + rad)) ** 2 < 1)) return true;
   return false;
 }
 
@@ -135,6 +210,7 @@ function update(dt) {
   cam.x += (P.x - cam.x) * Math.min(1, dt * 6); cam.y += (P.y - cam.y) * Math.min(1, dt * 6);
   for (const v of scene.veh) { v.pos += v.speed * dt; const lim = v.axis === 'x' ? W + 300 : H + 300; if (v.pos > lim) v.pos = -300; if (v.pos < -300) v.pos = lim; }
   for (const n of npcs) {
+    if (n.still) continue;
     n.wait -= dt;
     if (n.wait <= 0 && Math.hypot(n.tx - n.x, n.ty - n.y) < 6) { n.wait = 1 + Math.random() * 3; const onRoad = ROAD_Y.some(ry => Math.abs(n.y - ry) < 60); n.tx = Math.max(120, Math.min(W - 120, n.x + (onRoad ? (Math.random() - .5) * 400 : (Math.random() - .5) * 60))); n.ty = Math.max(120, Math.min(H - 120, n.y + (onRoad ? (Math.random() - .5) * 40 : (Math.random() - .5) * 400))); }
     const d = Math.hypot(n.tx - n.x, n.ty - n.y);
@@ -149,6 +225,19 @@ function update(dt) {
 }
 
 function findNear() {
+  if (room) {
+    let best = null, bd = 1e9; const sp = room.spec;
+    for (const it of sp.items) { const d = Math.hypot(P.x - it.x, P.y - it.y) / 62; if (d < 1 && d < bd) { bd = d; best = { type: 'ri', it }; } }
+    { const d = Math.hypot(P.x - sp.exit.x, P.y - sp.exit.y) / 52; if (d < 1 && d < bd) { bd = d; best = { type: 'rx' }; } }
+    if (!best) for (const n of npcs) if (Math.hypot(P.x - n.x, P.y - n.y) < 80) { best = { type: 'npc', n }; break; }
+    near = best; const pr = $('nl-prompt');
+    if (!best) { pr.style.display = 'none'; return; }
+    pr.style.display = 'block';
+    if (best.type === 'npc') { pr.className = 'nl-prompt'; pr.innerHTML = `<span class="nl-key">E</span><b>${esc(tr('talk'))}</b>`; return; }
+    if (best.type === 'rx') { pr.className = 'nl-prompt'; pr.innerHTML = '<span class="nl-key">E</span><b>Leave</b><small>Back to the street</small>'; return; }
+    const b = room.b, blocked = b.blocked || (S.stats.moves_left <= 0 && ['spot', 'action'].includes(b.kind) ? tr('nomoves') : '');
+    pr.className = 'nl-prompt' + (blocked ? ' is-blocked' : ''); pr.innerHTML = `<span class="nl-key">E</span><b>${esc(best.it.label)}</b><small>${esc(blocked || b.hint)}</small>`; return;
+  }
   let best = null, bd = 1e9;
   for (const b of scene.blds) {
     const dx = Math.abs(P.x - b.x), dy = P.y - (b.y + b.h / 2 + 34);
@@ -170,7 +259,10 @@ function findNear() {
 async function interact() {
   if (!near || busy || $('nl-ov').classList.contains('on')) return;
   if (near.type === 'npc') return openNpcChat(near.n);
+  if (near.type === 'rx') return leaveRoom();
+  if (near.type === 'ri') { const rb = room.b; return act(rb.kind === 'spot' ? { type: 'spot', key: rb.key } : { type: 'action', key: rb.key }); }
   const b = near.b;
+  if (town3d && (b.kind === 'spot' || b.kind === 'action') && near.type === 'b' && enterRoom(b)) return;
   if (b.kind === 'travel') return openTravel();
   if (b.kind === 'contracts') return openContracts();
   if (b.kind === 'gist') return openGist();
@@ -188,7 +280,7 @@ let retry = null;
 /* ---------- remember position ---------- */
 let savedAt = { x: -1, y: -1, key: '' };
 function savePos(force) {
-  if (!S || !scene) return;
+  if (!S || !scene || room) return;
   const x = Math.round(P.x), y = Math.round(P.y), key = S.place.key;
   if (!force && Math.abs(x - savedAt.x) < 6 && Math.abs(y - savedAt.y) < 6 && key === savedAt.key) return;
   savedAt = { x, y, key };
@@ -216,6 +308,7 @@ async function act(body, quiet) {
 }
 
 async function transition() {
+  if (room) { room = null; document.body.classList.remove('nl-in-room'); }
   const st = $('nl-stage'); st.style.transition = 'filter .4s'; st.style.filter = 'brightness(0)';
   await new Promise(r => setTimeout(r, 420));
   buildScene(); showPlace(); cam.x = P.x; cam.y = P.y;
@@ -736,7 +829,7 @@ function daylight() {
 /* ---------- 3D town (falls back to the flat 2D town when WebGL or the models are unavailable) ---------- */
 let town3d = null, town3dTried = false, lastDt = .016;
 function town3dInfo() {
-  return { W, H, roadX: ROAD_X, roadY: ROAD_Y, plaza: PLAZA, ground: GROUND[S.place.zone] || GROUND.sw, trees: scene.trees, veh: scene.veh,
+  return { W, H, scen: scene.scen, roadX: ROAD_X, roadY: ROAD_Y, plaza: PLAZA, ground: GROUND[S.place.zone] || GROUND.sw, trees: scene.trees, veh: scene.veh,
     blds: scene.blds.map(b => ({ x: b.x, y: b.y, h: b.h, kind: b.kind, col: (TONE[b.tone || 'spot'] || TONE.spot)[0] })),
     npcs: npcs.map(n => { n.shirtCol = `hsl(${n.hue},55%,48%)`; return n; }) };
 }
@@ -744,7 +837,7 @@ function loadTown3d() {
   if (town3dTried || /[?&]flat=1/.test(location.search)) return; town3dTried = true;
   if (!webglOk()) return;
   const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/');
-  import(base + 'town3d.js?v=3').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
+  import(base + 'town3d.js?v=6').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
     if (/[?&]force3d=1/.test(location.search)) t.noGuard = true; t.build(town3dInfo()); stage.insertBefore(t.canvas, cv); town3d = t; document.body.classList.add('nl-3d');
   }).catch(e => { console.error('3D town unavailable, using flat town', e); town3d = null; });
 }
@@ -763,8 +856,12 @@ function render3d() {
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, rect.width, rect.height);
   const nb = near && near.type === 'b' ? scene.blds.indexOf(near.b) : -1;
-  town3d.frame({ w: rect.width, h: rect.height, cam, P, dark: daylight(), nearB: nb, T, dt: lastDt, shift: !!keys.Shift });
+  town3d.frame({ w: rect.width, h: rect.height, cam, P, room: !!room, dark: room ? 0 : daylight(), nearB: nb, T, dt: lastDt, shift: !!keys.Shift });
   const pj = town3d.project, onScreen = q => q.x > -120 && q.x < rect.width + 120 && q.y > -60 && q.y < rect.height + 60;
+  if (room) {
+    for (const it of room.spec.items) { const q = pj(it.x, it.y, 2.2); pill(it.label, it.icon, q.x, q.y, '#f5a524', false); }
+    const qx = pj(room.spec.exit.x, room.spec.exit.y, 2.6); pill('Exit', '🚪', qx.x, qx.y, '#94a3b8', false);
+  }
   for (const b of scene.blds) { const q = pj(b.x, b.y + b.h / 2, 3.6); if (onScreen(q)) pill(bname(b), b.icon, q.x, q.y, (TONE[b.tone || 'spot'] || TONE.spot)[0], !!b.blocked); }
   const m = scene.lm; if (m) { const q = pj(m.x, m.y, 4.9); if (onScreen(q)) { ctx.font = '800 13px Rajdhani,system-ui,sans-serif'; const tw = Math.min(240, m.label.length * 8 + 28);
     ctx.fillStyle = 'rgba(8,10,22,.9)'; roundRect(q.x - tw / 2, q.y - 13, tw, 26, 7); ctx.fill(); ctx.strokeStyle = m.stamped ? '#a3e635' : '#f5a524'; ctx.lineWidth = 2; ctx.stroke();
@@ -775,7 +872,7 @@ function render3d() {
   const q = pj(P.x, P.y, 1.9); const nm = (S.stats.callsign || '').toUpperCase().slice(0, 14);
   if (nm) { ctx.font = '800 13px Rajdhani,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(nm, q.x, q.y - 6); ctx.fillStyle = '#bef264'; ctx.fillText(nm, q.x, q.y - 6); }
   for (const f of floaters) { ctx.globalAlpha = Math.max(0, 1 - f.t / 1.8); ctx.font = '900 22px Rajdhani,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const fy = q.y - 28 - f.t * 40; ctx.strokeText(f.text, q.x, fy); ctx.fillStyle = f.color; ctx.fillText(f.text, q.x, fy); ctx.globalAlpha = 1; }
-  renderMini();
+  if (!room) renderMini();
 }
 function render() {
   if (town3d) return render3d();
@@ -789,6 +886,7 @@ function render() {
   ctx.save(); ctx.translate(-cx, -cy);
   drawGround();
   scene.veh.forEach(drawVehicle);
+  (scene.scen || []).forEach(drawScen);
   const items = [];
   scene.blds.forEach(b => items.push({ y: b.y + b.h / 2, d: () => drawBuilding(b) }));
   scene.trees.forEach(t => items.push({ y: t.y, d: () => drawTree(t) }));
@@ -861,7 +959,7 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get town() { return town3d; }, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { get room() { return room; }, enterRoom, leaveRoom, get town() { return town3d; }, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   loadTown3d();
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   else cutOnce('campus', 'campus_day1.mp4', 'Day one on campus.', () => {});
