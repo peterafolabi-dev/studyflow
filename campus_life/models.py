@@ -125,3 +125,19 @@ class VaultRun(models.Model):
     left = models.PositiveSmallIntegerField(default=6)
     history = models.JSONField(default=list)
     game_day = models.PositiveIntegerField(default=1)
+
+
+class InventoryItem(models.Model):
+    """One kind of thing a player owns and how many. The item key is checked against shop.CATALOG on the server."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='campus_inventory')
+    item_key = models.CharField(max_length=30)
+    qty = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'item_key'], name='unique_inventory_item_per_user')]
+
+
+class FightRun(models.Model):
+    """A boxing bout the server knows has started. A result is only accepted for a run that exists and has lasted a real while."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='campus_fight_run')
+    started_at = models.DateTimeField(default=timezone.now)

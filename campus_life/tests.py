@@ -433,8 +433,16 @@ class PlayMiniGameTests(TestCase):
         CampusProfile.objects.filter(user=self.user).update(game_wallet=100)
         self.assertFalse(self.act(type='spar', hits=3)['ok'])
 
+    def start_bout(self, seconds_ago=60):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import FightRun
+        self.assertTrue(self.act(type='spar_start')['ok'])
+        FightRun.objects.filter(user=self.user).update(started_at=timezone.now() - timedelta(seconds=seconds_ago))
+
     def test_spar_pays_per_hit_and_is_capped(self):
         start = self.client.get(reverse('campus_life_play_state')).json()['stats']['wallet']
+        self.start_bout()
         r = self.act(type='spar', hits=99)  # clamped to 3
         self.assertTrue(r['ok'])
         self.assertEqual(r['state']['stats']['wallet'], start + 2500)
@@ -445,6 +453,36 @@ class PlayMiniGameTests(TestCase):
         CampusProfile.objects.get_or_create(user=self.user)
         CampusProfile.objects.filter(user=self.user).update(energy=10)
         self.assertFalse(self.act(type='spar', hits=3)['ok'])
+
+    def test_spar_result_without_a_started_bout_is_refused(self):
+        start = self.client.get(reverse('campus_life_play_state')).json()['stats']['wallet']
+        r = self.act(type='spar', hits=3)
+        self.assertFalse(r['ok'])
+        self.assertEqual(self.wallet(), start)
+
+    def test_spar_result_that_comes_back_instantly_is_refused_and_bout_pays_once(self):
+        start = self.client.get(reverse('campus_life_play_state')).json()['stats']['wallet']
+        self.start_bout(seconds_ago=1)
+        self.assertFalse(self.act(type='spar', hits=3)['ok'])
+        self.assertEqual(self.wallet(), start)
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import FightRun
+        FightRun.objects.filter(user=self.user).update(started_at=timezone.now() - timedelta(seconds=60))
+        self.assertTrue(self.act(type='spar', hits=3)['ok'])
+        self.assertEqual(self.wallet(), start + 2500)
+        self.assertFalse(self.act(type='spar', hits=3)['ok'])   # the run was used up
+        self.assertEqual(self.wallet(), start + 2500)
+
+    def test_spar_start_needs_energy_cash_and_moves(self):
+        CampusProfile.objects.get_or_create(user=self.user)
+        CampusProfile.objects.filter(user=self.user).update(energy=10)
+        self.assertFalse(self.act(type='spar_start')['ok'])
+        CampusProfile.objects.filter(user=self.user).update(energy=80, game_wallet=100)
+        self.assertFalse(self.act(type='spar_start')['ok'])
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=25000, actions_today=5)
+        self.assertFalse(self.act(type='spar_start')['ok'])
+
 
     def test_vault_win(self):
         self.assertTrue(self.act(type='vault_start')['ok'])
@@ -703,3 +741,101 @@ class HQChatCornerTests(TestCase):
         p = CampusProfile.objects.get(user=user)
         self.assertEqual((p.game_wallet, p.actions_today), (25000 - 500, 1))
         self.assertEqual(CampusGameLog.objects.get(user=user).wallet_delta, -500)
+
+
+class ShopInventoryTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('shopper', password='pw12345!')
+        self.client.force_login(self.user)
+        CampusProfile.objects.get_or_create(user=self.user)
+
+    def act(self, **body):
+        import json
+        return self.client.post(reverse('campus_life_play_act'), json.dumps(body), content_type='application/json').json()
+
+    def prof(self):
+        return CampusProfile.objects.get(user=self.user)
+
+    def test_state_lists_shop_and_empty_inventory(self):
+        st = self.client.get(reverse('campus_life_play_state')).json()
+        self.assertEqual(st['inventory'], [])
+        self.assertTrue({'bread', 'jollof', 'tshirt', 'phone', 'lamp'} <= {i['key'] for i in st['shop']})
+
+    def test_buy_spends_cash_and_fills_bag_without_costing_a_move(self):
+        start = self.prof().game_wallet
+        r = self.act(type='shop_buy', key='jollof', qty=2)
+        self.assertTrue(r['ok'])
+        self.assertEqual(self.prof().game_wallet, start - 3600)
+        self.assertEqual(self.prof().actions_today, 0)
+        self.assertEqual([(i['key'], i['qty']) for i in r['state']['inventory']], [('jollof', 2)])
+        self.assertEqual(self.act(type='shop_buy', key='jollof', qty=1)['state']['inventory'][0]['qty'], 3)
+
+    def test_bad_buys_are_refused_and_change_nothing(self):
+        start = self.prof().game_wallet
+        for body in ({'key': 'nope', 'qty': 1}, {'key': 'bread', 'qty': 0}, {'key': 'bread', 'qty': -3},
+                     {'key': 'bread', 'qty': 11}, {'key': 'bread', 'qty': 'x'}, {'key': 'bread', 'qty': True},
+                     {'key': 'bread', 'qty': 1.5}, {'key': 'bread', 'qty': 1, 'store': 'electronics'}):
+            self.assertFalse(self.act(type='shop_buy', **body)['ok'], body)
+        self.assertEqual(self.prof().game_wallet, start)
+
+    def test_cannot_buy_what_you_cannot_afford(self):
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=59999)
+        r = self.act(type='shop_buy', key='phone', qty=1)
+        self.assertFalse(r['ok'])
+        self.assertEqual(self.prof().game_wallet, 59999)
+        self.assertEqual(r.get('state', {}).get('inventory', []), [])
+
+    def test_same_nonce_buys_once(self):
+        start = self.prof().game_wallet
+        r1 = self.act(type='shop_buy', key='bread', qty=1, nonce='buy-nonce-0001')
+        r2 = self.act(type='shop_buy', key='bread', qty=1, nonce='buy-nonce-0001')
+        self.assertTrue(r2.get('replay'))
+        self.assertEqual(self.prof().game_wallet, start - 700)
+        self.assertEqual(r2['state']['inventory'][0]['qty'], 1)
+
+    def test_eating_uses_one_item_and_clamps_stats(self):
+        CampusProfile.objects.filter(user=self.user).update(hunger=90, energy=99)
+        self.act(type='shop_buy', key='jollof', qty=1)
+        r = self.act(type='item_use', key='jollof')
+        self.assertTrue(r['ok'])
+        self.assertEqual((self.prof().hunger, self.prof().energy), (100, 100))
+        self.assertEqual(r['state']['inventory'], [])
+        self.assertFalse(self.act(type='item_use', key='jollof')['ok'])   # none left
+
+    def test_clothes_and_electronics_are_kept_not_eaten(self):
+        self.act(type='shop_buy', key='sneakers', qty=1)
+        self.assertFalse(self.act(type='item_use', key='sneakers')['ok'])
+        self.assertEqual(self.client.get(reverse('campus_life_play_state')).json()['inventory'][0]['key'], 'sneakers')
+
+    def test_inventory_is_per_player_and_needs_login(self):
+        self.act(type='shop_buy', key='bread', qty=1)
+        other = get_user_model().objects.create_user('other', password='pw12345!')
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(reverse('campus_life_play_state')).json()['inventory'], [])
+        self.client.logout()
+        self.assertNotEqual(self.client.post(reverse('campus_life_play_act'), '{}', content_type='application/json').status_code, 200)
+
+    def test_checkout_pays_for_the_whole_basket_at_once(self):
+        start = self.prof().game_wallet
+        r = self.act(type='shop_checkout', store='supermarket', items=[{'key': 'jollof', 'qty': 2}, {'key': 'zobo', 'qty': 1}, {'key': 'jollof', 'qty': 1}])
+        self.assertTrue(r['ok'])
+        self.assertEqual(self.prof().game_wallet, start - (1800 * 3 + 500))
+        self.assertEqual({i['key']: i['qty'] for i in r['state']['inventory']}, {'jollof': 3, 'zobo': 1})
+        self.assertEqual(self.prof().actions_today, 0)
+
+    def test_checkout_is_all_or_nothing(self):
+        start = self.prof().game_wallet
+        for items in ([{'key': 'bread', 'qty': 1}, {'key': 'nope', 'qty': 1}], [{'key': 'bread', 'qty': 1}, {'key': 'phone', 'qty': 1}],
+                      [{'key': 'bread', 'qty': 1}, {'key': 'bread', 'qty': 0}], [], 'bread', [{'key': 'bread', 'qty': 1}] * 13, [5]):
+            self.assertFalse(self.act(type='shop_checkout', store='supermarket', items=items)['ok'], items)
+        self.assertEqual(self.prof().game_wallet, start)
+        self.assertEqual(self.client.get(reverse('campus_life_play_state')).json()['inventory'], [])
+
+    def test_checkout_refuses_a_basket_the_wallet_cannot_cover_and_replays_once(self):
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=2300)
+        self.assertFalse(self.act(type='shop_checkout', items=[{'key': 'jollof', 'qty': 2}])['ok'])
+        self.assertEqual(self.prof().game_wallet, 2300)
+        body = dict(type='shop_checkout', items=[{'key': 'jollof', 'qty': 1}], nonce='checkout-nonce-1')
+        self.act(**body); r = self.act(**body)
+        self.assertTrue(r.get('replay'))
+        self.assertEqual(self.prof().game_wallet, 500)

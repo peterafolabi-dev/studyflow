@@ -14,9 +14,9 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import Profile
 
-from . import business, naija, ops
+from . import business, naija, ops, shop
 from .locks import locked_profile
-from .models import ActionReceipt, CampusGameLog, CampusProfile, VaultRun
+from .models import ActionReceipt, CampusGameLog, CampusProfile, FightRun, VaultRun
 from .views import GAME_ACTIONS, MISSIONS, MOVES_PER_DAY, apply_gist, gist_for
 
 SPAR_ENERGY = 15
@@ -26,6 +26,7 @@ VAULT_REWARD = 15000
 VAULT_FINE = 2000
 SPAR_PAY = 1000
 SPAR_FEE = 500
+MIN_SPAR_SECONDS = 12   # a bout cannot honestly finish faster than this; stops instant replays of the result call
 VAULT_FEE = 1000
 
 ACTION_BUILDINGS = [  # (action key, building name, icon)
@@ -155,6 +156,7 @@ def build_state(user):
         'pos': ({'x': profile.pos_x, 'y': profile.pos_y, 'place': profile.pos_place}
                 if profile.pos_x is not None and profile.pos_y is not None else None),
         'event': {'name': event['name'], 'icon': event['icon'], 'blurb': event['blurb']},
+        'inventory': shop.inventory_view(user), 'shop': shop.catalog_view(),
         'buildings': buildings, 'landmark': landmark, 'arcade': arcade_list(),
         'mission': {**mission, 'done': profile.mission_claim_day == profile.game_day},
         'zones': [{'key': z['key'], 'name': z['name'], 'icon': z['icon']} for z in naija.ZONES],
@@ -212,6 +214,17 @@ def _score(secret, guess):
     return exact, partial
 
 
+def _spar_start(profile, user):
+    if profile.actions_today >= MOVES_PER_DAY:
+        return False, 'That is all your moves for today. A new campus day opens tomorrow.', 0
+    if profile.energy < SPAR_ENERGY:
+        return False, 'You are too tired to spar. Rest first.', 0
+    if profile.game_wallet < SPAR_FEE:
+        return False, f'The gym entry fee is ₦{SPAR_FEE:,} game cash.', 0
+    FightRun.objects.update_or_create(user=user, defaults={'started_at': timezone.now()})
+    return True, 'The bell is about to ring.', 0
+
+
 def _spar(profile, user, hits):
     try:
         hits = max(0, min(3, int(hits)))
@@ -221,6 +234,12 @@ def _spar(profile, user, hits):
         return False, 'You are too tired to spar. Rest first.', 0
     if profile.game_wallet < SPAR_FEE:
         return False, f'The gym entry fee is ₦{SPAR_FEE:,} game cash.', 0
+    run = FightRun.objects.filter(user=user).first()
+    if not run:
+        return False, 'Start a bout at the gym first.', 0
+    if (timezone.now() - run.started_at).total_seconds() < MIN_SPAR_SECONDS:
+        return False, 'That bout was too quick to count. Fight it properly.', 0
+    run.delete()   # one start pays out one result
     pay = SPAR_PAY * hits
     profile.energy -= SPAR_ENERGY
     profile.hunger = max(0, profile.hunger - 6)
@@ -322,6 +341,25 @@ def _run_action(request, user, profile, data):
             profile.save(update_fields=['game_wallet'])
             CampusGameLog.objects.create(user=user, action_code='vault', message=msg[:180], wallet_delta=delta, game_day=profile.game_day)
         return {'ok': True, 'message': msg, 'delta': delta, 'vault': result}
+
+    if kind == 'spar_start':
+        ok, msg, delta = _spar_start(profile, user)
+        return {'ok': ok, 'message': msg, 'delta': 0}
+    if kind == 'shop_buy':
+        ok, msg, delta = shop.buy(profile, user, str(data.get('key', '')), data.get('qty', 1), data.get('store'))
+        if ok:
+            CampusGameLog.objects.create(user=user, action_code='shop', message=msg[:180], wallet_delta=delta, game_day=profile.game_day)
+        return {'ok': ok, 'message': msg, 'delta': delta}
+    if kind == 'shop_checkout':
+        ok, msg, delta = shop.checkout(profile, user, data.get('items'), data.get('store'))
+        if ok:
+            CampusGameLog.objects.create(user=user, action_code='shop', message=msg[:180], wallet_delta=delta, game_day=profile.game_day)
+        return {'ok': ok, 'message': msg, 'delta': delta}
+    if kind == 'item_use':
+        ok, msg, delta = shop.use(profile, user, str(data.get('key', '')))
+        if ok:
+            CampusGameLog.objects.create(user=user, action_code='eat', message=msg[:180], wallet_delta=0, game_day=profile.game_day)
+        return {'ok': ok, 'message': msg, 'delta': 0}
 
     if kind in ('spot', 'travel', 'action', 'gist', 'spar', 'vault_start'):
         if profile.actions_today >= MOVES_PER_DAY:
