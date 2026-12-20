@@ -304,6 +304,7 @@ function npcReply(n, text, last) {
 }
 function openNpcChat(n) {
   const w0 = n.who || NPC_FOLK[0];
+  if (w0.name === 'Bayo' && !cutSeen('bayo')) return cutOnce('bayo', 'bayo_intro.mp4', 'Bayo: "Oya, enter! Where we dey go?"', () => openNpcChat(n));
   if (w0.name === 'Mama Chidi' && !cutSeen('mama')) return cutOnce('mama', 'mama_chidi.mp4', 'Mama Chidi: "Welcome! Chop before you read."', () => openNpcChat(n));
   const w = w0, me = esc(S.stats.callsign || 'You');
   const lines = npcHist[w.name] || (npcHist[w.name] = []); let last = '', busy = false, pts = friendPts()[w.name] || 0, closed = false;
@@ -370,6 +371,8 @@ function playCut(file, caption, done) {
   const pr = v.play(); if (pr && pr.catch) pr.catch(end);
   setTimeout(() => { if (!ended && v.readyState < 2) end(); }, 8000);
 }
+const cutSess = {};
+function cutSession(k, file, caption, done) { if (cutSess[k]) return done(); cutSess[k] = 1; playCut(file, caption, done); }
 function cutOnce(k, file, caption, done) { if (cutSeen(k)) return done(); cutMark(k); playCut(file, caption, done); }
 const head = t => `<div class="nl-head"><h3>${t}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div>`;
 let travelZone = null;
@@ -414,6 +417,8 @@ function openArcade() {
   openOv(html);
 }
 function openGame(g) {
+  if (g.id === 'hustle' && !cutSeen('lagos')) return cutOnce('lagos', 'lagos_intro.mp4', 'Naija Life: Lagos Story', () => openGame(g));
+  if (g.id !== 'hustle' && !cutSeen('exam')) return cutOnce('exam', 'exam_day.mp4', 'Exam day. You got this.', () => openGame(g));
   $('nl-panel').classList.add('wide');
   $('nl-panel').innerHTML = `<div class="nl-head"><button class="nl-btn alt" data-arc-back>← All games</button><h3 style="font-size:1rem">${g.icon} ${esc(g.name)}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div><iframe class="nl-frame" src="${g.url}?embed=1" title="${esc(g.name)}"></iframe>`;
 }
@@ -439,6 +444,7 @@ async function openFight() {
     const res = await act({ type: 'spar', hits: wins }, true);
     $('fight-msg').textContent = (wins === 3 ? '🏆 Clean sweep! ' : wins ? `🥊 You won ${wins} of 3 rounds. ` : 'You lost every round this time. ') + (res ? res.message : '');
     if (wins >= 2) fightLevel++;
+    if (wins >= 2) cutSession('win', 'boxing_win.mp4', 'Winner!', () => {}); else cutSession('loss', 'boxing_loss.mp4', 'Keep training. Next time.', () => {});
     $('fight-act').innerHTML = `<button class="nl-btn" id="fight-again">${esc(tr('again'))}</button>`; $('fight-again').onclick = () => openFight();
   } }));
 }
