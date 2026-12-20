@@ -429,7 +429,7 @@ let fightMod = null, fightTried = false, fightLevel = 0;
 function webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 async function loadFight() {
   if (fightMod) return fightMod; if (fightTried) return null; fightTried = true;
-  try { const base = window.NL_STATIC || '/static/js/'; const m = await import(base + 'fight3d.js?v=3'); fightMod = await m.createFight(base.replace(/js\/$/, 'models/') + 'boxer.glb?v=1'); } catch (e) { console.error(e); fightMod = null; }
+  try { const base = window.NL_STATIC || '/static/js/'; const m = await import(base + 'fight3d.js?v=4'); fightMod = await m.createFight(base.replace(/js\/$/, 'models/') + 'boxer.glb?v=1'); } catch (e) { console.error(e); fightMod = null; }
   return fightMod;
 }
 async function openFight() {

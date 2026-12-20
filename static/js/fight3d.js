@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/SkeletonUtils.js';
+import { addFace } from './face3d.js?v=3';
 import { createRing } from './ring3d.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -15,10 +16,11 @@ const ROUND_TIME = 40, REACH_MIN = 1.15;
 export async function createFight(modelUrl) {
   const ring = createRing(); ring.hideProcedural();
   const { scene, cam, renderer } = ring;
+  const fill = new THREE.PointLight('#ffe9d2', 22, 16, 1.6); scene.add(fill);
   const gltf = await new GLTFLoader().loadAsync(modelUrl);
   const clips = Object.fromEntries(gltf.animations.map(a => [a.name, a]));
 
-  function makeFighter({ skin, trunks, glove, hair }) {
+  function makeFighter({ skin, trunks, glove, hair, beard }) {
     const root = new THREE.Group(), model = cloneSkinned(gltf.scene); root.add(model);
     model.scale.setScalar(1.28);
     const skinC = new THREE.Color(skin), trunkC = new THREE.Color(trunks), hairC = new THREE.Color(hair || skin);
@@ -33,13 +35,14 @@ export async function createFight(modelUrl) {
       }
       o.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const joints = /joint/i.test(o.material.name);
-      o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .03, color: joints ? '#8a8a8a' : '#ffffff', emissive: '#000' });
+      o.material = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .42, metalness: .03, clearcoat: joints ? 0 : .16, clearcoatRoughness: .5, color: joints ? '#8a8a8a' : '#ffffff', emissive: '#000' });
     });
+    { const hb = model.getObjectByName('Head'); if (hb) addFace(model, hb, { skin, hair, beard, bald: !hair }); }
     const gloveM = new THREE.MeshStandardMaterial({ color: glove, roughness: .22, metalness: .12, emissive: '#000' });
     const gloves = [];
     for (const n of ['hand_l', 'hand_r']) {
       const bone = model.getObjectByName(n); if (!bone) continue;
-      const g = new THREE.Mesh(new THREE.SphereGeometry(.115, 18, 14), gloveM); g.scale.set(1.15, 1, 1.05); g.castShadow = true; bone.add(g);
+      const g = new THREE.Mesh(new THREE.SphereGeometry(.115, 48, 32), gloveM); g.scale.set(1.15, 1, 1.05); g.castShadow = true; bone.add(g);
       const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .09, 12), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: .5 })); cuff.position.set(0, .0, 0); cuff.rotation.z = Math.PI / 2; bone.add(cuff); gloves.push(g, cuff);
     }
     const mixer = new THREE.AnimationMixer(model), acts = {};
@@ -213,14 +216,16 @@ export async function createFight(modelUrl) {
       cam.fov = 36; cam.updateProjectionMatrix();
       cam.position.set(mid * .45 + (Math.random() - .5) * shake * .3, 1.6 + (Math.random() - .5) * shake * .25, 6.1);
       cam.lookAt(mid * .6, 1.15, 0);
+      fill.position.set(mid * .5, 2.2, 5.2);
+      if (window.NL_CAMHOOK) window.NL_CAMHOOK(cam, st);
     }
     renderer.render(scene, cam);
   }
 
   function start({ youName, oppName, oppLook, level, onEnd }) {
     for (const k of ['you', 'opp']) if (fighters[k]) { scene.remove(fighters[k].root); }
-    fighters.you = makeFighter({ skin: '#a9713d', trunks: '#008751', glove: '#16a34a', hair: '#17120e' });
-    fighters.opp = makeFighter({ skin: oppLook.skin, trunks: oppLook.trunks, glove: '#dc2626', hair: null });
+    fighters.you = makeFighter({ skin: '#a9713d', trunks: '#008751', glove: '#16a34a', hair: '#17120e', beard: false });
+    fighters.opp = makeFighter({ skin: oppLook.skin, trunks: oppLook.trunks, glove: '#dc2626', hair: oppLook.name === 'Mighty Musa' ? '#120d09' : null, beard: !!oppLook.beard });
     fighters.opp.root.scale.setScalar(oppLook.bulk ? 1 + (oppLook.bulk - 1) * .45 : 1);
     scene.add(fighters.you.root, fighters.opp.root);
     st = { phase: 'between', after: .6, round: 0, wins: 0, lvl: level, paused: false, onEnd, t: 0, you: fighterState(fighters.you, 100, -1.15, 1), opp: fighterState(fighters.opp, 100, 1.15, -1) };

@@ -84,14 +84,14 @@ function makeRef() {
 export function createRing() {
   const canvas = document.createElement('canvas'); canvas.style.cssText = 'width:100%;height:100%;display:block;touch-action:manipulation';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#070b16'); scene.fog = new THREE.Fog('#070b16', 12, 30);
   const cam = new THREE.PerspectiveCamera(42, 480 / 260, .1, 60); const camBase = new THREE.Vector3(0, 2.5, 6.4);
 
   scene.add(new THREE.HemisphereLight('#9db4ff', '#1b1630', .75));
-  const key = new THREE.SpotLight('#fff3d6', 260, 30, .6, .5, 1.4); key.position.set(0, 10, 3); key.target.position.set(0, 0, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; scene.add(key, key.target);
+  const key = new THREE.SpotLight('#fff3d6', 260, 30, .6, .5, 1.4); key.position.set(0, 10, 3); key.target.position.set(0, 0, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; scene.add(key, key.target);
   const rim = new THREE.PointLight('#60a5fa', 40, 18); rim.position.set(-6, 4, -4); scene.add(rim);
   const rim2 = new THREE.PointLight('#f97316', 36, 18); rim2.position.set(6, 4, -4); scene.add(rim2);
 
