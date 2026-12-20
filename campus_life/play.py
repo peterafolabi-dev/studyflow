@@ -38,7 +38,7 @@ ACTION_BUILDINGS = [  # (action key, building name, icon)
 NONCE_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
 RECEIPT_KEEP = timedelta(days=2)
 PLACE_RE = re.compile(r'^[A-Za-z0-9_ :.-]{1,40}$')
-MAP_W, MAP_H = 1850, 1700   # keep in step with W and H in static/js/naija_game.js
+MAP_W, MAP_H = 3650, 3500   # keep in step with W and H in static/js/naija_game.js
 
 
 def _profile(user):

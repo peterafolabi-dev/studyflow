@@ -35,7 +35,7 @@ body.nl-locked #ai-chat-widget,body.nl-locked #feedback-widget,body.nl-locked #c
 .nl-goal .g1{font-size:.6rem;letter-spacing:.14em;color:#fde047;text-transform:uppercase;font-weight:800}.nl-goal b{font-size:.95rem;line-height:1.1}.nl-goal small{font-size:.7rem;color:#cbd5e1}.nl-goal .gd{color:#fde047;font-weight:800;font-size:.85rem}
 .nl-cluster{position:absolute;z-index:5;right:12px;bottom:12px;display:flex;gap:.45rem;align-items:center}
 .nl-rbtn{min-width:52px;height:52px;font-size:.75rem;display:grid;place-items:center;padding:0 .5rem}.nl-rbtn.on{background:#f5a524;color:#111;border-color:#fff}
-.nl-stage.nl-in .nl-lcol,.nl-stage.nl-in .nl-cluster,.nl-stage.nl-in .nl-goal{display:none}
+.nl-stage.nl-in .nl-lcol,.nl-stage.nl-in .nl-cluster,.nl-stage.nl-in .nl-goal,body.nl-in-room .nl-stage .nl-lcol,body.nl-in-room .nl-stage .nl-cluster,body.nl-in-room .nl-stage .nl-goal,body.nl-in-room .nl-stage .nl-mini{display:none}
 .nl-maplist{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}.nl-maplist .nl-btn{font-size:.66rem;padding:.4rem .6rem}
 #nl-bigmap{width:100%;max-width:520px;display:block;margin:0 auto;border:1px solid #334155;cursor:pointer;background:#0b1220}
 .nl-tl{left:164px}
@@ -135,5 +135,5 @@ body.nl-locked .nl-stage{height:100vh;height:100dvh}
 </div>
 <script>window.NL={state:"{% url 'campus_life_play_state' %}",act:"{% url 'campus_life_play_act' %}",pos:"{% url 'campus_life_play_pos' %}",csrf:"{{ csrf_token }}",chat:"{% url 'global_chat' %}"};</script>
 <script>window.NL_STATIC="{% static 'js/' %}";</script>
-<script src="{% static 'js/naija_game.js' %}?v=35"></script>
+<script src="{% static 'js/naija_game.js' %}?v=40"></script>
 {% endblock %}
