@@ -104,6 +104,7 @@ function buildScene() {
   // Put the player back where they last stood, if that spot is still open ground in this place.
   const sp = S.pos;
   if (sp && sp.place === S.place.key && Number.isFinite(sp.x) && Number.isFinite(sp.y) && !solidAt(sp.x, sp.y)) { P.x = sp.x; P.y = sp.y; }
+  if (town3d) town3d.build(town3dInfo());
 }
 
 function solidAt(x, y) {
@@ -116,7 +117,7 @@ function solidAt(x, y) {
 
 /* ---------- update ---------- */
 function update(dt) {
-  T += dt;
+  T += dt; lastDt = dt;
   if (busy || $('nl-ov').classList.contains('on')) { P.moving = false; return; }
   let dx = (keys.d || keys.ArrowRight ? 1 : 0) - (keys.a || keys.ArrowLeft ? 1 : 0) + joy.x;
   let dy = (keys.s || keys.ArrowDown ? 1 : 0) - (keys.w || keys.ArrowUp ? 1 : 0) + joy.y;
@@ -731,7 +732,53 @@ function daylight() {
   if (h >= 5.5 && h < 7) return (7 - h) / 1.5 * .5;
   return .5;
 }
+
+/* ---------- 3D town (falls back to the flat 2D town when WebGL or the models are unavailable) ---------- */
+let town3d = null, town3dTried = false, lastDt = .016;
+function town3dInfo() {
+  return { W, H, roadX: ROAD_X, roadY: ROAD_Y, plaza: PLAZA, ground: GROUND[S.place.zone] || GROUND.sw, trees: scene.trees, veh: scene.veh,
+    blds: scene.blds.map(b => ({ x: b.x, y: b.y, h: b.h, kind: b.kind, col: (TONE[b.tone || 'spot'] || TONE.spot)[0] })),
+    npcs: npcs.map(n => { n.shirtCol = `hsl(${n.hue},55%,48%)`; return n; }) };
+}
+function loadTown3d() {
+  if (town3dTried || /[?&]flat=1/.test(location.search)) return; town3dTried = true;
+  if (!webglOk()) return;
+  const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/');
+  import(base + 'town3d.js?v=3').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
+    if (/[?&]force3d=1/.test(location.search)) t.noGuard = true; t.build(town3dInfo()); stage.insertBefore(t.canvas, cv); town3d = t; document.body.classList.add('nl-3d');
+  }).catch(e => { console.error('3D town unavailable, using flat town', e); town3d = null; });
+}
+function pill(label, icon, x, y, col, locked) {
+  const sw = Math.min(190, Math.max(112, label.length * 10 + 46)), h = 30;
+  ctx.fillStyle = 'rgba(8,10,22,.92)'; roundRect(x - sw / 2, y - h / 2, sw, h, 8); ctx.fill();
+  ctx.strokeStyle = locked ? '#f87171' : col; ctx.lineWidth = 2; ctx.stroke();
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = '18px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; ctx.fillStyle = '#fff';
+  ctx.fillText(locked ? '🔒' : icon, x - sw / 2 + 8, y + 1);
+  ctx.font = '800 14px Rajdhani,"Arial Narrow",system-ui,sans-serif'; ctx.fillText(label.toUpperCase().slice(0, 18), x - sw / 2 + 34, y + 1);
+}
+function render3d() {
+  if (town3d.slow) { console.warn('3D town too slow here, using flat town'); const t = town3d; town3d = null; t.canvas.remove(); document.body.classList.remove('nl-3d'); t.dispose(); return render(); }
+  const rect = stage.getBoundingClientRect(), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  const cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, rect.width, rect.height);
+  const nb = near && near.type === 'b' ? scene.blds.indexOf(near.b) : -1;
+  town3d.frame({ w: rect.width, h: rect.height, cam, P, dark: daylight(), nearB: nb, T, dt: lastDt, shift: !!keys.Shift });
+  const pj = town3d.project, onScreen = q => q.x > -120 && q.x < rect.width + 120 && q.y > -60 && q.y < rect.height + 60;
+  for (const b of scene.blds) { const q = pj(b.x, b.y + b.h / 2, 3.6); if (onScreen(q)) pill(bname(b), b.icon, q.x, q.y, (TONE[b.tone || 'spot'] || TONE.spot)[0], !!b.blocked); }
+  const m = scene.lm; if (m) { const q = pj(m.x, m.y, 4.9); if (onScreen(q)) { ctx.font = '800 13px Rajdhani,system-ui,sans-serif'; const tw = Math.min(240, m.label.length * 8 + 28);
+    ctx.fillStyle = 'rgba(8,10,22,.9)'; roundRect(q.x - tw / 2, q.y - 13, tw, 26, 7); ctx.fill(); ctx.strokeStyle = m.stamped ? '#a3e635' : '#f5a524'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.icon + ' ' + (m.label.toUpperCase()).slice(0, 26) + (m.stamped ? ' ★' : ''), q.x, q.y + 1); } }
+  for (const n of npcs) { const q = pj(n.x, n.y, 1.95); if (!onScreen(q)) continue;
+    if (near && near.type === 'npc' && near.n === n) { ctx.font = '22px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💬', q.x, q.y - 12 - Math.abs(Math.sin(T * 5)) * 5); }
+    if (n.sayT > 0) bubble(n.say, Math.max(95, Math.min(rect.width - 95, q.x)), q.y - 4); }
+  const q = pj(P.x, P.y, 1.9); const nm = (S.stats.callsign || '').toUpperCase().slice(0, 14);
+  if (nm) { ctx.font = '800 13px Rajdhani,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(nm, q.x, q.y - 6); ctx.fillStyle = '#bef264'; ctx.fillText(nm, q.x, q.y - 6); }
+  for (const f of floaters) { ctx.globalAlpha = Math.max(0, 1 - f.t / 1.8); ctx.font = '900 22px Rajdhani,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const fy = q.y - 28 - f.t * 40; ctx.strokeText(f.text, q.x, fy); ctx.fillStyle = f.color; ctx.fillText(f.text, q.x, fy); ctx.globalAlpha = 1; }
+  renderMini();
+}
 function render() {
+  if (town3d) return render3d();
   const rect = stage.getBoundingClientRect(), dpr = Math.min(2.5, window.devicePixelRatio || 1);
   const cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
@@ -814,7 +861,8 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { get town() { return town3d; }, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  loadTown3d();
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   else cutOnce('campus', 'campus_day1.mp4', 'Day one on campus.', () => {});
   requestAnimationFrame(frame);
