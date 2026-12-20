@@ -303,7 +303,9 @@ function npcReply(n, text, last) {
   const opts = pool.filter(x => x !== last); return pick(opts.length ? opts : pool);
 }
 function openNpcChat(n) {
-  const w = n.who || NPC_FOLK[0], me = esc(S.stats.callsign || 'You');
+  const w0 = n.who || NPC_FOLK[0];
+  if (w0.name === 'Mama Chidi' && !cutSeen('mama')) return cutOnce('mama', 'mama_chidi.mp4', 'Mama Chidi: "Welcome! Chop before you read."', () => openNpcChat(n));
+  const w = w0, me = esc(S.stats.callsign || 'You');
   const lines = npcHist[w.name] || (npcHist[w.name] = []); let last = '', busy = false, pts = friendPts()[w.name] || 0, closed = false;
   if (!lines.length) lines.push({ from: 'npc', msg: greet(w), at: hhmm() }), (ctxLine(w) && lines.push({ from: 'npc', msg: ctxLine(w), at: hhmm() }));
   const heartBar = () => '❤️'.repeat(hearts(pts)) + '🤍'.repeat(5 - hearts(pts));
@@ -346,6 +348,29 @@ function openNpcChat(n) {
 /* ---------- overlays ---------- */
 function openOv(html) { $('nl-panel').innerHTML = html; $('nl-ov').classList.add('on'); }
 function closeOv() { if (fightMod) fightMod.stop(); $('nl-panel').classList.remove('wide'); spar.run = false; cancelAnimationFrame(spar.raf); $('nl-ov').classList.remove('on'); stage.focus(); }
+
+/* ---------- cutscenes (short animated clips, always skippable) ---------- */
+const CUT_KEY = 'nlCut1';
+function cutSeen(k) { try { return !!JSON.parse(localStorage.getItem(CUT_KEY) || '{}')[k]; } catch (e) { return false; } }
+function cutMark(k) { try { const o = JSON.parse(localStorage.getItem(CUT_KEY) || '{}'); o[k] = 1; localStorage.setItem(CUT_KEY, JSON.stringify(o)); } catch (e) { /* storage blocked */ } }
+// Plays /static/video/<file>. Calls done() once, when the clip ends, is skipped or fails to play.
+function playCut(file, caption, done) {
+  const base = (window.NL_STATIC || '/static/js/').replace(/js\/$/, 'video/');
+  const d = document.createElement('div'); d.id = 'nl-cut';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center';
+  d.innerHTML = `<video playsinline preload="auto" style="max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain"></video><button type="button" style="position:absolute;right:12px;top:12px;min-height:44px;padding:0 1rem;border-radius:22px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);color:#fff;font-size:15px;font-weight:700">Skip ⏭</button><div style="position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font:600 15px system-ui;text-shadow:0 1px 4px #000;padding:0 12px"></div><button type="button" data-snd style="position:absolute;left:12px;top:12px;min-height:44px;padding:0 .9rem;border-radius:22px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);color:#fff;font-size:15px">🔇 Sound</button>`;
+  const v = d.querySelector('video'), [skip] = d.querySelectorAll('button'), snd = d.querySelector('[data-snd]');
+  d.children[2].textContent = caption || '';
+  let ended = false;
+  const end = () => { if (ended) return; ended = true; try { v.pause(); } catch (e) { /* ign */ } d.remove(); document.removeEventListener('keydown', key); done && done(); };
+  const key = e => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); end(); } };
+  skip.onclick = end; v.onended = end; v.onerror = end; document.addEventListener('keydown', key);
+  snd.onclick = () => { v.muted = !v.muted; snd.textContent = v.muted ? '🔇 Sound' : '🔊 Sound'; };
+  v.muted = true; v.src = base + file; document.body.appendChild(d);
+  const pr = v.play(); if (pr && pr.catch) pr.catch(end);
+  setTimeout(() => { if (!ended && v.readyState < 2) end(); }, 8000);
+}
+function cutOnce(k, file, caption, done) { if (cutSeen(k)) return done(); cutMark(k); playCut(file, caption, done); }
 const head = t => `<div class="nl-head"><h3>${t}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div>`;
 let travelZone = null;
 function openTravel() {
@@ -409,13 +434,13 @@ async function openFight() {
   openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .5rem">Soft ring, padded gloves, no injuries. 3 rounds of 40 seconds against ${esc(o.name)}. JAB and CROSS to hit, hold BLOCK to defend, ◀ ▶ to move. Each round you win pays ₦1,000. Costs 1 move, 15 energy and a ${fee} entry.</p>
     <div id="fight-box"></div><p id="fight-msg" class="nl-hint" style="color:#fff;min-height:1.2em;margin:.4rem 0"></p><div id="fight-act"></div>`);
   $('fight-box').appendChild(fm.el); fm.resize();
-  fm.start({ youName: S.stats.callsign || 'You', oppName: o.name, oppLook: o, level: fightLevel % 3, onEnd: async wins => {
+  cutOnce('boxer', 'boxer_entrance.mp4', 'Fight night. Walk to the ring.', () => fm.start({ youName: S.stats.callsign || 'You', oppName: o.name, oppLook: o, level: fightLevel % 3, onEnd: async wins => {
     $('fight-msg').textContent = 'Counting the scorecards…';
     const res = await act({ type: 'spar', hits: wins }, true);
     $('fight-msg').textContent = (wins === 3 ? '🏆 Clean sweep! ' : wins ? `🥊 You won ${wins} of 3 rounds. ` : 'You lost every round this time. ') + (res ? res.message : '');
     if (wins >= 2) fightLevel++;
     $('fight-act').innerHTML = `<button class="nl-btn" id="fight-again">${esc(tr('again'))}</button>`; $('fight-again').onclick = () => openFight();
-  } });
+  } }));
 }
 let ring3d = null, ring3dTried = false;
 function loadRing() {
@@ -785,6 +810,7 @@ function frame(ts) {
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
   window.NLDebug = { get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   if (/[?&]go=arcade/.test(location.search)) openArcade();
+  else cutOnce('campus', 'campus_day1.mp4', 'Day one on campus.', () => {});
   requestAnimationFrame(frame);
 })();
 })();
