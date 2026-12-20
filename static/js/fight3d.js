@@ -20,17 +20,20 @@ export async function createFight(modelUrl) {
   const gltf = await new GLTFLoader().loadAsync(modelUrl);
   const clips = Object.fromEntries(gltf.animations.map(a => [a.name, a]));
 
-  function makeFighter({ skin, trunks, glove, hair, beard }) {
+  function makeFighter({ skin, trunks, glove, hair, beard, boots, suit, gloveScale = 1 }) {
     const root = new THREE.Group(), model = cloneSkinned(gltf.scene); root.add(model);
     model.scale.setScalar(1.28);
-    const skinC = new THREE.Color(skin), trunkC = new THREE.Color(trunks), hairC = new THREE.Color(hair || skin);
+    const skinC = new THREE.Color(skin), trunkC = new THREE.Color(trunks), hairC = new THREE.Color(hair || skin), white = new THREE.Color('#f4f4f5'), bootC = new THREE.Color(boots || '#111111'), shirtC = new THREE.Color(suit ? suit.shirt : '#fff'), pantsC = new THREE.Color(suit ? suit.pants : '#000');
     model.traverse(o => {
       if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
       o.geometry = o.geometry.clone();
       const pos = o.geometry.attributes.position, col = new Float32Array(pos.count * 3);
       for (let i = 0; i < pos.count; i++) {
         const y = pos.getY(i); let c = skinC;
-        if (y > .62 && y < 1.03) c = trunkC; else if (y > 1.76 && hair) c = hairC;
+        const ax = Math.abs(pos.getX(i));
+        if (suit) { if (y < 1.03) c = pantsC; else if (y < 1.52 && ax < .74) c = shirtC; else if (y > 1.76 && hair) c = hairC; }
+        else if (y < .15) c = bootC; else if (y < .3) c = white;
+        else if (y > .62 && y < 1.03) c = y > .96 ? white : trunkC; else if (y > 1.76 && hair) c = hairC;
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
       o.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -42,7 +45,7 @@ export async function createFight(modelUrl) {
     const gloves = [];
     for (const n of ['hand_l', 'hand_r']) {
       const bone = model.getObjectByName(n); if (!bone) continue;
-      const g = new THREE.Mesh(new THREE.SphereGeometry(.115, 48, 32), gloveM); g.scale.set(1.15, 1, 1.05); g.castShadow = true; bone.add(g);
+      const g = new THREE.Mesh(new THREE.SphereGeometry(.115, 48, 32), gloveM); g.scale.set(1.15 * gloveScale, gloveScale, 1.05 * gloveScale); g.castShadow = true; bone.add(g);
       const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .09, 12), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: .5 })); cuff.position.set(0, .0, 0); cuff.rotation.z = Math.PI / 2; bone.add(cuff); gloves.push(g, cuff);
     }
     const mixer = new THREE.AnimationMixer(model), acts = {};
@@ -209,6 +212,7 @@ export async function createFight(modelUrl) {
         applyBlock(s, s.block ? 1 : 0);
         s.f.glow(s === st.opp && s.act ? .55 + .3 * Math.sin(T * 30) : 0);
       }
+      if (fighters.ref) { fighters.ref.mixer.update(dt); fighters.ref.root.rotation.y = Math.atan2((st.you.x + st.opp.x) / 2 * .2, 1); fighters.ref.root.position.x = Math.sin(T * .6) * .3; }
       updateHud();
       ring.arenaTick(T, (st.cheerHold || 0) > 0);
       const mid = (st.you.x + st.opp.x) / 2;
@@ -223,11 +227,13 @@ export async function createFight(modelUrl) {
   }
 
   function start({ youName, oppName, oppLook, level, onEnd }) {
-    for (const k of ['you', 'opp']) if (fighters[k]) { scene.remove(fighters[k].root); }
-    fighters.you = makeFighter({ skin: '#a9713d', trunks: '#008751', glove: '#16a34a', hair: '#17120e', beard: false });
-    fighters.opp = makeFighter({ skin: oppLook.skin, trunks: oppLook.trunks, glove: '#dc2626', hair: oppLook.name === 'Mighty Musa' ? '#120d09' : null, beard: !!oppLook.beard });
+    for (const k of ['you', 'opp', 'ref']) if (fighters[k]) { scene.remove(fighters[k].root); }
+    fighters.you = makeFighter({ skin: '#a9713d', trunks: '#008751', glove: '#16a34a', hair: '#17120e', beard: false, boots: '#15803d' });
+    fighters.opp = makeFighter({ skin: oppLook.skin, trunks: oppLook.trunks, glove: oppLook.trunks, boots: oppLook.trunks, hair: oppLook.name === 'Mighty Musa' ? '#120d09' : null, beard: !!oppLook.beard });
     fighters.opp.root.scale.setScalar(oppLook.bulk ? 1 + (oppLook.bulk - 1) * .45 : 1);
-    scene.add(fighters.you.root, fighters.opp.root);
+    fighters.ref = makeFighter({ skin: '#5a3519', hair: '#0b0b0b', glove: '#0a0a0a', gloveScale: .78, boots: '#0a0a0a', suit: { shirt: '#7aa7ee', pants: '#111114' } });
+    fighters.ref.root.position.set(0, 0, -1.9); fighters.ref.root.rotation.y = 0; fighters.ref.play('Idle_Loop');
+    scene.add(fighters.you.root, fighters.opp.root, fighters.ref.root);
     st = { phase: 'between', after: .6, round: 0, wins: 0, lvl: level, paused: false, onEnd, t: 0, you: fighterState(fighters.you, 100, -1.15, 1), opp: fighterState(fighters.opp, 100, 1.15, -1) };
     st.opp.think = .9; st.opp.move = 0; st.opp.wind = 0;
     fighters.you.play('Idle_Loop'); fighters.opp.play('Idle_Loop');
