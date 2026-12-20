@@ -95,6 +95,7 @@
     });
   </script>
 
+<style>.nav-dd-panel::before{content:"";position:absolute;left:0;right:0;top:-.6rem;height:.6rem}.nav-dd.open>.nav-dd-panel{display:block!important}</style>
 <style>/* Mobile standards: 16px inputs stop iOS zoom-on-focus; 44px minimum touch targets (WCAG 2.5.5 / Apple HIG) */@media (max-width:640px){input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{font-size:16px!important}header button,header a[href],#feedback-widget button,#ai-chat-widget>button,main button:not(.inline-btn),main a.btn,main a[class*=rounded]{min-height:44px;min-width:44px;display:inline-flex;align-items:center}footer a[href],main li>a[href],main a[href]:only-child{display:inline-block;padding-block:.45rem}[id*=menu] a[href]{min-height:44px;display:flex;align-items:center}#feedback-widget button{width:44px;height:44px}}</style>
 <style>@media (min-width:640px){#command-palette-trigger:not(:hover):not(:focus-visible) .cp-label{display:none}}body.mobile-menu-open #command-palette-trigger,body.mobile-menu-open #feedback-widget,body.mobile-menu-open #ai-chat-widget{display:none !important}</style>
 {% if request.GET.embed %}<style>body>header,body>footer,#ai-chat-widget,#feedback-widget,#command-palette-trigger,#page-help{display:none!important}body{min-height:0}</style>{% endif %}
@@ -111,12 +112,12 @@
           <a href="{% url 'course_list' %}" class="px-3 py-2 rounded-lg hover:bg-slate-800 {% if 'course' in request.resolver_match.url_name %}text-brand-300 bg-slate-800{% endif %}">Courses</a>
           
           <!-- Library Dropdown -->
-          <div class="relative group">
-            <button class="flex items-center gap-1 px-3 py-2 rounded-lg hover:bg-slate-800">
+          <div class="relative group nav-dd">
+            <button type="button" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-1 px-3 py-2 rounded-lg hover:bg-slate-800">
               Library
               <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
             </button>
-            <div class="hidden group-hover:block absolute left-0 mt-2 w-52 rounded-xl border border-slate-700 bg-slate-900 shadow-xl py-2 text-sm z-40">
+            <div class="hidden group-hover:block nav-dd-panel absolute left-0 mt-2 w-52 rounded-xl border border-slate-700 bg-slate-900 shadow-xl py-2 text-sm z-40">
               <a href="{% url 'catalogue' %}" class="block px-4 py-2 hover:bg-slate-800">Catalogue</a>
               <a href="{% url 'ibb_library' %}" class="block px-4 py-2 hover:bg-slate-800">IBB Library</a>
               <a href="{% url 'cbt_home' %}" class="block px-4 py-2 hover:bg-slate-800 text-amber-300 font-medium">CBT Practice 🎯</a>
@@ -132,12 +133,12 @@
           <a href="{% url 'weekly_plan' %}" class="px-3 py-2 rounded-lg hover:bg-slate-800 {% if request.resolver_match.url_name == 'weekly_plan' %}text-brand-300 bg-slate-800{% endif %}">Weekly Plan</a>
 
           <!-- Campus Life Dropdown -->
-          <div class="relative group">
-            <button class="flex items-center gap-1 px-3 py-2 rounded-lg hover:bg-slate-800 {% if 'campus' in request.path %}text-brand-300 bg-slate-800{% endif %}">
+          <div class="relative group nav-dd">
+            <button type="button" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-1 px-3 py-2 rounded-lg hover:bg-slate-800 {% if 'campus' in request.path %}text-brand-300 bg-slate-800{% endif %}">
               Campus
               <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
             </button>
-            <div class="hidden group-hover:block absolute left-0 mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-xl py-2 text-sm z-40">
+            <div class="hidden group-hover:block nav-dd-panel absolute left-0 mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-xl py-2 text-sm z-40">
               <a href="{% url 'campus_hub' %}" class="block px-4 py-2 hover:bg-slate-800 font-semibold text-brand-300">Campus Hub 🏛️</a>
               <a href="{% url 'campus_life_play' %}" class="block px-4 py-2 hover:bg-slate-800">▶ Play Naija Life 🎮</a>
               <a href="{% url 'campus_life_home' %}" class="block px-4 py-2 hover:bg-slate-800">Naija Life HQ and rewards</a>
@@ -684,6 +685,18 @@
           btn.setAttribute('aria-expanded', 'false');
         }
       });
+    })();
+
+    // Desktop nav dropdowns: hover still works, and a click (or Enter/Space) now opens and keeps them open
+    (function () {
+      var dds = document.querySelectorAll('.nav-dd');
+      function closeAll(except) { dds.forEach(function (d) { if (d !== except) { d.classList.remove('open'); var b = d.querySelector('button'); if (b) b.setAttribute('aria-expanded', 'false'); } }); }
+      dds.forEach(function (d) {
+        var b = d.querySelector('button'); if (!b) return;
+        b.addEventListener('click', function (e) { e.stopPropagation(); var o = !d.classList.contains('open'); closeAll(d); d.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+      });
+      document.addEventListener('click', function (e) { if (!e.target.closest('.nav-dd')) closeAll(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
     })();
 
     // Close on Escape

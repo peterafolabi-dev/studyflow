@@ -245,17 +245,37 @@ function showPlace() {
 /* ---------- chat with people in town (replies are written in the game; nothing you type leaves your phone) ---------- */
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const NPC_FOLK = [
-  { name: 'Mama Chidi', icon: '👩🏾‍🍳', role: 'Mama put seller', tip: 'Chop before you read o. Empty belly no dey hold sense. My jollof na ₦700 only.' },
-  { name: 'Bayo', icon: '🏍️', role: 'Okada rider', tip: 'Abeg know your route. Lagos traffic no dey look face.' },
-  { name: 'Aisha', icon: '📚', role: 'Final-year student', tip: 'Start your past questions early. Na those ones dey save person.' },
-  { name: 'Emeka', icon: '📱', role: 'Phone repairer', tip: 'Small small hustle fit grow big. I start with one screwdriver.' },
-  { name: 'Tunde', icon: '⚽', role: 'Football fan', tip: 'Make you rest well. Even Super Eagles need substitution.' },
-  { name: 'Hajia Zainab', icon: '🧕🏾', role: 'Provision shop owner', tip: 'Save small every day. Many drops make river.' },
-  { name: 'Chinedu', icon: '💻', role: 'Coding student', tip: 'Build one small project every week. Show am to people.' },
-  { name: 'Blessing', icon: '💇🏾‍♀️', role: 'Hair stylist', tip: 'Be kind to customers, they go bring more customers.' },
-  { name: 'Uncle Sam', icon: '🚕', role: 'Bolt driver', tip: 'No rush the road. Better late than the late.' },
+  { name: 'Mama Chidi', icon: '👩🏾‍🍳', col: '#c2410c', role: 'Mama put seller', tip: 'Chop before you read o. Empty belly no dey hold sense. My jollof na ₦700 only.', topics: ["What's cooking?", 'Any cheap food?'] },
+  { name: 'Bayo', icon: '🏍️', col: '#0e7490', role: 'Okada rider', tip: 'Abeg know your route. Lagos traffic no dey look face.', topics: ['Road gist', 'Where can I go?'] },
+  { name: 'Aisha', icon: '📚', col: '#7c3aed', role: 'Final-year student', tip: 'Start your past questions early. Na those ones dey save person.', topics: ['Exam tips', 'How do you study?'] },
+  { name: 'Emeka', icon: '📱', col: '#2563eb', role: 'Phone repairer', tip: 'Small small hustle fit grow big. I start with one screwdriver.', topics: ['How to start a hustle?', 'Any gig?'] },
+  { name: 'Tunde', icon: '⚽', col: '#15803d', role: 'Football fan', tip: 'Make you rest well. Even Super Eagles need substitution.', topics: ['Football talk', 'Who you support?'] },
+  { name: 'Hajia Zainab', icon: '🧕🏾', col: '#be185d', role: 'Provision shop owner', tip: 'Save small every day. Many drops make river.', topics: ['How to save money?', 'Business advice'] },
+  { name: 'Chinedu', icon: '💻', col: '#4338ca', role: 'Coding student', tip: 'Build one small project every week. Show am to people.', topics: ['Learn coding', 'Any project idea?'] },
+  { name: 'Blessing', icon: '💇🏾‍♀️', col: '#a21caf', role: 'Hair stylist', tip: 'Be kind to customers, they go bring more customers.', topics: ['Customer tips', 'Tell me a joke'] },
+  { name: 'Uncle Sam', icon: '🚕', col: '#ca8a04', role: 'Bolt driver', tip: 'No rush the road. Better late than the late.', topics: ['Road gist', 'Any advice?'] },
 ];
+const FRIEND_KEY = 'nlFriend1', npcHist = {};
+function friendPts() { try { return JSON.parse(localStorage.getItem(FRIEND_KEY) || '{}'); } catch (e) { return {}; } }
+function addFriend(name) { const f = friendPts(); f[name] = Math.min(15, (f[name] || 0) + 1); try { localStorage.setItem(FRIEND_KEY, JSON.stringify(f)); } catch (e) {} return f[name]; }
+const hearts = pts => Math.min(5, Math.floor(pts / 3));
+const hhmm = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function ctxLine(w) {   // reacts to how the player is doing right now
+  const st = S.stats || {}, h = new Date().getHours(), out = [];
+  if (st.energy != null && st.energy < 30) out.push('You look tired o. Abeg go rest small, your energy low.');
+  if (st.wallet != null && st.wallet < 1000) out.push('I see say your pocket dey light. Try the Contracts board for quick money.');
+  if (st.moves_left === 0) out.push('You don use all your moves for today. Rest and come back tomorrow.');
+  return out.length ? pick(out) : null;
+}
+function greet(w) {
+  const h = new Date().getHours(), tod = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  return pick([`${tod}! ${w.name} here, ${w.role.toLowerCase()}. How far? Wetin you wan ask?`, `${tod} o! I be ${w.name}. Make we gist small.`]);
+}
 const CHAT_RULES = [
+  [/(what.?s cooking|cheap food|where can i eat)/, n => ['Today na jollof, fried rice and moi moi. Plenty chop for small money!', 'Come buy rice and stew, I go add extra plantain.']],
+  [/(road gist|traffic)/, n => ['Third Mainland bridge no be small thing o! Leave early or wait small.', 'Road dey free this side, but watch out for potholes.']],
+  [/(learn coding|project idea)/, n => ['Build a small to-do app first, then a quiz app. Show am to your friends.', 'Start with HTML and Python. One small project every week.']],
+  [/(customer tips|how to save|business advice|how to start a hustle|any gig|exam tips|how do you study|who you support)/, n => [`${n.tip}`]],
   [/\b(hi|hello|hey|good (morning|afternoon|evening)|how far|wetin dey|sup)\b/, n => [`Ehen! ${n.name} here. How far? Wetin bring you this side?`, `Hello o! Na ${n.role.toLowerCase()} be my work. How body?`]],
   [/\b(how (are|r) you|how body|how you dey|how you doing)\b/, n => ['I dey try, thank God. Lagos no easy but we dey push. You nko?', 'Body dey inside cloth! And you?']],
   [/\b(name|who are you|who be you)\b/, n => [`Dem call me ${n.name}. I be ${n.role.toLowerCase()}.`]],
@@ -278,33 +298,49 @@ function npcReply(n, text, last) {
   const t = text.toLowerCase();
   let pool = null;
   const short = t.split(/\s+/).length <= 3;
-  for (const [i, [re, f]] of CHAT_RULES.entries()) if ((i > 0 || short) && re.test(t)) { pool = f(n.who); break; }
+  for (const [i, [re, f]] of CHAT_RULES.entries()) if ((!/^\\b\(hi\|hello/.test(re.source) || short) && re.test(t)) { pool = f(n.who); break; }
   if (!pool) pool = CHAT_FALLBACK(n.who);
   const opts = pool.filter(x => x !== last); return pick(opts.length ? opts : pool);
 }
 function openNpcChat(n) {
-  const w = n.who || NPC_FOLK[0], lines = []; let last = '';
-  const add = (from, msg) => { lines.push({ from, msg }); paint(); };
-  const paint = () => {
+  const w = n.who || NPC_FOLK[0], me = esc(S.stats.callsign || 'You');
+  const lines = npcHist[w.name] || (npcHist[w.name] = []); let last = '', busy = false, pts = friendPts()[w.name] || 0, closed = false;
+  if (!lines.length) lines.push({ from: 'npc', msg: greet(w), at: hhmm() }), (ctxLine(w) && lines.push({ from: 'npc', msg: ctxLine(w), at: hhmm() }));
+  const heartBar = () => '❤️'.repeat(hearts(pts)) + '🤍'.repeat(5 - hearts(pts));
+  const bub = l => l.sys ? `<div style="text-align:center;font-size:.72rem;color:#fda4af;margin:.3rem 0">${esc(l.msg)}</div>` :
+    `<div style="display:flex;gap:.4rem;margin:.35rem 0;${l.from === 'me' ? 'flex-direction:row-reverse' : ''}">${l.from === 'npc' ? `<div style="width:28px;height:28px;border-radius:50%;background:${w.col};display:flex;align-items:center;justify-content:center;font-size:15px;flex:none">${w.icon}</div>` : ''}<div style="max-width:78%;padding:.45rem .7rem;border-radius:${l.from === 'me' ? '16px 16px 4px 16px;background:#b45309' : '16px 16px 16px 4px;background:rgba(255,255,255,.1)'};font-size:.88rem;line-height:1.35">${esc(l.msg)}<div style="font-size:.62rem;opacity:.55;margin-top:.15rem;text-align:right">${l.at}${l.from === 'me' ? ' ✓✓' : ''}</div></div></div>`;
+  const paint = typing => {
     const box = document.getElementById('npc-log'); if (!box) return;
-    box.innerHTML = lines.map(l => `<div class="nl-bub" style="${l.from === 'me' ? 'margin-left:auto;background:rgba(245,165,36,.22);border-radius:14px 14px 4px 14px' : ''}"><small>${l.from === 'me' ? esc(S.stats.callsign || 'You') : esc(w.icon + ' ' + w.name)}</small>${esc(l.msg)}</div>`).join('');
-    box.scrollTop = box.scrollHeight;
+    box.innerHTML = lines.map(bub).join('') + (typing ? `<div style="display:flex;gap:.4rem;margin:.35rem 0"><div style="width:28px;height:28px;border-radius:50%;background:${w.col};display:flex;align-items:center;justify-content:center;font-size:15px">${w.icon}</div><div style="padding:.5rem .8rem;border-radius:16px 16px 16px 4px;background:rgba(255,255,255,.1);letter-spacing:.2em" class="nl-typing">•••</div></div>` : '');
+    box.scrollTop = box.scrollHeight; const hb = document.getElementById('npc-hearts'); if (hb) hb.textContent = heartBar();
+  };
+  const reply = txt => {
+    busy = true; paint(true);
+    last = npcReply(n, txt, last); const extra = Math.random() < .2 ? ctxLine(w) : null;
+    setTimeout(() => {
+      if (closed || !document.getElementById('npc-log')) { busy = false; return; }
+      lines.push({ from: 'npc', msg: last, at: hhmm() }); n.say = last.slice(0, 40); n.sayT = 2;
+      if (extra) lines.push({ from: 'npc', msg: extra, at: hhmm() });
+      const before = hearts(pts); pts = addFriend(w.name);
+      if (hearts(pts) > before) lines.push({ sys: true, msg: `❤️ You and ${w.name} are getting closer! (${hearts(pts)}/5)` });
+      busy = false; paint(false);
+    }, 450 + Math.min(1200, last.length * 14));
   };
   const send = txt => {
-    txt = String(txt || '').trim().slice(0, 140); if (!txt) return;
-    add('me', txt);
-    const typing = setTimeout(() => { last = npcReply(n, txt, last); add('npc', last); n.say = last.slice(0, 40); n.sayT = 2; }, 500 + Math.random() * 500);
-    openNpcChat.t = typing;
+    txt = String(txt || '').trim().slice(0, 140); if (!txt || busy) return;
+    lines.push({ from: 'me', msg: txt, at: hhmm() }); reply(txt);
   };
-  const chips = ['Hello!', 'How far?', 'Any advice?', 'Tell me a joke', 'Where can I eat?'];
-  openOv(head(`${w.icon} ${esc(w.name)} · ${esc(w.role)}`) +
-    `<div id="npc-log" class="nl-chat" style="max-height:46vh;overflow:auto"></div>
-     <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0">${chips.map(c => `<button class="nl-btn alt" data-npc-chip="${esc(c)}" style="font-size:.7rem;padding:.25rem .6rem">${esc(c)}</button>`).join('')}</div>
-     <form id="npc-form" style="display:flex;gap:.4rem"><input id="npc-in" maxlength="140" autocomplete="off" placeholder="Type a message…" style="flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(245,165,36,.4);border-radius:10px;color:#fff;padding:.5rem .7rem;font-size:16px"><button class="nl-btn" type="submit">Send</button></form>
-     <p class="nl-hint">${esc(w.name)} is a made-up character. Replies are written in the game, and nothing you type leaves your phone.</p>`);
-  add('npc', pick([`Ehen! ${w.name} here, ${w.role.toLowerCase()}. How far? Wetin you wan ask?`, `Hello o! I be ${w.name}. Make we gist small.`]));
-  document.getElementById('npc-form').onsubmit = e => { e.preventDefault(); const i = document.getElementById('npc-in'); send(i.value); i.value = ''; i.focus(); };
+  const chips = [...w.topics, 'Hello!', 'Any advice?', 'Tell me a joke'];
+  openOv(`<div style="display:flex;align-items:center;gap:.7rem;margin-bottom:.6rem"><div style="position:relative;width:52px;height:52px;border-radius:50%;background:${w.col};display:flex;align-items:center;justify-content:center;font-size:28px;border:2px solid rgba(255,255,255,.6);flex:none">${w.icon}<i style="position:absolute;right:0;bottom:2px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #0b1220"></i></div><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:1.05rem">${esc(w.name)}</div><div style="font-size:.76rem;opacity:.75">${esc(w.role)} · online</div><div id="npc-hearts" style="font-size:.8rem;letter-spacing:.1em"></div></div><button class="nl-btn alt" data-close style="flex:none">Close</button></div>
+    <div id="npc-log" style="height:min(44vh,320px);overflow:auto;padding:.3rem;border-radius:12px;background:rgba(0,0,0,.28)"></div>
+    <div style="display:flex;gap:.35rem;overflow-x:auto;margin:.45rem 0;padding-bottom:.2rem">${chips.map(c => `<button class="nl-btn alt" data-npc-chip="${esc(c)}" style="font-size:.72rem;padding:.3rem .65rem;white-space:nowrap;flex:none">${esc(c)}</button>`).join('')}</div>
+    <form id="npc-form" style="display:flex;gap:.4rem"><input id="npc-in" maxlength="140" autocomplete="off" placeholder="Message ${esc(w.name)}…" style="flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(245,165,36,.4);border-radius:12px;color:#fff;padding:.55rem .8rem;font-size:16px"><button class="nl-btn" type="submit">Send</button></form>
+    <p class="nl-hint" style="margin-top:.4rem">${esc(w.name)} is a made-up character. Replies are written in the game, and nothing you type leaves your device.</p>`);
+  paint(false);
+  const inp = document.getElementById('npc-in'); if (inp && !('ontouchstart' in window)) inp.focus();
+  document.getElementById('npc-form').onsubmit = e => { e.preventDefault(); send(inp.value); inp.value = ''; if (!('ontouchstart' in window)) inp.focus(); };
   document.querySelectorAll('[data-npc-chip]').forEach(b => b.onclick = () => send(b.dataset.npcChip));
+  const watch = setInterval(() => { if (!document.getElementById('npc-log')) { closed = true; clearInterval(watch); } }, 500);
 }
 
 /* ---------- overlays ---------- */
