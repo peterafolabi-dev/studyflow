@@ -13,7 +13,7 @@ const stage = $('nl-stage');
 /* ---------- languages ---------- */
 const LANGS = [['en', 'English'], ['pcm', 'Pidgin'], ['yo', 'Yorùbá'], ['ha', 'Hausa'], ['ig', 'Igbo']];
 const TXT = {
-  en: { wallet: 'Wallet', moves: 'Moves left', day: 'Day', talk: 'Chat with a student', nomoves: 'No moves left today.', close: 'Close', full: 'Full screen', hq: 'HQ and rewards', help: 'WASD / arrows move · Shift run · E interact · Esc close', note: 'Game cash is fictional and has no cash value.', motor: 'Motor park · where to?', contracts: 'Contracts board', business: 'My businesses', gistTitle: 'Chat corner', reply: 'Send reply · 1 move', collect: 'Collect', spar: 'Friendly sparring', vault: 'Vault heist puzzle', punch: 'Punch!', round: 'Round', hits: 'Hits', start: 'Start', guess: 'Try code', tries: 'Tries left', again: 'Play again' },
+  en: { wallet: 'Wallet', moves: 'Moves left', day: 'Day', talk: 'Chat with a student', nomoves: 'No moves left today.', close: 'Close', full: 'Full screen', hq: 'HQ and rewards', help: 'WASD / arrows move · Shift run · E interact · Q R or drag: turn camera · V view · Esc close', note: 'Game cash is fictional and has no cash value.', motor: 'Motor park · where to?', contracts: 'Contracts board', business: 'My businesses', gistTitle: 'Chat corner', reply: 'Send reply · 1 move', collect: 'Collect', spar: 'Friendly sparring', vault: 'Vault heist puzzle', punch: 'Punch!', round: 'Round', hits: 'Hits', start: 'Start', guess: 'Try code', tries: 'Tries left', again: 'Play again' },
   pcm: { wallet: 'Your money', moves: 'Moves wey remain', day: 'Day', talk: 'Gist with student', nomoves: 'Your moves don finish for today.', close: 'Close', full: 'Full screen', hq: 'HQ and rewards', help: 'WASD / arrow keys to waka · Shift to run · E to enter · Esc to close', note: 'Game money na pretend, e no get real value.', motor: 'Motor park · where you dey go?', contracts: 'Contracts board', business: 'My business', gistTitle: 'Gist corner', reply: 'Send reply · 1 move', collect: 'Collect', spar: 'Friendly boxing', vault: 'Vault heist puzzle', punch: 'Punch am!', round: 'Round', hits: 'Hits', start: 'Start', guess: 'Try code', tries: 'Tries wey remain', again: 'Play again' },
   yo: { wallet: 'Owó rẹ', moves: 'Ìgbésẹ̀ tó kù', day: 'Ọjọ́', talk: 'Bá akẹ́kọ̀ọ́ sọ̀rọ̀', nomoves: 'Ìgbésẹ̀ rẹ ti tán fún òní.', close: 'Pa', full: 'Gbogbo ojú ìwé', hq: 'HQ àti ẹ̀bùn', help: 'WASD / ọfà láti rìn · Shift láti sáré · E láti wọlé · Esc láti pa', note: 'Owó ìgbádùn yìí kì í ṣe owó gidi.', motor: 'Ọ̀gbà ọkọ̀ · ibo ni?', contracts: 'Pátákó iṣẹ́', business: 'Iṣẹ́ òwò mi', gistTitle: 'Ibi ìjíròrò', reply: 'Fèsì · ìgbésẹ̀ 1', collect: 'Gbà', spar: 'Ìdánrawò ẹ̀ṣẹ́ ìjà', vault: 'Àdììtú ilé ìṣúra', punch: 'Lù ú!', round: 'Ìgbà', hits: 'Àṣeyọrí', start: 'Bẹ̀rẹ̀', guess: 'Dán kóòdù wò', tries: 'Àǹfààní tó kù', again: 'Tún ṣeré' },
   ha: { wallet: 'Kuɗinka', moves: 'Motsin da suka rage', day: 'Rana', talk: 'Yi hira da ɗalibi', nomoves: 'Motsinka sun ƙare yau.', close: 'Rufe', full: 'Cikakken allo', hq: 'HQ da lada', help: 'WASD / kiban keyboard don tafiya · Shift don gudu · E don shiga · Esc don rufewa', note: 'Kuɗin wasan ba na gaske ba ne.', motor: 'Tashar mota · ina za ka?', contracts: 'Allon ayyuka', business: 'Kasuwancina', gistTitle: 'Kusurwar hira', reply: 'Aika amsa · motsi 1', collect: 'Karɓa', spar: 'Wasan dambe na abokantaka', vault: 'Wasan buɗe ma’ajiya', punch: 'Naushi!', round: 'Zagaye', hits: 'Nasara', start: 'Fara', guess: 'Gwada lambar', tries: 'Damar da ta rage', again: 'Sake wasa' },
@@ -60,6 +60,12 @@ const P = { x: SPAWN.x, y: SPAWN.y, dir: 1, step: 0, moving: false };
 const cam = { x: SPAWN.x, y: SPAWN.y };
 const keys = {}, joy = { x: 0, y: 0 };
 let near = null, floaters = [], npcs = [];
+// camera view (street = behind the player, top = the old view from above), run toggle, tracked goal, test hour
+let viewMode = 'street', runOn = false, trackKey = '';
+try { viewMode = localStorage.getItem('nl-view') === 'top' ? 'top' : 'street'; trackKey = localStorage.getItem('nl-track') || ''; } catch (e) { /* storage may be blocked */ }
+const HOUR_FIX = (() => { const m = /[?&]hour=(\d+(?:\.\d+)?)/.exec(location.search); return m ? parseFloat(m[1]) : null; })();
+function gameHour() { if (HOUR_FIX != null && HOUR_FIX < 24) return HOUR_FIX; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+const streetOn = () => !!town3d && town3d.view === 'street';
 
 function rng(seed) { let s = 0; for (const c of String(seed)) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -123,9 +129,13 @@ function update(dt) {
   let dy = (keys.s || keys.ArrowDown ? 1 : 0) - (keys.w || keys.ArrowUp ? 1 : 0) + joy.y;
   const len = Math.hypot(dx, dy);
   P.moving = len > .15;
+  if (streetOn()) {   // Q / R turn the camera; movement is then relative to where the camera looks
+    const turn = (keys.r ? 1 : 0) - (keys.q ? 1 : 0); if (turn) town3d.yawTarget += turn * 1.8 * dt;
+  }
   if (P.moving) {
     dx /= Math.max(1, len); dy /= Math.max(1, len);
-    const sp = (keys.Shift ? 340 : 230) * dt;
+    if (streetOn()) { const c = Math.cos(town3d.yaw), s = Math.sin(town3d.yaw), rx = dx * c + dy * s, ry = -dx * s + dy * c; dx = rx; dy = ry; }
+    const sp = (keys.Shift || runOn ? 340 : 230) * dt;
     const nx = P.x + dx * sp, ny = P.y + dy * sp;
     if (!solidAt(nx, P.y)) P.x = nx;
     if (!solidAt(P.x, ny)) P.y = ny;
@@ -145,6 +155,7 @@ function update(dt) {
   }
   for (const f of floaters) { f.t += dt; f.y -= 28 * dt; }
   floaters = floaters.filter(f => f.t < 1.8);
+  if ((goalT -= dt) <= 0) { goalT = .3; updateGoal(); }
   findNear();
 }
 
@@ -237,7 +248,7 @@ function hud() {
   $('h-moves').textContent = `${s.moves_left}/${s.moves_total}`;
   $('h-day').textContent = tr('day') + ' ' + s.day; $('l-wallet').textContent = tr('wallet'); $('l-moves').textContent = tr('moves');
   $('h-event').textContent = `${S.event.icon} ${S.event.name}`;
-  $('h-event').title = S.event.blurb;
+  $('h-event').title = S.event.blurb; hudSig = ''; if (scene) updateGoal();
 }
 function showPlace() {
   const p = $('h-place'); p.querySelector('h2').textContent = `${S.place.icon} ${S.place.name}`;
@@ -610,6 +621,8 @@ $('nl-panel').addEventListener('click', async e => {
     if (g.id === 'vault') return openVault();
     return openGame(g);
   }
+  if (t.hasAttribute('data-track')) { setTrack(t.dataset.track); return openMap(); }
+  if (t.dataset.set) { const w = t.dataset.set; if (w === 'lang') { const i = LANGS.findIndex(l => l[0] === lang); lang = LANGS[(i + 1) % LANGS.length][0]; try { localStorage.setItem('nl-lang', lang); } catch (x) { /* ignore */ } applyLang(); hudSig = ''; updateGoal(); return openSettings(); } if (w === 'view') { toggleView(); return openSettings(); } if (w === 'full') { closeOv(); return toggleFull(); } }
   if (t.dataset.zone) { travelZone = t.dataset.zone; return openTravel(); }
   if (t.dataset.bk) { const k = t.dataset.bk, q = Math.max(0, Math.min(10, (basket[k] || 0) + Number(t.dataset.bd))); if (q) basket[k] = q; else delete basket[k]; return renderShop(ovMode()); }
   if (t.hasAttribute('data-pay')) { const items = Object.entries(basket).map(([key, qty]) => ({ key, qty })); const res = await act({ type: 'shop_checkout', store: 'supermarket', items }); if (res && res.ok) { basket = {}; openBag(); } else renderShop('pay'); return; }
@@ -733,7 +746,7 @@ function bubble(text, x, y) {
   ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text.slice(0, 38), x, y - 16);
 }
 function daylight() {
-  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  const h = gameHour();
   if (h >= 7 && h < 17.5) return 0;
   if (h >= 17.5 && h < 19.5) return (h - 17.5) / 2 * .5;
   if (h >= 5.5 && h < 7) return (7 - h) / 1.5 * .5;
@@ -751,8 +764,8 @@ function loadTown3d() {
   if (town3dTried || /[?&]flat=1/.test(location.search)) return; town3dTried = true;
   if (!webglOk()) return;
   const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/');
-  import(base + 'town3d.js?v=3').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
-    if (/[?&]force3d=1/.test(location.search)) t.noGuard = true; t.build(town3dInfo()); stage.insertBefore(t.canvas, cv); town3d = t; document.body.classList.add('nl-3d');
+  import(base + 'town3d.js?v=4').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
+    if (/[?&]force3d=1/.test(location.search)) t.noGuard = true; t.build(town3dInfo()); t.view = viewMode; stage.insertBefore(t.canvas, cv); town3d = t; document.body.classList.add('nl-3d'); syncHudMode();
   }).catch(e => { console.error('3D town unavailable, using flat town', e); town3d = null; });
 }
 function pill(label, icon, x, y, col, locked) {
@@ -770,9 +783,10 @@ function render3d() {
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, rect.width, rect.height);
   const nb = near && near.type === 'b' ? scene.blds.indexOf(near.b) : -1;
-  town3d.frame({ w: rect.width, h: rect.height, cam, P, dark: daylight(), nearB: nb, T, dt: lastDt, shift: !!keys.Shift });
-  const pj = town3d.project, onScreen = q => q.x > -120 && q.x < rect.width + 120 && q.y > -60 && q.y < rect.height + 60;
-  for (const b of scene.blds) { const q = pj(b.x, b.y + b.h / 2, 3.6); if (onScreen(q)) pill(bname(b), b.icon, q.x, q.y, (TONE[b.tone || 'spot'] || TONE.spot)[0], !!b.blocked); }
+  town3d.frame({ w: rect.width, h: rect.height, cam, P, dark: daylight(), hour: gameHour(), nearB: nb, T, dt: lastDt, shift: !!keys.Shift || runOn });
+  const st = streetOn(), pj = town3d.project, onScreen = q => !q.behind && q.x > -120 && q.x < rect.width + 120 && q.y > -60 && q.y < rect.height + 60;
+  const gk = goalBuilding();
+  for (const b of scene.blds) { if (st && Math.hypot(P.x - b.x, P.y - b.y) > 1000 && b !== gk) continue; const q = pj(b.x, b.y + b.h / 2, 3.6); if (onScreen(q)) pill(bname(b), b.icon, q.x, q.y, b === gk ? '#fde047' : (TONE[b.tone || 'spot'] || TONE.spot)[0], !!b.blocked); }
   const m = scene.lm; if (m) { const q = pj(m.x, m.y, 4.9); if (onScreen(q)) { ctx.font = '800 13px Rajdhani,system-ui,sans-serif'; const tw = Math.min(240, m.label.length * 8 + 28);
     ctx.fillStyle = 'rgba(8,10,22,.9)'; roundRect(q.x - tw / 2, q.y - 13, tw, 26, 7); ctx.fill(); ctx.strokeStyle = m.stamped ? '#a3e635' : '#f5a524'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.icon + ' ' + (m.label.toUpperCase()).slice(0, 26) + (m.stamped ? ' ★' : ''), q.x, q.y + 1); } }
@@ -815,15 +829,90 @@ function render() {
   }
   renderMini();
 }
-function renderMini() {
-  const w = mini.width, h = mini.height, sx = w / W, sy = h / H;
-  mctx.clearRect(0, 0, w, h);
-  mctx.fillStyle = (GROUND[S.place.zone] || GROUND.sw)[0]; mctx.fillRect(0, 0, w, h);
-  mctx.fillStyle = '#2b2f36'; ROAD_Y.forEach(y => mctx.fillRect(0, (y - ROAD / 2) * sy, w, ROAD * sy)); ROAD_X.forEach(x => mctx.fillRect((x - ROAD / 2) * sx, 0, ROAD * sx, h));
-  scene.blds.forEach(b => { mctx.fillStyle = TONE[b.tone || 'spot'][0]; mctx.fillRect((b.x - b.w / 2) * sx, (b.y - b.h / 2) * sy, b.w * sx, b.h * sy); });
-  if (scene.lm) { mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(scene.lm.x * sx, scene.lm.y * sy, 6, 0, 7); mctx.fill(); }
-  mctx.fillStyle = Math.sin(T * 8) > 0 ? '#fff' : '#ef4444'; mctx.beginPath(); mctx.arc(P.x * sx, P.y * sy, 7, 0, 7); mctx.fill();
+function paintMap(c, pulse) {
+  c.fillStyle = (GROUND[S.place.zone] || GROUND.sw)[0]; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#2b2f36'; ROAD_Y.forEach(y => c.fillRect(0, y - ROAD / 2, W, ROAD)); ROAD_X.forEach(x => c.fillRect(x - ROAD / 2, 0, ROAD, H));
+  c.fillStyle = '#d9cfae'; c.beginPath(); c.arc(PLAZA.x, PLAZA.y, PLAZA.r, 0, 7); c.fill();
+  const g = goalBuilding();
+  scene.blds.forEach(b => { c.fillStyle = TONE[b.tone || 'spot'][0]; c.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h); });
+  if (scene.lm) { c.fillStyle = '#fff'; c.beginPath(); c.arc(scene.lm.x, scene.lm.y, 26, 0, 7); c.fill(); }
+  if (g) { c.strokeStyle = '#fde047'; c.lineWidth = 16; c.beginPath(); c.arc(g.x, g.y + g.h / 2 + 34, 46 + 10 * Math.sin(pulse * 4), 0, 7); c.stroke(); c.fillStyle = '#fde047'; c.beginPath(); c.arc(g.x, g.y + g.h / 2 + 34, 20, 0, 7); c.fill(); }
 }
+function renderMini() {
+  const w = mini.width, h = mini.height, R = 620, sc = (w / 2) / R, yaw = streetOn() ? town3d.yaw : 0;
+  mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, w, h); mctx.fillStyle = '#0b1220'; mctx.fillRect(0, 0, w, h);
+  mctx.save(); mctx.translate(w / 2, h / 2); mctx.rotate(yaw); mctx.scale(sc, sc); mctx.translate(-P.x, -P.y); paintMap(mctx, T); mctx.restore();
+  // arrow for the player (the map turns with the camera, so "up" is always where you look)
+  mctx.fillStyle = '#38bdf8'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 3; mctx.beginPath(); mctx.moveTo(w / 2, h / 2 - 15); mctx.lineTo(w / 2 + 11, h / 2 + 11); mctx.lineTo(w / 2, h / 2 + 5); mctx.lineTo(w / 2 - 11, h / 2 + 11); mctx.closePath(); mctx.fill(); mctx.stroke();
+  // north marker and an arrow to the goal when it is off the map
+  mctx.font = '800 22px Rajdhani,system-ui,sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+  mctx.fillStyle = '#fff'; mctx.strokeStyle = 'rgba(0,0,0,.8)'; mctx.lineWidth = 4; const nx = w / 2 + Math.sin(yaw) * (w / 2 - 16), ny = h / 2 - Math.cos(yaw) * (h / 2 - 16); mctx.strokeText('N', nx, ny); mctx.fillText('N', nx, ny);
+  const g = goalBuilding();
+  if (g) { const vx = g.x - P.x, vy = g.y + g.h / 2 + 34 - P.y, c = Math.cos(yaw), sn = Math.sin(yaw), rx = vx * c - vy * sn, ry = vx * sn + vy * c, d = Math.hypot(rx, ry) * sc;
+    if (d > w / 2 - 14) { const k = (w / 2 - 14) / d; mctx.fillStyle = '#fde047'; mctx.strokeStyle = '#000'; mctx.lineWidth = 3; mctx.beginPath(); mctx.arc(w / 2 + rx * sc * k, h / 2 + ry * sc * k, 9, 0, 7); mctx.fill(); mctx.stroke(); } }
+}
+
+/* ---------- Naija Life 2.0 HUD: goal, map, settings, run, camera buttons ---------- */
+function goalBuilding() {
+  if (!scene || !S) return null;
+  let b = trackKey ? scene.blds.find(x => x.key === trackKey) : null;
+  if (!b) { const s = S.stats, want = s.energy < 35 ? 'rest' : s.hunger < 40 ? 'food' : 'lecture'; b = scene.blds.find(x => x.key === want) || null; }
+  return b;
+}
+function goalReason() { if (trackKey) return tr2('tracking'); const s = S.stats; return s.energy < 35 ? tr2('goalRest') : s.hunger < 40 ? tr2('goalEat') : tr2('goalStudy'); }
+const TX2 = { tracking: 'Tracking', goalRest: 'You are tired', goalEat: 'You are hungry', goalStudy: 'Next goal' };
+const tr2 = k => TX2[k] || k;
+let goalT = 0, hudSig = '';
+function updateGoal() {
+  if (!S || !scene) return;
+  const g = goalBuilding(), d = new Date(), h = gameHour(), hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
+  const sig = [g && g.key, g && Math.round(Math.hypot(P.x - g.x, P.y - (g.y + g.h / 2 + 34)) / K3), trackKey, hh, mm, S.stats.energy, S.stats.hunger, lang].join('|');
+  if (sig === hudSig) return; hudSig = sig;
+  $('h-clock').textContent = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'} · ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]}`;
+  if (!g) { $('h-goal').style.display = 'none'; return; }
+  $('h-goal').style.display = '';
+  $('g-tag').textContent = goalReason(); $('g-name').textContent = bname(g); $('g-hint').textContent = (g.blocked || g.hint || '').slice(0, 60);
+  const m = Math.round(Math.hypot(P.x - g.x, P.y - (g.y + g.h / 2 + 34)) / K3); $('g-dist').textContent = m < 6 ? 'You are here · press E' : `📍 ${m} m`;
+}
+const K3 = 30;   // game pixels per metre (same as K in town3d.js)
+function setTrack(k) { trackKey = k || ''; try { if (trackKey) localStorage.setItem('nl-track', trackKey); else localStorage.removeItem('nl-track'); } catch (e) { /* ignore */ } hudSig = ''; updateGoal(); }
+function syncHudMode() { const st = streetOn(); $('nl-rotl').style.display = $('nl-rotr').style.display = st ? '' : 'none'; hudSig = ''; }
+function toggleView() {
+  if (!town3d) return toast('Camera views need the 3D town.', true);
+  viewMode = viewMode === 'street' ? 'top' : 'street'; town3d.view = viewMode; if (viewMode === 'top') { town3d.yaw = town3d.yawTarget = 0; }
+  try { localStorage.setItem('nl-view', viewMode); } catch (e) { /* ignore */ } syncHudMode();
+}
+function openMap() {
+  const g = goalBuilding();
+  const rows = scene.blds.map(b => ({ b, d: Math.round(Math.hypot(P.x - b.x, P.y - (b.y + b.h / 2 + 34)) / K3) })).sort((a, c) => a.d - c.d);
+  openOv(head('🗺️ Map') + `<canvas id="nl-bigmap" width="${Math.round(W / 3.4)}" height="${Math.round(H / 3.4)}"></canvas>` +
+    `<p class="nl-hint">Tap a place on the map or in the list to track it. The yellow ring is your goal.</p><div class="nl-maplist">${rows.map(({ b, d }) => `<button class="nl-btn ${b === g ? '' : 'alt'}" data-track="${esc(b.key)}">${b.icon} ${esc(bname(b))} · ${d} m</button>`).join('')}<button class="nl-btn alt" data-track="">Auto goal</button></div>`);
+  const cvm = $('nl-bigmap'), c = cvm.getContext('2d'), k = cvm.width / W;
+  c.save(); c.scale(k, k); paintMap(c, 0); c.restore();
+  c.font = '18px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; scene.blds.forEach(b => c.fillText(b.icon, b.x * k, b.y * k));
+  c.fillStyle = '#38bdf8'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(P.x * k, P.y * k, 6, 0, 7); c.fill(); c.stroke();
+  cvm.addEventListener('click', e => { const r = cvm.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; let best = null, bd = 1e9; scene.blds.forEach(b => { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }); if (best && bd < 180) { setTrack(best.key); openMap(); } });
+}
+function openSettings() {
+  const L = LANGS.find(l => l[0] === lang) || LANGS[0];
+  openOv(head('⚙️ Settings') + `<div class="nl-grid"><button class="nl-btn alt" data-set="lang">🌍 Language: ${esc(L[1])}</button>` +
+    (town3d ? `<button class="nl-btn alt" data-set="view">🎥 Camera: ${viewMode === 'street' ? 'behind you' : 'from above'}</button>` : '') +
+    `<button class="nl-btn alt" data-set="full">⛶ Full screen</button></div><p class="nl-hint">Camera: Q and R, or drag on the screen, turns it. V switches the view.</p>`);
+}
+$('h-goal').addEventListener('click', () => { if (!busy && !inInt) openMap(); });
+$('nl-gear').addEventListener('click', () => { if (!busy) openSettings(); });
+$('nl-lcol').addEventListener('click', e => {
+  const t = e.target.closest('button[data-go]'); if (!t || busy || inInt) return;
+  ({ bag: openBag, jobs: openContracts, games: openArcade, travel: openTravel, map: openMap })[t.dataset.go]();
+});
+$('nl-run').addEventListener('click', () => { runOn = !runOn; $('nl-run').classList.toggle('on', runOn); $('nl-run').setAttribute('aria-pressed', String(runOn)); });
+[['nl-rotl', 'q'], ['nl-rotr', 'r']].forEach(([id, k]) => { const el = $(id); el.addEventListener('pointerdown', e => { keys[k] = true; el.setPointerCapture(e.pointerId); }); const up = () => { keys[k] = false; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); });
+(() => {   // drag on the world to turn the camera
+  let id = null, lx = 0;
+  cv.addEventListener('pointerdown', e => { if (!streetOn() || inInt) return; id = e.pointerId; lx = e.clientX; try { cv.setPointerCapture(id); } catch (x) { /* ignore */ } });
+  cv.addEventListener('pointermove', e => { if (e.pointerId !== id || !streetOn()) return; const dx = e.clientX - lx; lx = e.clientX; town3d.yawTarget += dx * .006; });
+  const end = e => { if (e.pointerId === id) id = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+})();
 
 /* ---------- walkable interiors (static/js/interior3d.js). Falls back to the old one-tap action if WebGL or the models fail. ---------- */
 const INTERIOR_FOR = { hustle: 'market', rest: 'hostel' };   // town building action key -> interior in interior3d.js DEFS
@@ -893,6 +982,7 @@ window.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'Escape') { if (inInt && !$('nl-ov').classList.contains('on')) return leaveInterior(); return closeOv(); }
   if (k === 'e' || k === 'Enter' || k === ' ') { if (!$('nl-ov').classList.contains('on')) { e.preventDefault(); interact(); } else if (spar.run && document.getElementById('spar-m')) { e.preventDefault(); sparPunch(); } return; }
+  if (k === 'v' && !inInt) { toggleView(); return; }
   keys[k] = true; keys.Shift = e.shiftKey;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
 });
@@ -931,7 +1021,7 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get town() { return town3d; }, get interior() { return interiorMod; }, enterInterior, leaveInterior, get inInt() { return inInt; }, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { get town() { return town3d; }, get interior() { return interiorMod; }, enterInterior, leaveInterior, get inInt() { return inInt; }, get view() { return viewMode; }, toggleView, openMap, openSettings, goalBuilding, setTrack, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   loadTown3d();
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   else cutOnce('campus', 'campus_day1.mp4', 'Day one on campus.', () => {});

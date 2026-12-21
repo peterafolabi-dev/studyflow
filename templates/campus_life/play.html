@@ -25,12 +25,28 @@ body.nl-locked #ai-chat-widget,body.nl-locked #feedback-widget,body.nl-locked #c
 .nl-key{display:inline-block;min-width:1.5rem;background:#f5a524;color:#111;font-weight:900;padding:0 .35rem;margin-right:.4rem}
 .nl-toast{position:absolute;z-index:7;left:50%;top:72px;transform:translateX(-50%);max-width:min(560px,90%);background:rgba(8,10,22,.92);border:1px solid #a3e635;color:#fff;padding:.55rem .9rem;font-size:.85rem;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 .nl-toast.on{opacity:1}.nl-toast.bad{border-color:#f87171}
-.nl-mini{position:absolute;z-index:4;right:12px;bottom:12px;border:1px solid rgba(245,165,36,.5);background:rgba(8,10,22,.75);width:150px;height:135px}
-.nl-help{position:absolute;z-index:4;left:12px;bottom:12px;font-size:.62rem;letter-spacing:.08em;color:#cbd5e1;background:rgba(8,10,22,.6);padding:.3rem .5rem;text-transform:uppercase}
+.nl-mini{position:absolute;z-index:4;left:12px;top:12px;border:2px solid rgba(255,255,255,.75);background:#0b1220;width:140px;height:140px;border-radius:50%;box-shadow:0 2px 14px rgba(0,0,0,.6)}
+.nl-lcol{position:absolute;z-index:5;left:12px;top:164px;display:grid;gap:.4rem}
+.nl-lbtn,.nl-rbtn,.nl-gear{pointer-events:auto;cursor:pointer;color:#fff;background:rgba(8,10,22,.82);border:1px solid rgba(255,255,255,.25);border-radius:10px;font:700 .62rem 'Rajdhani',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.nl-lbtn{width:62px;padding:.35rem 0 .25rem;display:grid;justify-items:center;gap:.1rem}.nl-lbtn i{font-style:normal;font-size:1.35rem;line-height:1}
+.nl-lbtn:hover,.nl-rbtn:hover,.nl-gear:hover{border-color:#f5a524}
+.nl-gear{width:44px;height:44px;font-size:1.3rem;display:grid;place-items:center;justify-self:end}
+.nl-goal{pointer-events:auto;cursor:pointer;text-align:left;border:1px solid rgba(245,165,36,.6);color:#fff;width:min(230px,100%);display:grid;gap:.1rem}
+.nl-goal .g1{font-size:.6rem;letter-spacing:.14em;color:#fde047;text-transform:uppercase;font-weight:800}.nl-goal b{font-size:.95rem;line-height:1.1}.nl-goal small{font-size:.7rem;color:#cbd5e1}.nl-goal .gd{color:#fde047;font-weight:800;font-size:.85rem}
+.nl-cluster{position:absolute;z-index:5;right:12px;bottom:12px;display:flex;gap:.45rem;align-items:center}
+.nl-rbtn{min-width:52px;height:52px;font-size:.75rem;display:grid;place-items:center;padding:0 .5rem}.nl-rbtn.on{background:#f5a524;color:#111;border-color:#fff}
+.nl-stage.nl-in .nl-lcol,.nl-stage.nl-in .nl-cluster,.nl-stage.nl-in .nl-goal{display:none}
+.nl-maplist{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}.nl-maplist .nl-btn{font-size:.66rem;padding:.4rem .6rem}
+#nl-bigmap{width:100%;max-width:520px;display:block;margin:0 auto;border:1px solid #334155;cursor:pointer;background:#0b1220}
+.nl-tl{left:164px}
+/* the site-wide mobile rule turns every button inline-flex; these keep the game's own display values */
+.nl-stage .nl-leave{display:none}.nl-stage .nl-act{justify-content:center}.nl-stage .nl-lbtn,.nl-stage .nl-rbtn,.nl-stage .nl-gear,.nl-stage .nl-goal{display:grid}
+
+.nl-help{position:absolute;z-index:4;left:12px;bottom:12px;max-width:calc(50% - 190px);line-height:1.35;font-size:.62rem;letter-spacing:.08em;color:#cbd5e1;background:rgba(8,10,22,.6);padding:.3rem .5rem;text-transform:uppercase}
 .nl-joy{touch-action:none;position:absolute;z-index:6;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);display:none}
 .nl-joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(245,165,36,.75)}
 .nl-act{touch-action:none;position:absolute;z-index:6;right:176px;bottom:26px;width:84px;height:84px;border-radius:50%;background:#f5a524;color:#111;font-weight:900;font-size:1rem;border:3px solid #fff;display:none}
-@media (pointer:coarse){.nl-leave{bottom:auto;top:96px;left:8px}.nl-joy,.nl-act{display:block}.nl-help{display:none}.nl-prompt{bottom:150px}}
+@media (pointer:coarse){.nl-leave{bottom:auto;top:100px;left:8px}.nl-joy,.nl-act{display:block}.nl-help{display:none}.nl-prompt{bottom:150px}}
 .nl-tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem;align-items:center;justify-content:space-between}
 .nl-btn{background:#f5a524;color:#111;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;padding:.5rem .85rem;border:0;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
 .nl-btn:disabled{background:#3a3f45;color:#8a919a;cursor:not-allowed}.nl-btn.alt{background:#1e293b;color:#e2e8f0}
@@ -56,13 +72,16 @@ body.nl-3d .nl-stage.nl-in #nl-canvas,.nl-stage.nl-in #nl-canvas{visibility:hidd
   .nl-wrap{margin:0 -.75rem}
   .nl-stage{height:calc(100dvh - 250px);min-height:340px;border-left:0;border-right:0}
   .nl-tools{padding:0 .75rem}
-  .nl-tl{top:8px;left:8px;width:auto;max-width:56%;padding:.3rem .5rem}.nl-name{font-size:.78rem}.nl-sub{font-size:.55rem}
+  .nl-tl{top:8px;left:98px;width:auto;max-width:calc(100% - 218px);padding:.3rem .5rem}.nl-name{font-size:.78rem}.nl-sub{font-size:.55rem}
   .nl-bars{grid-template-columns:1fr 1fr;gap:.2rem .6rem;margin-top:.25rem}.nl-bar{grid-template-columns:12px 1fr;font-size:.55rem}.nl-bar span:last-child{display:none}.nl-bar i{height:5px}
   .nl-tr{top:8px;right:8px;gap:.25rem}.nl-tr .nl-card{padding:.25rem .5rem}.nl-big{font-size:.95rem}
   #h-day,#h-event-card{display:none}
-  .nl-mini{display:none}
+  .nl-mini{width:84px;height:84px;left:8px;top:8px;border-width:2px}
+  .nl-lcol{left:8px;top:100px;gap:.3rem}.nl-lbtn{width:48px;padding:.3rem 0}.nl-lbtn span{display:none}.nl-lbtn i{font-size:1.3rem}
+  .nl-cluster{right:16px;bottom:124px}.nl-rbtn{min-width:46px;height:46px}
+  .nl-gear{width:38px;height:38px}.nl-goal{width:150px}.nl-goal small{display:none}
   #ai-chat-widget,#feedback-widget{display:none!important}
-  .nl-place{top:96px;left:8px;transform:none;text-align:left;max-width:55%}.nl-place p{display:none}.nl-place h2{font-size:1rem}
+  .nl-place{top:100px;left:64px;transform:none;text-align:left;max-width:55%}.nl-place p{display:none}.nl-place h2{font-size:1rem}
   .nl-toast{top:100px}
   .nl-prompt{bottom:158px}
   .nl-panel{padding:.7rem}
@@ -82,11 +101,25 @@ body.nl-locked .nl-stage{height:100vh;height:100dvh}
       <div class="nl-bars" id="h-bars"></div></div>
     <div class="nl-place" id="h-place"><h2></h2><p></p></div>
     <div class="nl-hud nl-tr"><div class="nl-card"><div class="nl-sub" id="l-wallet">Wallet</div><div class="nl-big" id="h-wallet">₦0</div></div>
-      <div class="nl-card"><div class="nl-sub"><span id="l-moves">Moves left</span> <b id="h-moves" class="nl-pill" style="color:#fff"></b></div><div class="nl-sub" id="h-day"></div></div>
+      <div class="nl-card"><div class="nl-sub"><span id="l-moves">Moves left</span> <b id="h-moves" class="nl-pill" style="color:#fff"></b></div><div class="nl-sub" id="h-day"></div><div class="nl-sub" id="h-clock" style="color:#fde047"></div></div>
       <div class="nl-card" id="h-event-card" style="max-width:230px"><div class="nl-pill" id="h-event" style="color:#bef264"></div></div>
-      <button type="button" id="nl-lang" class="nl-card nl-langbtn" aria-label="Language"></button>
+      <button type="button" id="nl-lang" class="nl-card nl-langbtn" aria-label="Language" style="display:none"></button>
+      <button type="button" id="h-goal" class="nl-card nl-goal" aria-label="Open the map"><span class="g1" id="g-tag">Next goal</span><b id="g-name"></b><small id="g-hint"></small><span class="gd" id="g-dist"></span></button>
+      <button type="button" id="nl-gear" class="nl-gear" aria-label="Settings">⚙️</button>
       <button type="button" id="nl-exit" class="nl-card nl-langbtn" style="display:none" aria-label="Exit full screen">✕</button></div>
-    <canvas id="nl-mini" class="nl-mini" width="300" height="270"></canvas>
+    <canvas id="nl-mini" class="nl-mini" width="280" height="280"></canvas>
+    <div class="nl-lcol" id="nl-lcol">
+      <button type="button" class="nl-lbtn" data-go="bag" aria-label="Bag"><i>🎒</i><span>Bag</span></button>
+      <button type="button" class="nl-lbtn" data-go="jobs" aria-label="Contracts"><i>💼</i><span>Jobs</span></button>
+      <button type="button" class="nl-lbtn" data-go="games" aria-label="Arcade"><i>🕹️</i><span>Games</span></button>
+      <button type="button" class="nl-lbtn" data-go="travel" aria-label="Travel"><i>🚏</i><span>Travel</span></button>
+      <button type="button" class="nl-lbtn" data-go="map" aria-label="Map"><i>🗺️</i><span>Map</span></button>
+    </div>
+    <div class="nl-cluster" id="nl-cluster">
+      <button type="button" class="nl-rbtn" id="nl-rotl" aria-label="Turn camera left" style="display:none">⟲</button>
+      <button type="button" class="nl-rbtn" id="nl-rotr" aria-label="Turn camera right" style="display:none">⟳</button>
+      <button type="button" class="nl-rbtn" id="nl-run" aria-pressed="false">Run</button>
+    </div>
     <div class="nl-help" id="h-help"></div>
     <div class="nl-toast" id="nl-toast" role="status"></div>
     <div class="nl-prompt" id="nl-prompt" style="display:none" role="button" tabindex="0"></div>
@@ -102,5 +135,5 @@ body.nl-locked .nl-stage{height:100vh;height:100dvh}
 </div>
 <script>window.NL={state:"{% url 'campus_life_play_state' %}",act:"{% url 'campus_life_play_act' %}",pos:"{% url 'campus_life_play_pos' %}",csrf:"{{ csrf_token }}",chat:"{% url 'global_chat' %}"};</script>
 <script>window.NL_STATIC="{% static 'js/' %}";</script>
-<script src="{% static 'js/naija_game.js' %}?v=34"></script>
+<script src="{% static 'js/naija_game.js' %}?v=35"></script>
 {% endblock %}

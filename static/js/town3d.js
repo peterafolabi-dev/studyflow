@@ -13,6 +13,33 @@ const CAR_FOR = { danfo: ['car_taxi', 4.4, '#facc15'], keke: ['car_hatchback', 3
 
 const M4 = (x, y, z, ry = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sx, sy, sz));
 
+// Time-of-day look, keyed on the hour (0-24). n = how night-like it is (lights, windows, lamps).
+const C = h => new THREE.Color(h);
+const NIGHT = { top: '#04071a', hor: '#121a40', sun: '#8fa6ff', sI: .5, hI: .4, hs: '#5f73c9', hg: '#151c2e', el: 50, n: 1 };
+const PAL = [[0, NIGHT], [5, NIGHT],
+  [6.3, { top: '#4d5f9c', hor: '#ffb27a', sun: '#ffc58a', sI: 1.3, hI: .7, hs: '#ffd9b8', hg: '#4a5a3a', el: 14, n: .35 }],
+  [8, { top: '#3f9be6', hor: '#b9e0ff', sun: '#fff1d0', sI: 2.3, hI: 1, hs: '#cfe9ff', hg: '#5a7a44', el: 38, n: 0 }],
+  [12.5, { top: '#2f8fe6', hor: '#c2e7ff', sun: '#fff6e0', sI: 2.5, hI: 1.05, hs: '#d6ecff', hg: '#5a7a44', el: 66, n: 0 }],
+  [16.2, { top: '#3f9be6', hor: '#c9e3f5', sun: '#fff1d0', sI: 2.3, hI: 1, hs: '#cfe9ff', hg: '#5a7a44', el: 40, n: 0 }],
+  [17.7, { top: '#3b5aa8', hor: '#ffa05a', sun: '#ffb070', sI: 1.9, hI: .78, hs: '#ffcf9e', hg: '#5a4a3a', el: 17, n: .2 }],
+  [19, { top: '#1d2552', hor: '#ff7a5a', sun: '#ff9a6a', sI: .9, hI: .5, hs: '#a88ac0', hg: '#2a2a3a', el: 12, n: .65 }],
+  [20.3, NIGHT], [24, NIGHT]];
+function atHour(h) {
+  h = ((h % 24) + 24) % 24; let i = 1; while (i < PAL.length - 1 && PAL[i][0] < h) i++;
+  const [h0, a] = PAL[i - 1], [h1, b] = PAL[i], f = Math.max(0, Math.min(1, (h - h0) / (h1 - h0 || 1))), o = {};
+  for (const k in a) o[k] = typeof a[k] === 'string' ? C(a[k]).lerp(C(b[k]), f) : a[k] + (b[k] - a[k]) * f;
+  return o;
+}
+// Does the line from the camera to the player pass through this box (x/z plane) below the roof line?
+function segHitsBox(cx, cz, cy, px, pz, py, bx) {
+  let t0 = 0, t1 = 1; const dx = px - cx, dz = pz - cz;
+  for (const [o, d, lo, hi] of [[cx, dx, bx.min.x - .15, bx.max.x + .15], [cz, dz, bx.min.z - .15, bx.max.z + .15]]) {
+    if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) return false; continue; }
+    let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return false;
+  }
+  return cy + (py - cy) * t0 < bx.max.y;
+}
+
 export async function createTown(townUrl, personUrl) {
   const loader = new GLTFLoader();
   const [townG, personG] = await Promise.all([loader.loadAsync(townUrl), loader.loadAsync(personUrl)]);
@@ -27,7 +54,13 @@ export async function createTown(townUrl, personUrl) {
   const canvas = renderer.domElement; canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
 
   const scene = new THREE.Scene();
-  const sky = new THREE.Color('#9bd3f5'); scene.background = sky.clone(); scene.fog = new THREE.Fog(sky.clone(), 70, 150);
+  const sky = new THREE.Color('#9bd3f5'); scene.background = sky.clone(); scene.fog = new THREE.Fog(sky.clone(), 55, 140);
+  // sky dome: horizon-to-zenith gradient with a glow where the sun is
+  const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() } };
+  const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(190, 24, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; varying vec3 vP; void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(hor, top, pow(h, 0.5)); float g = pow(max(dot(vP, normalize(sunDir)), 0.0), 40.0); c += sunCol * g * 0.55; gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}' }));
+  skyMesh.renderOrder = -10; skyMesh.frustumCulled = false; scene.add(skyMesh);
   const hemi = new THREE.HemisphereLight('#cfe9ff', '#5a7a44', 1.0); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff1d0', 2.4); sun.castShadow = true;
   sun.shadow.mapSize.set(1536, 1536); const sc = sun.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 120; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
@@ -36,6 +69,9 @@ export async function createTown(townUrl, personUrl) {
   const camera = new THREE.PerspectiveCamera(40, 1, 1, 260);
 
   let world = null, chars = [], vehs = [], decals = [], player = null, W3 = 0, H3 = 0, info = null;
+  let bldFx = [], lamps = [], winMesh = null, halos = [];
+  const lampLights = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight('#ffc477', 0, 13, 2); scene.add(l); return l; });
+  const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,214,140,1)'); r.addColorStop(.25, 'rgba(255,190,100,.55)'); r.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 
   function instances(group, name, mats, cast = true, receive = true) {
     const src = M[name]; if (!src || !mats.length) return;
@@ -96,6 +132,11 @@ export async function createTown(townUrl, personUrl) {
     // street lights along the roads
     for (const ry of RY) for (let x = 6; x < Wu - 3; x += 14) { if (RX.some(rx => Math.abs(rx - x) < 4)) continue; lights.push(M4(x, 0, ry - 1.85, Math.PI, 3.2)); lights.push(M4(x + 7, 0, ry + 1.85, 0, 3.2)); }
     instances(world, 'streetlight', lights);
+    // lamp heads: a glowing halo on each street light (visible at dusk and night)
+    lamps = []; halos.forEach(h => h.removeFromParent()); halos = [];
+    { const lb = new THREE.Box3().setFromObject(M.streetlight), lampY = lb.max.y * 3.2 * .96;
+      for (const m of lights) { const p = new THREE.Vector3().setFromMatrixPosition(m); p.y = lampY; lamps.push(p);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false })); sp.position.copy(p); sp.scale.setScalar(2.6); sp.visible = false; world.add(sp); halos.push(sp); } }
 
     // plaza + monument
     const plaza = new THREE.Mesh(new THREE.CylinderGeometry(i.plaza.r / K, i.plaza.r / K + .15, .16, 40), new THREE.MeshStandardMaterial({ color: '#d9cfae', roughness: .9 }));
@@ -110,16 +151,33 @@ export async function createTown(townUrl, personUrl) {
     world.add(flagM('#008751', 0), flagM('#ffffff', 0), flagM('#008751', 0)); world.children.slice(-3).forEach((f, k) => { f.position.x += (k - 1) * .55; });
 
     // buildings
-    const byModel = {}, decalGeo = new THREE.PlaneGeometry(3.6, 1.8); decalGeo.rotateX(-Math.PI / 2);
+    const decalGeo = new THREE.PlaneGeometry(3.6, 1.8); decalGeo.rotateX(-Math.PI / 2);
+    bldFx = []; const winMats = [], winGeo = new THREE.PlaneGeometry(.42, .62); let wseed = 11; const wr = () => (wseed = (wseed * 16807) % 2147483647) / 2147483647;
     i.blds.forEach((b, k) => {
       const name = BLD_MODELS[b.kind] || BLD_ORDER[k % BLD_ORDER.length];
-      (byModel[name] = byModel[name] || []).push(M4(b.x / K, 0, b.y / K, 0, 3.4, 3.0, 2.5));
+      // each building is its own set of meshes so it can fade out when it stands between the camera and the player
+      const src = M[name], bm = M4(b.x / K, 0, b.y / K, 0, 3.4, 3.0, 2.5), fx = { mats: [], box: new THREE.Box3(), op: 1 };
+      if (src) {
+        src.updateMatrixWorld(true);
+        src.traverse(o => {
+          if (!o.isMesh) return;
+          const mat = o.material.clone(), mesh = new THREE.Mesh(o.geometry, mat); mesh.matrixAutoUpdate = false; mesh.matrix.multiplyMatrices(bm, o.matrixWorld); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+          world.add(mesh); fx.mats.push(mat);
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); fx.box.union(o.geometry.boundingBox.clone().applyMatrix4(mesh.matrix));
+        });
+        bldFx.push(fx);
+        // lit windows on the front, shown at dusk and night
+        const w = fx.box.max.x - fx.box.min.x, cols = Math.max(2, Math.round(w / 1.15));
+        for (let y = 1.1; y < fx.box.max.y - .6; y += 1.35) { if (Math.abs(y - 2.7) < .6) continue;
+          for (let c = 0; c < cols; c++) if (wr() < .66) winMats.push(M4(fx.box.min.x + (c + .5) * w / cols, y, fx.box.max.z + .035, 0, 1)); }
+      }
       const sign = new THREE.Mesh(new THREE.BoxGeometry(3.0, .55, .18), new THREE.MeshStandardMaterial({ color: b.col, roughness: .5 }));
       sign.position.set(b.x / K, 2.7, (b.y + b.h / 2) / K + .12); sign.castShadow = true; world.add(sign);
       const d = new THREE.Mesh(decalGeo, new THREE.MeshBasicMaterial({ color: '#f5a524', transparent: true, opacity: .3, depthWrite: false }));
       d.position.set(b.x / K, .2, (b.y + b.h / 2 + 29) / K); world.add(d); decals.push(d);
     });
-    for (const n in byModel) instances(world, n, byModel[n]);
+    winMesh = null;
+    if (winMats.length) { winMesh = new THREE.InstancedMesh(winGeo, new THREE.MeshBasicMaterial({ color: '#ffc861', transparent: true, opacity: 0, fog: true, toneMapped: false }), winMats.length); winMats.forEach((m, k) => winMesh.setMatrixAt(k, m)); winMesh.frustumCulled = false; winMesh.visible = false; world.add(winMesh); }
 
     // trees (round and palm), as instances
     const round = i.trees.filter((_, k) => k % 2), palm = i.trees.filter((_, k) => !(k % 2));
@@ -172,17 +230,42 @@ export async function createTown(townUrl, personUrl) {
   function setSizeForce() { const w = W3, h = H3; W3 = 0; setSize(w, h); }
   function frame(s) {
     perf(); setSize(s.w, s.h);
-    const aspect = s.w / s.h, hv = aspect < 1 ? 11 / aspect : 13, el = 56 * Math.PI / 180, D = hv / (2 * Math.tan(20 * Math.PI / 180));
-    const tx = s.cam.x / K, tz = s.cam.y / K;
-    camera.position.set(tx, Math.sin(el) * D, tz + Math.cos(el) * D); camera.lookAt(tx, .5, tz);
+    const aspect = s.w / s.h, tx = s.cam.x / K, tz = s.cam.y / K, px = s.P.x / K, pz = s.P.y / K, street = api.view !== 'top';
+    api.yaw += (api.yawTarget - api.yaw) * Math.min(1, s.dt * 7);
+    if (street) {
+      // over-the-shoulder: behind and a little above the player, slightly to the right so he sits left of centre
+      const y = api.yaw, bx = Math.sin(y), bz = Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), D = aspect < 1 ? 8.2 : 6.4, Hh = aspect < 1 ? 4.4 : 3.3, side = aspect < 1 ? .5 : .9;
+      const fov = aspect < 1 ? 64 : 50; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      camera.position.set(tx + bx * D + rx * side, Hh, tz + bz * D + rz * side); camera.lookAt(tx + rx * side - bx * 1.2, 1.35, tz + rz * side - bz * 1.2);
+    } else {
+      const hv = aspect < 1 ? 11 / aspect : 13, el = 56 * Math.PI / 180, D = hv / (2 * Math.tan(20 * Math.PI / 180));
+      if (camera.fov !== 40) { camera.fov = 40; camera.updateProjectionMatrix(); }
+      camera.position.set(tx, Math.sin(el) * D, tz + Math.cos(el) * D); camera.lookAt(tx, .5, tz);
+    }
     camera.updateMatrixWorld();
-    // light follows the view; night darkens it
-    const d = s.dark * 2;                                   // 0 day .. 1 night
-    sun.position.set(tx - 18, 34, tz + 14); sun.target.position.set(tx, 0, tz); sun.target.updateMatrixWorld();
-    sun.intensity = 2.4 * (1 - .85 * d); sun.color.set(d > .1 ? '#8fa6ff' : '#fff1d0');
-    hemi.intensity = 1.0 - .55 * d;
-    const bg = new THREE.Color('#9bd3f5').lerp(new THREE.Color('#0b1230'), Math.min(1, d)); scene.background.copy(bg); scene.fog.color.copy(bg);
-    const px = s.P.x / K, pz = s.P.y / K; glow.position.set(px, 4, pz + 1); glow.intensity = d * 60;
+    // sky, sun and light colour from the hour of the day
+    const L = atHour(s.hour != null ? s.hour : 12), n = L.n;
+    scene.background.copy(L.hor); scene.fog.color.copy(L.hor); skyU.top.value.copy(L.top); skyU.hor.value.copy(L.hor); skyU.sunCol.value.copy(L.sun);
+    sun.color.copy(L.sun); sun.intensity = L.sI; hemi.color.copy(L.hs); hemi.groundColor.copy(L.hg); hemi.intensity = L.hI;
+    const el2 = Math.max(12, L.el) * Math.PI / 180, ce = Math.cos(el2), se = Math.sin(el2);
+    sun.position.set(tx - .79 * ce * 46, se * 46, tz + .61 * ce * 46); sun.target.position.set(tx, 0, tz); sun.target.updateMatrixWorld();
+    skyU.sunDir.value.set(-.79 * Math.cos(L.el * Math.PI / 180), Math.sin(L.el * Math.PI / 180), .61 * Math.cos(L.el * Math.PI / 180)); skyMesh.position.copy(camera.position);
+    renderer.toneMappingExposure = 1.05 + n * .1;
+    glow.position.set(px, 4, pz + 1); glow.intensity = n * 22;
+    // lit windows and lamps
+    const lit = Math.min(1, n * 1.8);
+    if (winMesh) { winMesh.visible = lit > .05; winMesh.material.opacity = lit; }
+    halos.forEach(h => { h.visible = lit > .05; h.material.opacity = lit; });
+    if (lit > .05 && lamps.length) {
+      const order = lamps.map((p, k) => [(p.x - px) ** 2 + (p.z - pz) ** 2, k]).sort((a, b) => a[0] - b[0]);
+      lampLights.forEach((l, k) => { const p = lamps[order[k] ? order[k][1] : 0]; if (p) l.position.copy(p); l.intensity = lit * 20; });
+    } else lampLights.forEach(l => { l.intensity = 0; });
+    // buildings between the camera and the player fade out so he is never hidden
+    for (const f of bldFx) {
+      const tgt = street && segHitsBox(camera.position.x, camera.position.z, camera.position.y, px, pz, 1.4, f.box) ? .22 : 1;
+      f.op += (tgt - f.op) * Math.min(1, s.dt * 9);
+      const tr = f.op < .985; for (const m of f.mats) { if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = f.op; m.depthWrite = f.op > .6; }
+    }
     for (const dc of decals) { dc.material.color.set('#f5a524'); dc.material.opacity = .3; }
     if (s.nearB >= 0 && decals[s.nearB]) { const a = decals[s.nearB]; a.material.color.set('#bef264'); a.material.opacity = .55 + .25 * Math.sin(s.T * 6); }
     drivePerson(player, px, pz, s.dt, s.shift);
@@ -193,9 +276,9 @@ export async function createTown(townUrl, personUrl) {
     }
     renderer.render(scene, camera);
   }
-  const _v = new THREE.Vector3();
-  // world px (x,y) and height in units -> CSS pixels inside the stage
-  function project(x, y, h = 0) { _v.set(x / K, h, y / K).project(camera); return { x: (_v.x + 1) / 2 * W3, y: (1 - _v.y) / 2 * H3, z: _v.z }; }
+  const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+  // world px (x,y) and height in units -> CSS pixels inside the stage; behind = the point is behind the camera
+  function project(x, y, h = 0) { _v.set(x / K, h, y / K); _w.copy(_v).applyMatrix4(camera.matrixWorldInverse); const behind = _w.z > 0; _v.project(camera); return { x: (_v.x + 1) / 2 * W3, y: (1 - _v.y) / 2 * H3, z: _v.z, behind }; }
 
-  return Object.assign(api, { canvas, build, frame, project, renderer, dispose() { renderer.dispose(); } });
+  return Object.assign(api, { canvas, build, frame, project, renderer, view: 'street', yaw: 0, yawTarget: 0, dispose() { renderer.dispose(); } });
 }
