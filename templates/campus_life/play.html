@@ -30,7 +30,7 @@ body.nl-locked #ai-chat-widget,body.nl-locked #feedback-widget,body.nl-locked #c
 .nl-joy{touch-action:none;position:absolute;z-index:6;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);display:none}
 .nl-joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(245,165,36,.75)}
 .nl-act{touch-action:none;position:absolute;z-index:6;right:176px;bottom:26px;width:84px;height:84px;border-radius:50%;background:#f5a524;color:#111;font-weight:900;font-size:1rem;border:3px solid #fff;display:none}
-@media (pointer:coarse){.nl-joy,.nl-act{display:block}.nl-help{display:none}.nl-prompt{bottom:150px}}
+@media (pointer:coarse){.nl-leave{bottom:auto;top:96px;left:8px}.nl-joy,.nl-act{display:block}.nl-help{display:none}.nl-prompt{bottom:150px}}
 .nl-tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem;align-items:center;justify-content:space-between}
 .nl-btn{background:#f5a524;color:#111;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;padding:.5rem .85rem;border:0;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
 .nl-btn:disabled{background:#3a3f45;color:#8a919a;cursor:not-allowed}.nl-btn.alt{background:#1e293b;color:#e2e8f0}
@@ -47,6 +47,9 @@ body.nl-locked #ai-chat-widget,body.nl-locked #feedback-widget,body.nl-locked #c
 .nl-langbtn{pointer-events:auto;cursor:pointer;color:#fff;font:700 .68rem 'Rajdhani',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;border:1px solid rgba(245,165,36,.45)}
 .nl-hint{font-size:.7rem;color:#94a3b8;margin-top:.5rem}
 
+body.nl-3d .nl-stage.nl-in #nl-canvas,.nl-stage.nl-in #nl-canvas{visibility:hidden}.nl-stage.nl-in .nl-mini{display:none}
+.nl-leave{position:absolute;z-index:6;left:12px;bottom:58px;display:none;background:rgba(8,10,22,.85);color:#fff;border:1px solid #f87171;font:700 .72rem 'Rajdhani',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:.4rem .7rem;cursor:pointer}
+.nl-fade{position:absolute;inset:0;z-index:7;background:#000;opacity:0;pointer-events:none;transition:opacity .5s}.nl-fade.on{opacity:.92}
 @media (max-width:700px){
   .nl-act{right:16px;bottom:34px;width:78px;height:78px}
   .nl-name .nl-title{display:none}
@@ -87,6 +90,7 @@ body.nl-locked .nl-stage{height:100vh;height:100dvh}
     <div class="nl-help" id="h-help"></div>
     <div class="nl-toast" id="nl-toast" role="status"></div>
     <div class="nl-prompt" id="nl-prompt" style="display:none" role="button" tabindex="0"></div>
+    <button class="nl-leave" id="nl-leave" type="button">Leave</button><div class="nl-fade" id="nl-fade"></div>
     <div class="nl-joy" id="nl-joy"><i id="nl-knob"></i></div>
     <button class="nl-act" id="nl-act" type="button">E</button>
     <div class="nl-ov" id="nl-ov"><div class="nl-panel" id="nl-panel"></div></div>
@@ -98,5 +102,5 @@ body.nl-locked .nl-stage{height:100vh;height:100dvh}
 </div>
 <script>window.NL={state:"{% url 'campus_life_play_state' %}",act:"{% url 'campus_life_play_act' %}",pos:"{% url 'campus_life_play_pos' %}",csrf:"{{ csrf_token }}",chat:"{% url 'global_chat' %}"};</script>
 <script>window.NL_STATIC="{% static 'js/' %}";</script>
-<script src="{% static 'js/naija_game.js' %}?v=33"></script>
+<script src="{% static 'js/naija_game.js' %}?v=34"></script>
 {% endblock %}

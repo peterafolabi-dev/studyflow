@@ -168,6 +168,7 @@ function findNear() {
 
 /* ---------- interact ---------- */
 async function interact() {
+  if (inInt) return interiorInteract();
   if (!near || busy || $('nl-ov').classList.contains('on')) return;
   if (near.type === 'npc') return openNpcChat(near.n);
   const b = near.b;
@@ -179,6 +180,7 @@ async function interact() {
   if (b.kind === 'arcade') return openArcade();
   if (b.kind === 'spar') return openFight();
   if (b.kind === 'vault') return openVault();
+  if (b.kind === 'action' && INTERIOR_FOR[b.key] && !b.blocked_entry && await enterInterior(INTERIOR_FOR[b.key])) return;
   const body = near.type === 'lm' || b.kind === 'spot' ? { type: 'spot', key: b.key } : { type: 'action', key: b.key };
   await act(body);
 }
@@ -440,6 +442,7 @@ async function openFight() {
   openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .5rem">Soft ring, padded gloves, no injuries. 3 rounds of 40 seconds against ${esc(o.name)}. JAB and CROSS to hit, hold BLOCK to defend, ◀ ▶ to move. Each round you win pays ₦1,000. Costs 1 move, 15 energy and a ${fee} entry.</p>
     <div id="fight-box"></div><p id="fight-msg" class="nl-hint" style="color:#fff;min-height:1.2em;margin:.4rem 0"></p><div id="fight-act"></div>`);
   $('fight-box').appendChild(fm.el); fm.resize();
+  const go = await act({ type: 'spar_start' }, true); if (!go || !go.ok) { $('fight-msg').textContent = go ? go.message : 'Try again.'; return; }
   cutOnce('boxer', 'boxer_entrance.mp4', 'Fight night. Walk to the ring.', () => fm.start({ youName: S.stats.callsign || 'You', oppName: o.name, oppLook: o, level: fightLevel % 3, onEnd: async wins => {
     $('fight-msg').textContent = 'Counting the scorecards…';
     const res = await act({ type: 'spar', hits: wins }, true);
@@ -555,7 +558,7 @@ function loopSpar() {
   };
   spar.raf = requestAnimationFrame(tick);
 }
-function sparStart() { if (spar.round >= 3) { spar.round = 0; spar.hits = 0; } spar.run = true; spar.pos = 0; spar.dir = 1; spar.msg = ''; sparFx.kind = ''; sparFx.bell = 1.2; renderSpar(); }
+async function sparStart() { if (spar.round >= 3) { spar.round = 0; spar.hits = 0; } if (spar.round === 0) { const go = await act({ type: 'spar_start' }, true); if (!go || !go.ok) { spar.msg = go ? go.message : 'Try again.'; return renderSpar(); } } spar.run = true; spar.pos = 0; spar.dir = 1; spar.msg = ''; sparFx.kind = ''; sparFx.bell = 1.2; renderSpar(); }
 async function sparPunch() {
   if (!spar.run) return;
   spar.run = false;
@@ -596,6 +599,7 @@ async function vaultTry() {
 }
 
 let ovKind = null;
+const ovMode = () => ($('nl-panel').textContent.includes('Checkout') ? 'pay' : 'browse');
 $('nl-panel').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.hasAttribute('data-close')) return closeOv();
@@ -607,6 +611,9 @@ $('nl-panel').addEventListener('click', async e => {
     return openGame(g);
   }
   if (t.dataset.zone) { travelZone = t.dataset.zone; return openTravel(); }
+  if (t.dataset.bk) { const k = t.dataset.bk, q = Math.max(0, Math.min(10, (basket[k] || 0) + Number(t.dataset.bd))); if (q) basket[k] = q; else delete basket[k]; return renderShop(ovMode()); }
+  if (t.hasAttribute('data-pay')) { const items = Object.entries(basket).map(([key, qty]) => ({ key, qty })); const res = await act({ type: 'shop_checkout', store: 'supermarket', items }); if (res && res.ok) { basket = {}; openBag(); } else renderShop('pay'); return; }
+  if (t.dataset.eat) { await act({ type: 'item_use', key: t.dataset.eat }); return openBag(); }
   let body = null, keep = null;
   if (t.dataset.travel) { body = { type: 'travel', place: t.dataset.travel, mode: t.dataset.mode }; }
   else if (t.dataset.claim) { body = { type: 'claim', key: t.dataset.claim }; keep = openContracts; }
@@ -818,11 +825,73 @@ function renderMini() {
   mctx.fillStyle = Math.sin(T * 8) > 0 ? '#fff' : '#ef4444'; mctx.beginPath(); mctx.arc(P.x * sx, P.y * sy, 7, 0, 7); mctx.fill();
 }
 
+/* ---------- walkable interiors (static/js/interior3d.js). Falls back to the old one-tap action if WebGL or the models fail. ---------- */
+const INTERIOR_FOR = { hustle: 'market', rest: 'hostel' };   // town building action key -> interior in interior3d.js DEFS
+let interiorMod = null, interiorTried = false, inInt = null, basket = {};
+async function loadInterior() {
+  if (interiorMod) return interiorMod; if (interiorTried || !webglOk() || /[?&]flat=1/.test(location.search)) return null; interiorTried = true;
+  try { const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/'); const m = await import(base + 'interior3d.js?v=1'); interiorMod = await m.createInteriors(mdl + 'furniture.glb?v=1', mdl + 'boxer.glb?v=1'); } catch (e) { console.error('Interiors unavailable', e); interiorMod = null; }
+  return interiorMod;
+}
+async function enterInterior(k) {
+  if (busy || inInt) return true;
+  toast('Opening the door…'); const m = await loadInterior(); if (!m) return false;
+  closeOv(); stage.insertBefore(m.canvas, stage.firstChild.nextSibling); m.enter(k); inInt = k; basket = {};
+  stage.classList.add('nl-in'); $('nl-prompt').style.display = 'none'; $('nl-leave').style.display = 'block'; $('nl-leave').textContent = '⬅ ' + m.DEFS[k].title;
+  if (m.noGuard === undefined && /[?&]force3d=1/.test(location.search)) m.noGuard = true;
+  return true;
+}
+function leaveInterior() {
+  if (!inInt) return; interiorMod.exit(); interiorMod.canvas.remove(); inInt = null; basket = {}; closeOv();
+  stage.classList.remove('nl-in'); $('nl-leave').style.display = 'none'; $('nl-prompt').style.display = 'none'; near = null;
+}
+function stepInterior(dt) {
+  if (interiorMod.slow) { toast('3D rooms are too slow here, leaving.', true); return leaveInterior(); }
+  const rect = stage.getBoundingClientRect(), locked = busy || $('nl-ov').classList.contains('on');
+  const mx = locked ? 0 : (keys.d || keys.ArrowRight ? 1 : 0) - (keys.a || keys.ArrowLeft ? 1 : 0) + joy.x;
+  const my = locked ? 0 : (keys.s || keys.ArrowDown ? 1 : 0) - (keys.w || keys.ArrowUp ? 1 : 0) + joy.y;
+  const z = interiorMod.frame({ w: rect.width, h: rect.height, dt, mx, my, run: !!keys.Shift });
+  const pr = $('nl-prompt');
+  if (!z || locked) { pr.style.display = 'none'; return; }
+  pr.style.display = 'block'; pr.className = 'nl-prompt';
+  pr.innerHTML = `<span class="nl-key">E</span><b>${esc(z.label)}</b><small>${esc(z.hint)}${z.act === 'pay' && Object.keys(basket).length ? ' · basket ' + money(basketTotal()) : ''}</small>`;
+  hud.t2 = hud.t2 || 0;
+}
+async function interiorInteract() {
+  if (busy || $('nl-ov').classList.contains('on')) return;
+  const z = interiorMod && interiorMod.near; if (!z) return;
+  if (z.act === 'exit') return leaveInterior();
+  if (z.act === 'browse') return renderShop('browse');
+  if (z.act === 'pay') return renderShop('pay');
+  if (z.act === 'bag') return openBag();
+  if (z.act === 'hustle') return void await act({ type: 'action', key: 'hustle' });
+  if (z.act === 'sleep') { const f = $('nl-fade'); f.classList.add('on'); const r = await act({ type: 'action', key: 'rest' }); setTimeout(() => f.classList.remove('on'), 900); return r; }
+  if (z.act === 'chat') return openNpcChat({ who: NPC_FOLK[1] || NPC_FOLK[0], say: '', sayT: 0, hue: 30 });
+}
+/* shop: shelves fill a basket in the browser, the counter sends it to the server in one checkout. The server re-checks every price. */
+const basketTotal = () => Object.entries(basket).reduce((t, [k, q]) => { const it = (S.shop || []).find(i => i.key === k); return t + (it ? it.price * q : 0); }, 0);
+function renderShop(mode) {
+  const items = (S.shop || []).filter(i => i.store === 'supermarket'), total = basketTotal(), n = Object.values(basket).reduce((a, b) => a + b, 0);
+  const row = i => `<div class="nl-item" style="display:flex;align-items:center;gap:.5rem;justify-content:space-between"><div><h4>${i.icon} ${esc(i.name)}</h4><small>${esc(i.effect)}</small><br><b style="color:#bef264">${money(i.price)}</b></div>
+    <div style="display:flex;align-items:center;gap:.3rem"><button class="nl-btn alt" data-bd="-1" data-bk="${i.key}" ${basket[i.key] ? '' : 'disabled'}>−</button><b style="min-width:1.4rem;text-align:center">${basket[i.key] || 0}</b><button class="nl-btn" data-bd="1" data-bk="${i.key}" ${(basket[i.key] || 0) >= 10 ? 'disabled' : ''}>+</button></div></div>`;
+  const lines = Object.entries(basket).map(([k, q]) => { const it = items.find(i => i.key === k); return it ? `<div style="display:flex;justify-content:space-between"><span>${it.icon} ${esc(it.name)} × ${q}</span><b>${money(it.price * q)}</b></div>` : ''; }).join('');
+  const title = mode === 'pay' ? '🧾 Checkout' : '🛒 Groceries';
+  openOv(head(title) + (mode === 'browse' ? `<div class="nl-grid">${items.map(row).join('')}</div>` : `<div style="margin:.4rem 0">${lines || '<p class="nl-hint">Your basket is empty. Pick things up at the shelves first.</p>'}</div>`) +
+    `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:.7rem;gap:.5rem"><div><b style="font-size:1.05rem">Basket ${n ? '(' + n + ')' : ''} · ${money(total)}</b><br><small>You have ${money(S.stats.wallet)}</small></div>` +
+    (mode === 'pay' ? `<button class="nl-btn" data-pay ${n && total <= S.stats.wallet ? '' : 'disabled'}>Pay ${money(total)}</button>` : `<button class="nl-btn alt" data-close>Keep walking</button>`) + `</div>` +
+    `<p class="nl-hint">${mode === 'browse' ? 'Take your basket to the checkout counter to pay. Shopping does not use a move.' : 'Everything is checked on the server. All cash is fictional game cash.'}</p>`);
+}
+function openBag() {
+  const inv = S.inventory || [];
+  openOv(head('🎒 Your bag') + (inv.length ? `<div class="nl-grid">${inv.map(i => `<div class="nl-item"><h4>${i.icon} ${esc(i.name)} × ${i.qty}</h4>${i.usable ? `<button class="nl-btn" data-eat="${i.key}" style="margin-top:.4rem">Eat one</button>` : '<small>Kept for your wardrobe and room</small>'}</div>`).join('')}</div>` : '<p class="nl-hint">Your bag is empty. Buy groceries at the market.</p>') +
+    `<p class="nl-hint">Hunger ${S.stats.hunger}/100 · Energy ${S.stats.energy}/100</p>`);
+}
+
 /* ---------- input ---------- */
 window.addEventListener('keydown', e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k === 'Escape') return closeOv();
+  if (k === 'Escape') { if (inInt && !$('nl-ov').classList.contains('on')) return leaveInterior(); return closeOv(); }
   if (k === 'e' || k === 'Enter' || k === ' ') { if (!$('nl-ov').classList.contains('on')) { e.preventDefault(); interact(); } else if (spar.run && document.getElementById('spar-m')) { e.preventDefault(); sparPunch(); } return; }
   keys[k] = true; keys.Shift = e.shiftKey;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
@@ -831,6 +900,7 @@ window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toL
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 $('nl-prompt').addEventListener('click', interact);
 $('nl-act').addEventListener('click', interact);
+$('nl-leave').addEventListener('click', () => leaveInterior());
 function fullOn() { return !!document.fullscreenElement || stage.classList.contains('nl-full'); }
 function syncFull() { const on = fullOn(); document.body.classList.toggle('nl-locked', on); $('nl-exit').style.display = on ? 'block' : 'none'; $('nl-fs').textContent = on ? '✕' : tr('full'); }
 function toggleFull() {
@@ -855,13 +925,13 @@ $('nl-lang').addEventListener('click', () => { const i = LANGS.findIndex(l => l[
 /* ---------- loop ---------- */
 function frame(ts) {
   const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
-  if (S && scene) { update(dt); render(); }
+  if (inInt) { if (S) stepInterior(dt); } else if (S && scene) { update(dt); render(); }
   requestAnimationFrame(frame);
 }
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get town() { return town3d; }, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { get town() { return town3d; }, get interior() { return interiorMod; }, enterInterior, leaveInterior, get inInt() { return inInt; }, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   loadTown3d();
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   else cutOnce('campus', 'campus_day1.mp4', 'Day one on campus.', () => {});
