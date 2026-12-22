@@ -2,8 +2,8 @@
 (() => {
 'use strict';
 const OFF = 900;                       // the original town sits in the middle of a much larger map
-const COLS = [250, 700, 1150, 1600].map(v => v + OFF), ROWS = [250, 650, 1050, 1450].map(v => v + OFF), W = 1850 + 2 * OFF, H = 1700 + 2 * OFF, BW = 210, BH = 140;
-const ROAD_Y = [450 + OFF, 850 + OFF, 1250 + OFF, OFF / 2, H - OFF / 2], ROAD_X = [475 + OFF, 925 + OFF, 1375 + OFF, OFF / 2, W - OFF / 2], ROAD = 92;   // the last two of each are the outer ring road
+const COLS = [250, 700, 1150, 1600, 2050, 2500].map(v => v + OFF), ROWS = [250, 650, 1050, 1450, 1850, 2250].map(v => v + OFF), W = 2700 + 2 * OFF, H = 2500 + 2 * OFF, BW = 210, BH = 140, NCOL = 6;
+const ROAD_Y = [450 + OFF, 850 + OFF, 1250 + OFF, 1650 + OFF, 2050 + OFF, OFF / 2, H - OFF / 2], ROAD_X = [475 + OFF, 925 + OFF, 1375 + OFF, 1825 + OFF, 2275 + OFF, OFF / 2, W - OFF / 2], ROAD = 92;   // the last two of each are the outer ring road
 const SPAWN = { x: 925 + OFF, y: 1010 + OFF }, PLAZA = { x: 925 + OFF, y: 850 + OFF, r: 130 };
 const GROUND = { sw: ['#2f7a45', '#276a3b'], ss: ['#2a7a58', '#226a4a'], se: ['#4f7d34', '#436d2b'], nc: ['#7d8a3e', '#6f7b35'], nw: ['#b39a55', '#a38b49'], ne: ['#b58d52', '#a57f48'] };
 const TONE = { spot: ['#f5a524', '#7c4a03'], action: ['#38bdf8', '#0c4a6e'], hub: ['#a3e635', '#3f6212'], fun: ['#e879f9', '#701a75'] };
@@ -110,8 +110,8 @@ const scenSolid = (x, y, rad) => scene.scen && scene.scen.some(s => s.k !== 'pit
 /* ---------- scene ---------- */
 function buildScene() {
   const r = rng(S.place.key);
-  const list = S.buildings.slice(0, 16);
-  const blds = list.map((b, i) => ({ ...b, x: COLS[i % 4], y: ROWS[Math.floor(i / 4)], w: BW, h: BH }));
+  const list = S.buildings.slice(0, NCOL * ROWS.length);
+  const blds = list.map((b, i) => ({ ...b, x: COLS[i % NCOL], y: ROWS[Math.floor(i / NCOL)], w: BW, h: BH }));
   const scen = makeScenery(r), trees = [];
   const free = (x, y, pad) => {
     if (x < 40 || y < 40 || x > W - 40 || y > H - 40) return false;
@@ -126,12 +126,12 @@ function buildScene() {
   scene = { key: S.place.key, blds, trees, scen, north, lm: S.landmark ? { ...S.landmark, x: PLAZA.x, y: PLAZA.y, r: 46 } : null, veh: [
     { axis: 'x', pos: 0, lane: ROAD_Y[1] - 18, speed: 140, kind: 'danfo' }, { axis: 'x', pos: 900, lane: ROAD_Y[0] + 18, speed: -110, kind: 'keke' },
     { axis: 'y', pos: 400, lane: ROAD_X[0] + 18, speed: 120, kind: 'bolt' },
-    { axis: 'x', pos: 300, lane: ROAD_Y[4] - 18, speed: 170, kind: 'bolt' }, { axis: 'y', pos: 1200, lane: ROAD_X[3] + 18, speed: -130, kind: 'danfo' }] };
+    { axis: 'x', pos: 300, lane: ROAD_Y[6] - 18, speed: 170, kind: 'bolt' }, { axis: 'y', pos: 1200, lane: ROAD_X[5] + 18, speed: -130, kind: 'danfo' }] };
   npcs = [];
   for (let i = 0; i < 9; i++) {
     const onH = r() < .5;
-    const x = onH ? 150 + r() * (W - 300) : ROAD_X[Math.floor(r() * 3)] + (r() - .5) * 40;
-    const y = onH ? ROAD_Y[Math.floor(r() * 3)] + (r() - .5) * 40 : 150 + r() * (H - 300);
+    const x = onH ? 150 + r() * (W - 300) : ROAD_X[Math.floor(r() * 5)] + (r() - .5) * 40;
+    const y = onH ? ROAD_Y[Math.floor(r() * 5)] + (r() - .5) * 40 : 150 + r() * (H - 300);
     npcs.push({ x, y, tx: x, ty: y, wait: r() * 3, hue: Math.floor(r() * 360), skin: ['#8d5524', '#c68642', '#a9713d', '#e0ac69'][i % 4], step: r() * 6, say: '', sayT: 0, who: NPC_FOLK[i % NPC_FOLK.length] });
   }
   P.x = SPAWN.x; P.y = SPAWN.y;
@@ -147,9 +147,9 @@ let room = null;                                  // { b, spec, townScene, townN
 const ROOM_CLERK = { food: 'Mama Chidi', study: 'Aisha', lecture: 'Emeka', shop: 'Bayo' };
 function roomTheme(b) {
   const k = ((b.key || '') + ' ' + (b.label || '')).toLowerCase();
-  if (/lecture|class|school|lab\b|exam/.test(k)) return 'lecture';
+  if (/lecture|class|school|lab\b|exam|seet|sict|mini campus/.test(k)) return 'lecture';
   if (/library|book|study|reading/.test(k)) return 'study';
-  if (/food|mama|canteen|restaurant|suya|buka|eat|chop|bakery|cafe|snack/.test(k) || ['🍛', '🍲', '🍢', '🍗', '🥘', '🍽️'].includes(b.icon)) return 'food';
+  if (/food|mama|canteen|restaurant|suya|buka|eat|chop|bakery|cafe|snack|kfff|castle/.test(k) || ['🍛', '🍲', '🍢', '🍗', '🥘', '🍽️'].includes(b.icon)) return 'food';
   if (/rest|hostel|sleep|hotel|lodge|bed|apartment|home/.test(k) || b.icon === '🛏️') return 'rest';
   return 'shop';
 }

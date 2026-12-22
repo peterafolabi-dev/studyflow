@@ -17,6 +17,7 @@ from accounts.models import Profile
 from . import business, naija, ops, shop
 from .locks import locked_profile
 from .models import ActionReceipt, CampusGameLog, CampusProfile, FightRun, VaultRun
+from . import gk
 from .views import GAME_ACTIONS, MISSIONS, MOVES_PER_DAY, apply_gist, gist_for
 
 SPAR_ENERGY = 15
@@ -38,7 +39,7 @@ ACTION_BUILDINGS = [  # (action key, building name, icon)
 NONCE_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
 RECEIPT_KEEP = timedelta(days=2)
 PLACE_RE = re.compile(r'^[A-Za-z0-9_ :.-]{1,40}$')
-MAP_W, MAP_H = 3650, 3500   # keep in step with W and H in static/js/naija_game.js
+MAP_W, MAP_H = 4500, 4300   # keep in step with W and H in static/js/naija_game.js
 
 
 def _profile(user):
@@ -113,6 +114,16 @@ def build_state(user):
             blocked = f"Need ₦{a['cost']:,}."
         buildings.append({'kind': 'action', 'key': key, 'label': name, 'icon': icon, 'hint': _fmt_effect(a),
                           'blocked': blocked, 'tone': 'action', 'tag': '🎒 Campus classic'})
+    if gk.open_to(home, profile):
+        for key, name, icon in gk.BUILDINGS:
+            a = gk.ACTIONS[key]
+            blocked = ''
+            if profile.energy < max(0, -a['energy']):
+                blocked = 'Too tired. Rest first.'
+            elif profile.game_wallet < a['cost']:
+                blocked = f"Need ₦{a['cost']:,}."
+            buildings.append({'kind': 'action', 'key': key, 'label': name, 'icon': icon, 'hint': _fmt_effect(a),
+                              'blocked': blocked, 'tone': 'action', 'tag': '🏛️ Gidan Kwano'})
     buildings += [
         {'kind': 'travel', 'key': 'travel', 'label': 'Motor park', 'icon': '🚏', 'hint': 'Travel to any state', 'blocked': '', 'tone': 'hub'},
         {'kind': 'contracts', 'key': 'contracts', 'label': 'Contracts board', 'icon': '📋', 'hint': 'Daily and weekly rewards', 'blocked': '', 'tone': 'hub'},
@@ -182,8 +193,12 @@ def _spend_move(profile, user, code, story, delta):
     CampusGameLog.objects.create(user=user, action_code=code, message=story[:180], wallet_delta=delta, game_day=profile.game_day)
 
 
-def _apply_action(profile, key):
+def _apply_action(profile, key, home=None):
     a = GAME_ACTIONS.get(key)
+    if key in gk.ACTIONS:
+        if not gk.open_to(home or {}, profile):
+            return False, 'That place is only open to FUT Minna students on campus.', 0
+        a = gk.ACTIONS[key]
     if not a:
         return False, 'Unknown activity.', 0
     if profile.energy < max(0, -a['energy']):
@@ -371,7 +386,7 @@ def _run_action(request, user, profile, data):
             ok, msg, delta = naija.travel(profile, user, str(data.get('place', '')), str(data.get('mode', '')), rank['index'], event, home)
             code = 'travel'
         elif kind == 'action':
-            ok, msg, delta = _apply_action(profile, str(data.get('key', '')))
+            ok, msg, delta = _apply_action(profile, str(data.get('key', '')), home)
             code = str(data.get('key', ''))
         elif kind == 'spar':
             ok, msg, delta = _spar(profile, user, data.get('hits'))

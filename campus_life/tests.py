@@ -411,7 +411,7 @@ class PlayMiniGameTests(TestCase):
         st = self.client.get(reverse('campus_life_play_state')).json()
         kinds = {b['kind'] for b in st['buildings']}
         self.assertIn('arcade', kinds)
-        self.assertLessEqual(len(st['buildings']), 16)
+        self.assertLessEqual(len(st['buildings']), 36)
         ids = {g['id'] for g in st['arcade']}
         self.assertTrue({'spar', 'vault', 'snake', 'math', 'classic'} <= ids)
         for g in st['arcade']:
@@ -839,3 +839,58 @@ class ShopInventoryTests(TestCase):
         self.act(**body); r = self.act(**body)
         self.assertTrue(r.get('replay'))
         self.assertEqual(self.prof().game_wallet, 500)
+
+
+class GidanKwanoPlacesTests(TestCase):
+    """The FUT Minna (Gidan Kwano) places: server-validated, open only to FUT Minna students on campus."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('gk', password='pw12345!')
+        self.client.force_login(self.user)
+        CampusProfile.objects.get_or_create(user=self.user)
+
+    def act(self, **body):
+        import json
+        return self.client.post(reverse('campus_life_play_act'), json.dumps(body), content_type='application/json').json()
+
+    def prof(self):
+        return CampusProfile.objects.get(user=self.user)
+
+    def state_keys(self):
+        return [b['key'] for b in self.client.get(reverse('campus_life_play_state')).json()['buildings']]
+
+    def test_gk_places_listed_for_fut_minna(self):
+        keys = self.state_keys()
+        for k in ('comedy_super', 'kfff_street', 'mm_castle', 'hostel_a', 'hostel_b', 'old_boys', 'new_boys', 'girls_hostel', 'seet', 'sict', 'auwal_lib'):
+            self.assertIn(k, keys)
+
+    def test_supermarket_spends_cash_and_feeds(self):
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=10000, hunger=20, actions_today=0)
+        r = self.act(type='action', key='comedy_super', nonce='gk-super-0001')
+        self.assertTrue(r['ok'], r)
+        p = self.prof()
+        self.assertEqual(p.game_wallet, 7500)
+        self.assertEqual(p.hunger, 40)
+
+    def test_cannot_afford_supermarket(self):
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=100, actions_today=0)
+        r = self.act(type='action', key='comedy_super', nonce='gk-super-0002')
+        self.assertFalse(r['ok'])
+        self.assertEqual(self.prof().game_wallet, 100)
+
+    def test_hostel_rests_for_free(self):
+        CampusProfile.objects.filter(user=self.user).update(energy=30, game_wallet=500, actions_today=0)
+        r = self.act(type='action', key='girls_hostel', nonce='gk-host-0003')
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(self.prof().energy, 56)
+        self.assertEqual(self.prof().game_wallet, 500)
+
+    def test_not_open_when_travelling_or_other_campus(self):
+        CampusProfile.objects.filter(user=self.user).update(game_location='Lagos', actions_today=0)
+        r = self.act(type='action', key='kfff_street', nonce='gk-away-0004')
+        self.assertFalse(r['ok'])
+        from accounts.models import Profile
+        Profile.objects.filter(user=self.user).update(university='FUTA')
+        CampusProfile.objects.filter(user=self.user).update(game_location='Campus')
+        self.assertFalse(self.act(type='action', key='kfff_street', nonce='gk-away-0005')['ok'])
+        self.assertNotIn('kfff_street', self.state_keys())
