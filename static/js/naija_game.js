@@ -850,14 +850,14 @@ function daylight() {
 let town3d = null, town3dTried = false, lastDt = .016;
 function town3dInfo() {
   return { W, H, scen: scene.scen, roadX: ROAD_X, roadY: ROAD_Y, plaza: PLAZA, ground: GROUND[S.place.zone] || GROUND.sw, trees: scene.trees, veh: scene.veh,
-    blds: scene.blds.map(b => ({ x: b.x, y: b.y, h: b.h, kind: b.kind, col: (TONE[b.tone || 'spot'] || TONE.spot)[0] })),
+    blds: scene.blds.map(b => ({ x: b.x, y: b.y, h: b.h, kind: b.kind, key: b.key, col: (TONE[b.tone || 'spot'] || TONE.spot)[0] })),
     npcs: npcs.map(n => { n.shirtCol = `hsl(${n.hue},55%,48%)`; return n; }) };
 }
 function loadTown3d() {
   if (town3dTried || /[?&]flat=1/.test(location.search)) return; town3dTried = true;
   if (!webglOk()) return;
   const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/');
-  import(base + 'town3d.js?v=7').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
+  import(base + 'town3d.js?v=8').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
     if (/[?&]force3d=1/.test(location.search)) t.noGuard = true; t.build(town3dInfo()); t.view = viewMode; stage.insertBefore(t.canvas, cv); town3d = t; document.body.classList.add('nl-3d'); syncHudMode();
   }).catch(e => { console.error('3D town unavailable, using flat town', e); town3d = null; });
 }

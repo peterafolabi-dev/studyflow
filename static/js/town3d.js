@@ -77,6 +77,66 @@ function layout(theme, mk) {
 export function roomSpec(theme) { return layout(theme, null); }
 const ROOM_COL = { study: ['#e9d8b4', '#7c5a3a'], food: ['#fde0a8', '#8a5a2b'], rest: ['#c7d7f5', '#6b7280'], lecture: ['#d9e6d3', '#7a8b6e'], shop: ['#f3d9d0', '#8b5e5e'] };
 
+
+/* ---------- hand-built Nigerian campus buildings (stylised from photos of hostel blocks, lodges and street kiosks) ---------- */
+const STYLE_OF = { hostel_a: 'brick', girls_hostel: 'brick', seet: 'brick', hostel_b: 'tan', new_boys: 'tan', sict: 'tan',
+  old_boys: 'low', bosso_hostel_1: 'low', bosso_hostel_2: 'low', mm_castle: 'lodge', kfff_street: 'kiosks' };
+function customBuilding(b) {
+  const style = STYLE_OF[b.key]; if (!style) return null;
+  const g = new THREE.Group(), cache = {}, mats = [];
+  const mat = c => cache[c] || (cache[c] = (() => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .85 }); mats.push(m); return m; })());
+  const box = (w, h, d, x, y, z, c, rx = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y + h / 2, z); m.rotation.x = rx; m.rotation.z = rz; g.add(m); return m; };
+  const D = 4.4, F = D / 2;                              // depth, front face z
+  let signY = 2.7;
+  const bays = (n, W) => Array.from({ length: n }, (_, i) => -W / 2 + (i + .5) * W / n);
+  if (style === 'brick' || style === 'tan') {
+    const W = 6.4, floors = 4, fh = 1.55, H = floors * fh, brick = style === 'brick', a = brick ? '#a8532f' : '#d9a066', c = brick ? '#e7dfcc' : '#d6d2b6';
+    box(W, H, D, 0, 0, 0, c); box(W + .2, .22, D + .2, 0, H, 0, '#cfc8b4');
+    const xs = bays(6, W);
+    xs.forEach((x, i) => {
+      if (i % 2 === 0) box(W / 6 - .06, H - .2, .08, x, .1, F + .03, a);                         // vertical colour bands
+      for (let f = 0; f < floors; f++) {
+        const y = f * fh + .55; box(.5, .62, .06, x, y, F + .09, '#2b3340'); box(.62, .06, .12, x, y - .05, F + .1, '#f1efe6');
+        if ((i + f * 2) % 3 === 0) box(.46, .3, .3, x, y - .38, F + .22, '#f5f5f5');          // window AC unit
+      }
+    });
+    box(2.4, .14, 1.1, 0, 1.25, F + .55, '#d8d2bd'); box(.14, 1.25, .14, -1.1, 0, F + 1.0, '#d8d2bd'); box(.14, 1.25, .14, 1.1, 0, F + 1.0, '#d8d2bd'); box(1.1, 1.05, .06, 0, 0, F + .06, '#3a2a1f');   // porch and door
+    signY = H + .5;
+  } else if (style === 'low') {
+    const W = 6.6, H = 1.9;
+    box(W, H, D, 0, 0, 0, '#efe6d2'); box(W + .05, .75, D + .05, 0, 0, 0, '#c98a80'); box(W + .3, .18, D + .3, 0, H, 0, '#d8d2bd');
+    bays(5, W).forEach(x => { box(.55, .62, .06, x, 1.0, F + .04, '#2b3340'); box(.55, .06, .05, x, 1.35, F + .08, '#555'); });
+    box(W + .2, .14, 1.3, 0, H - .1, F + .55, '#3f8f5a');                                           // green veranda roof
+    [-3, -1, 1, 3].forEach(x => box(.14, H - .15, .14, x, 0, F + 1.1, '#e7dfcc'));
+    [-1.8, 1.4].forEach(x => box(.7, 1.3, .06, x, 0, F + .05, '#4a2e1c'));
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(.08, 2.2, .08, -4.2 + x * .35, 0, -1 + z * .35, '#6b7280');   // old water tank on its tower
+    box(1.1, .8, 1.1, -4.2, 2.2, -1, '#9ca3af');
+    signY = H + .5;
+  } else if (style === 'lodge') {
+    const W = 6.4, floors = 3, fh = 1.5, H = floors * fh;
+    box(W, H, D, 0, 0, 0, '#7a93a8'); box(W + .2, .2, D + .2, 0, H, 0, '#e5e7eb');
+    for (let f = 0; f < floors; f++) {
+      const y = f * fh; box(W, .1, 1.0, 0, y + .02, F + .5, '#c9c4b5');                              // walkway
+      box(W, .06, .05, 0, y + .62, F + 1.0, '#d1d5db');
+      bays(6, W).forEach(x => { box(.56, 1.0, .05, x, y + .12, F + .04, '#273443'); for (let k = -2; k <= 2; k++) box(.03, 1.0, .03, x + k * .1, y + .12, F + .12, '#9aa3ad'); box(.62, .05, .05, x, y + 1.1, F + .12, '#9aa3ad'); });   // gated rooms
+    }
+    for (let k = -6; k <= 6; k++) box(.3, .28, .3, k * .5, H + .2, F + .05, '#e5e7eb');             // battlements on top: the Castle
+    [-W / 2, W / 2].forEach(x => { box(.9, H + .9, .9, x, 0, F - .3, '#6a8196'); for (const dx of [-.3, 0, .3]) box(.22, .24, .22, x + dx, H + .9, F - .3, '#e5e7eb'); });
+    signY = H + 1.4;
+  } else {                                                                                            // kiosks: a row of street stalls with houses behind
+    const cols = ['#2563eb', '#dc2626', '#16a34a', '#f59e0b', '#9333ea'];
+    box(7, .05, D, 0, 0, 0, '#a8a29e');
+    [-2.6, -.9, .8, 2.5].forEach((x, i) => {
+      box(1.3, 1.6, .95, x, 0, F - .7, cols[i % 5]); box(1.45, .1, 1.1, x, 1.6, F - .7, '#9ca3af');
+      box(.8, .55, .06, x, .7, F - .2, '#1f2937'); box(1.2, .08, .45, x, .55, F - .05, '#d6d3d1');
+      box(.04, 1.5, .04, x + .5, 0, F + .35, '#4b5563'); const um = new THREE.Mesh(new THREE.ConeGeometry(.55, .28, 8), mat(cols[(i + 2) % 5])); um.position.set(x + .5, 1.6, F + .35); g.add(um);
+    });
+    [-2, 1.6].forEach((x, i) => { box(2.4, 1.5, 1.4, x, 0, -1.2, i ? '#e8dcc3' : '#c9a98a'); box(2.6, .12, 1.6, x, 1.5, -1.2, '#7c4a2d'); box(.45, .6, .05, x - .5, .6, -.48, '#2b3340'); box(.5, 1.0, .05, x + .55, 0, -.48, '#4a2e1c'); });
+    signY = 2.5;
+  }
+  return { group: g, mats, signY };
+}
+
 export async function createTown(townUrl, personUrl) {
   const loader = new GLTFLoader();
   const [townG, personG] = await Promise.all([loader.loadAsync(townUrl), loader.loadAsync(personUrl)]);
@@ -195,22 +255,28 @@ export async function createTown(townUrl, personUrl) {
       const name = BLD_MODELS[b.kind] || BLD_ORDER[k % BLD_ORDER.length];
       // each building is its own set of meshes so it can fade out when it stands between the camera and the player
       const src = M[name], bm = M4(b.x / K, 0, b.y / K, 0, 3.4, 3.0, 2.5), fx = { mats: [], box: new THREE.Box3(), op: 1 };
-      if (src) {
-        src.updateMatrixWorld(true);
-        src.traverse(o => {
-          if (!o.isMesh) return;
-          const mat = o.material.clone(), mesh = new THREE.Mesh(o.geometry, mat); mesh.matrixAutoUpdate = false; mesh.matrix.multiplyMatrices(bm, o.matrixWorld); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-          world.add(mesh); fx.mats.push(mat);
-          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); fx.box.union(o.geometry.boundingBox.clone().applyMatrix4(mesh.matrix));
-        });
+      const cu = b.key ? customBuilding(b) : null, sy = cu ? cu.signY : 2.7;
+      if (cu || src) {
+        if (cu) {
+          cu.group.position.set(b.x / K, 0, b.y / K); cu.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+          world.add(cu.group); cu.group.updateMatrixWorld(true); fx.mats.push(...cu.mats); fx.box.setFromObject(cu.group);
+        } else {
+          src.updateMatrixWorld(true);
+          src.traverse(o => {
+            if (!o.isMesh) return;
+            const mat = o.material.clone(), mesh = new THREE.Mesh(o.geometry, mat); mesh.matrixAutoUpdate = false; mesh.matrix.multiplyMatrices(bm, o.matrixWorld); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+            world.add(mesh); fx.mats.push(mat);
+            if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); fx.box.union(o.geometry.boundingBox.clone().applyMatrix4(mesh.matrix));
+          });
+        }
         bldFx.push(fx);
         // lit windows on the front, shown at dusk and night
         const w = fx.box.max.x - fx.box.min.x, cols = Math.max(2, Math.round(w / 1.15));
-        for (let y = 1.1; y < fx.box.max.y - .6; y += 1.35) { if (Math.abs(y - 2.7) < .6) continue;
+        for (let y = 1.1; y < fx.box.max.y - .6; y += 1.35) { if (Math.abs(y - sy) < .6) continue;
           for (let c = 0; c < cols; c++) if (wr() < .66) winMats.push(M4(fx.box.min.x + (c + .5) * w / cols, y, fx.box.max.z + .035, 0, 1)); }
       }
       const sign = new THREE.Mesh(new THREE.BoxGeometry(3.0, .55, .18), new THREE.MeshStandardMaterial({ color: b.col, roughness: .5 }));
-      sign.position.set(b.x / K, 2.7, (b.y + b.h / 2) / K + .12); sign.castShadow = true; world.add(sign);
+      sign.position.set(b.x / K, sy, (b.y + b.h / 2) / K + .12); sign.castShadow = true; world.add(sign);
       const d = new THREE.Mesh(decalGeo, new THREE.MeshBasicMaterial({ color: '#f5a524', transparent: true, opacity: .3, depthWrite: false }));
       d.position.set(b.x / K, .2, (b.y + b.h / 2 + 29) / K); world.add(d); decals.push(d);
     });

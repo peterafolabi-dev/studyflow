@@ -29,10 +29,12 @@ ACTIONS = {
     'sports': _a('Sports Complex', '⚽', 0, -14, -10, 6, 10, 0, 'Free · big wellbeing boost, uses energy', 'You trained at the sports complex and felt great afterwards.'),
     'search_fm': _a('Search FM 92.3', '📻', 0, -8, -3, 10, 4, 1000, 'Earn ₦1,000 game cash · boost community', 'You did a volunteer slot at Search FM 92.3.'),
     'senate': _a('Senate Building', '🏛️', 0, -6, -3, 2, 0, 800, 'Earn ₦800 game cash · run a small admin errand', 'You ran a quick admin errand at the Senate Building.'),
+    'bosso_hostel_1': _a('Bosso Hostel 1', '🛏️', 'x', 'x', 'x', 'x', 'x', 'x', '', 'You rested at Bosso Hostel 1 and reset.'),
+    'bosso_hostel_2': _a('Bosso Hostel 2', '🛏️', 'x', 'x', 'x', 'x', 'x', 'x', '', 'You rested at Bosso Hostel 2 and reset.'),
     'auwal_lib': _a('Auwal Ibrahim Library (Bosso)', '📚', 0, -14, -8, 0, 5, 1800, 'Earn ₦1,800 game cash · improve wellbeing', 'A quiet session at the Bosso library moved your work forward.'),
     'bosso_campus': _a('Bosso Mini Campus', '🏫', 0, -10, -6, 3, 3, 1200, 'Earn ₦1,200 game cash · build your campus routine', 'You spent the day at the Bosso mini campus.'),
 }
-for _k in ('hostel_a', 'hostel_b', 'old_boys', 'new_boys', 'girls_hostel'):
+for _k in ('hostel_a', 'hostel_b', 'old_boys', 'new_boys', 'girls_hostel', 'bosso_hostel_1', 'bosso_hostel_2'):
     ACTIONS[_k].update(_HOSTEL)
 
 # (action key, building name, icon) in the order they appear on the map
