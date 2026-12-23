@@ -283,7 +283,7 @@ async function interact() {
   if (b.kind === 'arcade') return openArcade();
   if (b.kind === 'spar') return openFight();
   if (b.kind === 'vault') return openVault();
-  if (b.kind === 'action' && INTERIOR_FOR[b.key] && !b.blocked_entry && await enterInterior(INTERIOR_FOR[b.key])) return;
+  if (b.kind === 'action' && INTERIOR_FOR[b.key] && !b.blocked_entry && await enterInterior(INTERIOR_FOR[b.key], b)) return;
   const body = near.type === 'lm' || b.kind === 'spot' ? { type: 'spot', key: b.key } : { type: 'action', key: b.key };
   await act(body);
 }
@@ -1020,23 +1020,27 @@ $('nl-run').addEventListener('click', () => { runOn = !runOn; $('nl-run').classL
 })();
 
 /* ---------- walkable interiors (static/js/interior3d.js). Falls back to the old one-tap action if WebGL or the models fail. ---------- */
-const INTERIOR_FOR = { hustle: 'market', rest: 'hostel' };   // town building action key -> interior in interior3d.js DEFS
-let interiorMod = null, interiorTried = false, inInt = null, basket = {};
+const INTERIOR_FOR = { hustle: 'market', rest: 'hostel', comedy_super: 'supermarket', mm_castle: 'lodge', seet: 'lecture', sict: 'lecture', auwal_lib: 'library',
+  hostel_a: 'hostelblock', hostel_b: 'hostelblock', old_boys: 'hostelblock', new_boys: 'hostelblock', girls_hostel: 'hostelblock', bosso_hostel_1: 'hostelblock', bosso_hostel_2: 'hostelblock' };   // town building action key -> interior in interior3d.js DEFS
+let interiorMod = null, interiorTried = false, inInt = null, intB = null, basket = {};
 async function loadInterior() {
   if (interiorMod) return interiorMod; if (interiorTried || !webglOk() || /[?&]flat=1/.test(location.search)) return null; interiorTried = true;
-  try { const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/'); const m = await import(base + 'interior3d.js?v=1'); interiorMod = await m.createInteriors(mdl + 'furniture.glb?v=1', mdl + 'boxer.glb?v=1'); } catch (e) { console.error('Interiors unavailable', e); interiorMod = null; }
+  try { const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/'); const m = await import(base + 'interior3d.js?v=3'); interiorMod = await m.createInteriors(mdl + 'furniture.glb?v=1', mdl + 'boxer.glb?v=1'); } catch (e) { console.error('Interiors unavailable', e); interiorMod = null; }
   return interiorMod;
 }
-async function enterInterior(k) {
+async function enterInterior(k, b) {
   if (busy || inInt) return true;
   toast('Opening the door…'); const m = await loadInterior(); if (!m) return false;
+  intB = b || null;
+  // a place with its own name gets its own copy of the shared room, so the sign and the leave button carry its name
+  if (b && b.key !== 'hustle' && b.key !== 'rest') { const id = k + '@' + b.key; m.DEFS[id] = { ...m.DEFS[k], title: bname(b), sign: b.icon + ' ' + bname(b).toUpperCase() }; k = id; }
   closeOv(); stage.insertBefore(m.canvas, stage.firstChild.nextSibling); m.enter(k); inInt = k; basket = {};
   stage.classList.add('nl-in'); $('nl-prompt').style.display = 'none'; $('nl-leave').style.display = 'block'; $('nl-leave').textContent = '⬅ ' + m.DEFS[k].title;
   if (m.noGuard === undefined && /[?&]force3d=1/.test(location.search)) m.noGuard = true;
   return true;
 }
 function leaveInterior() {
-  if (!inInt) return; interiorMod.exit(); interiorMod.canvas.remove(); inInt = null; basket = {}; closeOv();
+  if (!inInt) return; interiorMod.exit(); interiorMod.canvas.remove(); inInt = null; intB = null; basket = {}; closeOv();
   stage.classList.remove('nl-in'); $('nl-leave').style.display = 'none'; $('nl-prompt').style.display = 'none'; near = null;
 }
 function stepInterior(dt) {
@@ -1060,6 +1064,7 @@ async function interiorInteract() {
   if (z.act === 'bag') return openBag();
   if (z.act === 'hustle') return void await act({ type: 'action', key: 'hustle' });
   if (z.act === 'sleep') { const f = $('nl-fade'); f.classList.add('on'); const r = await act({ type: 'action', key: 'rest' }); setTimeout(() => f.classList.remove('on'), 900); return r; }
+  if (z.act === 'gkact' && intB) { const f = $('nl-fade'); f.classList.add('on'); const r = await act({ type: 'action', key: intB.key }); setTimeout(() => f.classList.remove('on'), 700); return r; }
   if (z.act === 'chat') return openNpcChat({ who: NPC_FOLK[1] || NPC_FOLK[0], say: '', sayT: 0, hue: 30 });
 }
 /* shop: shelves fill a basket in the browser, the counter sends it to the server in one checkout. The server re-checks every price. */
@@ -1126,7 +1131,7 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { get room() { return room; }, enterRoom, leaveRoom, get town() { return town3d; }, get interior() { return interiorMod; }, enterInterior, leaveInterior, get inInt() { return inInt; }, get view() { return viewMode; }, toggleView, openMap, openSettings, goalBuilding, setTrack, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { enterBuilding(b) { return enterInterior(INTERIOR_FOR[b.key], b); }, get room() { return room; }, enterRoom, leaveRoom, get town() { return town3d; }, get interior() { return interiorMod; }, enterInterior, leaveInterior, get inInt() { return inInt; }, get view() { return viewMode; }, toggleView, openMap, openSettings, goalBuilding, setTrack, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   loadTown3d();
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   else cutOnce('campus', 'campus_day1.mp4', 'Day one on campus.', () => {});

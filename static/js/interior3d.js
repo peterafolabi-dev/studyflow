@@ -61,6 +61,114 @@ export const DEFS = {
       { role: 'roommate', x: 10.2, z: 4.8, face: -R, look: { skin: '#6b3f1d', shirt: '#f59e0b', pants: '#1e3a8a', hair: '#0a0a0a' } },
     ],
   },
+  // ---- Gidan Kwano places. Each is plain data, like the two above. 'gkact' zones run the building's own server action. ----
+  supermarket: {
+    title: 'Comedy Supermarket', view: 16, sign: '🛒 COMEDY SUPERMARKET', w: 22, d: 16, floor: ['#e8e4d8', '#d6d0bd'], wall: '#7fb6a4', trim: '#0f5132',
+    door: { x: 11 }, spawn: { x: 11, z: 14 }, lights: [[6, 6], [16, 6], [6, 12], [16, 12]],
+    props: [
+      ...[3, 6.5, 10, 13.5, 17, 20.3].map(x => ({ m: 'shelf_B_large_decorated', x, z: 1.1, ry: 0, s: 1.5 })),
+      ...[4, 8, 12].map(x => ({ m: 'shelf_B_large_decorated', x, z: 5.6, ry: 0, s: 1.5 })),
+      ...[4, 8, 12].map(x => ({ m: 'shelf_B_large_decorated', x, z: 8.6, ry: Math.PI, s: 1.5 })),
+      { m: 'cabinet_medium_decorated', x: 1.2, z: 4, ry: R, s: 1.5 }, { m: 'cabinet_medium_decorated', x: 1.2, z: 7, ry: R, s: 1.5 },
+      { m: 'table_medium_long', x: 18, z: 7.5, ry: R, s: 1.6 }, { m: 'chair_stool', x: 19.6, z: 7.5, ry: 0, s: 1.3 },
+      { m: 'table_low', x: 18.2, z: 12.4, ry: 0, s: 1.5 }, { m: 'chair_stool', x: 16.6, z: 12.4, ry: 0, s: 1.3 }, { m: 'chair_stool', x: 19.8, z: 12.4, ry: 0, s: 1.3 },
+      { m: 'rug_rectangle_A', x: 11, z: 14.6, ry: 0, s: 1.6, nosolid: 1 }, { m: 'pictureframe_large_A', x: 11, z: 0.35, ry: 0, s: 1.8, y: 2.0, nosolid: 1 },
+    ],
+    zones: [
+      { act: 'browse', x: 8, z: 7.1, r: 2.1, label: 'Pick up groceries', hint: 'Fill your basket from the shelves', color: '#a3e635' },
+      { act: 'pay', x: 16.2, z: 7.5, r: 1.5, label: 'Checkout', hint: 'Pay for your basket with game cash', color: '#38bdf8' },
+      { act: 'gkact', x: 16.4, z: 12.4, r: 1.6, label: 'Snack corner', hint: 'Buy a hot snack (₦2,500 and 1 move)', color: '#f5a524' },
+      { act: 'exit', x: 11, z: 15.2, r: 1.5, label: 'Leave', hint: 'Back to the street', color: '#f87171' },
+    ],
+    people: [
+      { role: 'cashier', x: 18.9, z: 6.4, face: Math.PI, look: { skin: '#6b3f1d', shirt: '#16a34a', pants: '#1f2937', hair: '#0a0a0a' } },
+      { role: 'shopper', path: [[6, 7.1], [14, 7.1], [14, 10.6], [3, 10.6]], look: { skin: '#a9713d', shirt: '#2563eb', pants: '#374151', hair: '#111111' } },
+      { role: 'shopper', path: [[15, 9.5], [15, 3.6], [5, 3.6], [5, 9.5]], look: { skin: '#c68642', shirt: '#db2777', pants: '#1f2937', hair: '#0a0a0a' } },
+    ],
+  },
+  hostelblock: {
+    title: 'Hostel room', view: 12, sign: '🛏️ HOSTEL ROOM', w: 14, d: 11, floor: ['#d8cdb4', '#c9bc9e'], wall: '#d9c9a3', trim: '#7a4b2a',
+    door: { x: 7 }, spawn: { x: 7, z: 9.4 }, lights: [[4, 4], [10, 4], [7, 8]],
+    props: [
+      { m: 'bed_single_A', x: 2.4, z: 2.4, ry: 0, s: 1.7 }, { m: 'bed_single_B', x: 6.2, z: 2.4, ry: 0, s: 1.7 },
+      { m: 'bed_single_A', x: 11.6, z: 2.4, ry: 0, s: 1.7 },
+      { m: 'cabinet_small', x: 9, z: 0.9, ry: 0, s: 1.5 }, { m: 'lamp_table', x: 9, z: 0.9, ry: 0, s: 1.2, y: 1.0, nosolid: 1 },
+      { m: 'table_medium', x: 11.6, z: 7.4, ry: R, s: 1.5 }, { m: 'chair_A', x: 10.2, z: 7.4, ry: R, s: 1.4 },
+      { m: 'cabinet_medium', x: 1.2, z: 7.4, ry: R, s: 1.5 }, { m: 'shelf_B_small', x: 1.2, z: 9, ry: R, s: 1.4 },
+      { m: 'rug_rectangle_B', x: 5.6, z: 7.2, ry: 0, s: 1.6, nosolid: 1 }, { m: 'pictureframe_medium', x: 4.4, z: 0.35, ry: 0, s: 1.5, y: 2.0, nosolid: 1 },
+      { m: 'rug_rectangle_A', x: 7, z: 10.2, ry: 0, s: 1.4, nosolid: 1 },
+    ],
+    zones: [
+      { act: 'gkact', x: 4.4, z: 4.2, r: 1.8, label: 'Rest on your bunk', hint: 'Free rest (uses 1 move)', color: '#a78bfa' },
+      { act: 'bag', x: 9, z: 2.4, r: 1.5, label: 'Open your bag', hint: 'See what you bought and eat food', color: '#a3e635' },
+      { act: 'chat', x: 8.6, z: 5.6, r: 1.6, label: 'Talk to a hostel mate', hint: 'Make a friend', color: '#38bdf8' },
+      { act: 'exit', x: 7, z: 10.2, r: 1.5, label: 'Leave', hint: 'Back to the street', color: '#f87171' },
+    ],
+    people: [
+      { role: 'mate', x: 9.4, z: 6.4, face: -R, look: { skin: '#8d5524', shirt: '#0ea5e9', pants: '#1e293b', hair: '#0a0a0a' } },
+    ],
+  },
+  lodge: {
+    title: 'MM Castle', view: 16, sign: '🏰 MM CASTLE LODGE', w: 20, d: 14, floor: ['#d6c7a1', '#c5b58c'], wall: '#b45f4b', trim: '#4a2a1a',
+    door: { x: 10 }, spawn: { x: 10, z: 12.4 }, lights: [[5, 5], [15, 5], [10, 10]],
+    props: [
+      ...[2.6, 6.2, 9.8, 13.4, 17].map(x => ({ m: 'cabinet_medium_decorated', x, z: 1.1, ry: 0, s: 1.5 })),
+      { m: 'couch', x: 4, z: 6.5, ry: R, s: 1.7 }, { m: 'couch_pillows', x: 16.2, z: 6.5, ry: -R, s: 1.7 }, { m: 'table_low', x: 10, z: 6.6, ry: 0, s: 1.7 },
+      { m: 'armchair', x: 7, z: 9.2, ry: Math.PI, s: 1.5 }, { m: 'armchair', x: 13, z: 9.2, ry: Math.PI, s: 1.5 },
+      { m: 'rug_oval_A', x: 10, z: 7.2, ry: 0, s: 2.2, nosolid: 1 }, { m: 'lamp_standing', x: 1.6, z: 3, ry: 0, s: 1.5 }, { m: 'lamp_standing', x: 18.4, z: 3, ry: 0, s: 1.5 },
+    ],
+    zones: [
+      { act: 'gkact', x: 10, z: 8.2, r: 2.2, label: 'Stay a night', hint: 'Rent a room (₦3,000 and 1 move)', color: '#a78bfa' },
+      { act: 'bag', x: 4.6, z: 4.4, r: 1.5, label: 'Open your bag', hint: 'See what you bought and eat food', color: '#a3e635' },
+      { act: 'chat', x: 15.6, z: 4.4, r: 1.6, label: 'Gist with residents', hint: 'Make a friend', color: '#38bdf8' },
+      { act: 'exit', x: 10, z: 13.2, r: 1.5, label: 'Leave', hint: 'Back to the street', color: '#f87171' },
+    ],
+    people: [
+      { role: 'resident', x: 5.2, z: 6.6, face: -R, look: { skin: '#6b3f1d', shirt: '#f59e0b', pants: '#1e3a8a', hair: '#0a0a0a' } },
+      { role: 'resident', x: 15, z: 6.6, face: R, look: { skin: '#a9713d', shirt: '#be123c', pants: '#1f2937', hair: '#111111' } },
+      { role: 'resident', path: [[7, 11], [13, 11], [13, 4.2], [7, 4.2]], look: { skin: '#8d5524', shirt: '#0d9488', pants: '#374151', hair: '#0a0a0a' } },
+    ],
+  },
+  lecture: {
+    title: 'Lecture hall', view: 15, sign: '🎓 LECTURE HALL', w: 20, d: 14, floor: ['#cfd6dc', '#bcc5cc'], wall: '#e2e8f0', trim: '#1e3a8a',
+    door: { x: 10 }, spawn: { x: 10, z: 12.4 }, lights: [[5, 5], [15, 5], [5, 10], [15, 10]],
+    props: [
+      { m: 'pictureframe_large_A', x: 10, z: 0.35, ry: 0, s: 3.2, y: 1.5, nosolid: 1 }, { m: 'table_medium_long', x: 10, z: 2.2, ry: 0, s: 1.6 },
+      ...[3, 6, 9].flatMap(z => [4, 7, 13, 16].map(x => ({ m: 'table_small', x, z: z + 1.6, ry: 0, s: 1.3 }))),
+      ...[3, 6, 9].flatMap(z => [4, 7, 13, 16].map(x => ({ m: 'chair_B', x, z: z + 2.5, ry: Math.PI, s: 1.2, nosolid: 1 }))),
+      { m: 'shelf_A_small', x: 1.2, z: 5, ry: R, s: 1.4 }, { m: 'cactus_medium_A', x: 18.8, z: 2, ry: 0, s: 1.4 },
+    ],
+    zones: [
+      { act: 'gkact', x: 10, z: 7.4, r: 2.4, label: 'Attend the lecture', hint: 'Sit in and earn a little cash (1 move)', color: '#fde047' },
+      { act: 'bag', x: 2.8, z: 5, r: 1.5, label: 'Open your bag', hint: 'See what you bought and eat food', color: '#a3e635' },
+      { act: 'exit', x: 10, z: 13.2, r: 1.5, label: 'Leave', hint: 'Back to the street', color: '#f87171' },
+    ],
+    people: [
+      { role: 'lecturer', x: 10, z: 3.5, face: 0, look: { skin: '#6b3f1d', shirt: '#1e3a8a', pants: '#111827', hair: '#d1d5db' } },
+      { role: 'student', x: 4, z: 6.2, face: Math.PI, look: { skin: '#8d5524', shirt: '#16a34a', pants: '#1f2937', hair: '#0a0a0a' } },
+      { role: 'student', x: 16, z: 9.2, face: Math.PI, look: { skin: '#a9713d', shirt: '#db2777', pants: '#1f2937', hair: '#111111' } },
+    ],
+  },
+  library: {
+    title: 'Library', view: 15, sign: '📚 LIBRARY', w: 20, d: 14, floor: ['#dccfb4', '#cdbf9f'], wall: '#8b6b4a', trim: '#3a2616',
+    door: { x: 10 }, spawn: { x: 10, z: 12.4 }, lights: [[5, 5], [15, 5], [5, 10], [15, 10]],
+    props: [
+      ...[2.5, 5.5, 8.5, 11.5, 14.5, 17.5].map(x => ({ m: 'shelf_B_large_decorated', x, z: 1.1, ry: 0, s: 1.5 })),
+      ...[3, 7].map(x => ({ m: 'shelf_B_large', x, z: 5.2, ry: 0, s: 1.4 })),
+      { m: 'table_medium_long', x: 14, z: 7.4, ry: 0, s: 1.7 }, { m: 'chair_A_wood', x: 12.4, z: 8.6, ry: Math.PI, s: 1.3 }, { m: 'chair_A_wood', x: 15.6, z: 8.6, ry: Math.PI, s: 1.3 },
+      { m: 'book_set', x: 14, z: 7.4, ry: 0, s: 1.4, y: 1.0, nosolid: 1 }, { m: 'lamp_table', x: 12.8, z: 7.4, ry: 0, s: 1.2, y: 1.0, nosolid: 1 },
+      { m: 'couch', x: 3.4, z: 10, ry: R, s: 1.6 }, { m: 'rug_rectangle_B', x: 6, z: 10, ry: 0, s: 1.7, nosolid: 1 },
+    ],
+    zones: [
+      { act: 'gkact', x: 14, z: 9.8, r: 2, label: 'Study at the desk', hint: 'Quiet study earns a reward (1 move)', color: '#fde047' },
+      { act: 'bag', x: 6, z: 7, r: 1.5, label: 'Open your bag', hint: 'See what you bought and eat food', color: '#a3e635' },
+      { act: 'exit', x: 10, z: 13.2, r: 1.5, label: 'Leave', hint: 'Back to the street', color: '#f87171' },
+    ],
+    people: [
+      { role: 'librarian', x: 18.6, z: 5.4, face: -R, look: { skin: '#6b3f1d', shirt: '#7c3aed', pants: '#1f2937', hair: '#0a0a0a' } },
+      { role: 'reader', x: 12.4, z: 7.6, face: Math.PI / 2 * 0, look: { skin: '#8d5524', shirt: '#0ea5e9', pants: '#374151', hair: '#111111' } },
+    ],
+  },
 };
 
 export async function createInteriors(furnitureUrl, personUrl) {
