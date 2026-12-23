@@ -857,12 +857,14 @@ function loadTown3d() {
   if (town3dTried || /[?&]flat=1/.test(location.search)) return; town3dTried = true;
   if (!webglOk()) return;
   const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/');
-  import(base + 'town3d.js?v=8').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
+  import(base + 'town3d.js?v=11').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
     if (/[?&]force3d=1/.test(location.search)) t.noGuard = true; t.build(town3dInfo()); t.view = viewMode; stage.insertBefore(t.canvas, cv); town3d = t; document.body.classList.add('nl-3d'); syncHudMode();
   }).catch(e => { console.error('3D town unavailable, using flat town', e); town3d = null; });
 }
+let pillBoxes = null;
 function pill(label, icon, x, y, col, locked) {
   const sw = Math.min(190, Math.max(112, label.length * 10 + 46)), h = 30;
+  if (pillBoxes) { if (pillBoxes.some(r => Math.abs(r.x - x) < (r.w + sw) / 2 && Math.abs(r.y - y) < h + 2)) return; pillBoxes.push({ x, y, w: sw }); }
   ctx.fillStyle = 'rgba(8,10,22,.92)'; roundRect(x - sw / 2, y - h / 2, sw, h, 8); ctx.fill();
   ctx.strokeStyle = locked ? '#f87171' : col; ctx.lineWidth = 2; ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = '18px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; ctx.fillStyle = '#fff';
@@ -882,7 +884,13 @@ function render3d() {
   if (room) {
     for (const it of room.spec.items) { const q = pj(it.x, it.y, 2.2); pill(it.label, it.icon, q.x, q.y, '#f5a524', false); }
     const qx = pj(room.spec.exit.x, room.spec.exit.y, 2.6); pill('Exit', '🚪', qx.x, qx.y, '#94a3b8', false);
-  } else for (const b of scene.blds) { if (st && Math.hypot(P.x - b.x, P.y - b.y) > 1000 && b !== gk) continue; const q = pj(b.x, b.y + b.h / 2, 3.6); if (onScreen(q)) pill(bname(b), b.icon, q.x, q.y, b === gk ? '#fde047' : (TONE[b.tone || 'spot'] || TONE.spot)[0], !!b.blocked); }
+  } else {
+    // Nearest signs first; a sign that would overlap one already drawn (or sit under the phone HUD) is skipped, except the goal building.
+    const phone = rect.width < 700; pillBoxes = [];
+    const order = scene.blds.map(b => ({ b, d: b === gk ? -1 : Math.hypot(P.x - b.x, P.y - b.y) })).sort((a, c) => a.d - c.d);
+    for (const { b } of order) { if (st && Math.hypot(P.x - b.x, P.y - b.y) > 1000 && b !== gk) continue; const q = pj(b.x, b.y + b.h / 2, 3.6); if (!onScreen(q)) continue; if (phone && b !== gk && q.y < 170) continue; pill(bname(b), b.icon, q.x, q.y, b === gk ? '#fde047' : (TONE[b.tone || 'spot'] || TONE.spot)[0], !!b.blocked); }
+    pillBoxes = null;
+  }
   const m = scene.lm; if (m) { const q = pj(m.x, m.y, 4.9); if (onScreen(q)) { ctx.font = '800 13px Rajdhani,system-ui,sans-serif'; const tw = Math.min(240, m.label.length * 8 + 28);
     ctx.fillStyle = 'rgba(8,10,22,.9)'; roundRect(q.x - tw / 2, q.y - 13, tw, 26, 7); ctx.fill(); ctx.strokeStyle = m.stamped ? '#a3e635' : '#f5a524'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.icon + ' ' + (m.label.toUpperCase()).slice(0, 26) + (m.stamped ? ' ★' : ''), q.x, q.y + 1); } }

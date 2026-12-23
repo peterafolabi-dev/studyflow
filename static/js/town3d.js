@@ -143,15 +143,20 @@ export async function createTown(townUrl, personUrl) {
   const M = {}; townG.scene.children.forEach(c => { M[c.name] = c; });
   const clips = Object.fromEntries(personG.animations.map(a => [a.name, a]));
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
+  // Lite mode: phones and weak devices skip shadows and antialiasing, render at a lower resolution and cut the view distance.
+  // ?lite=1 forces it on, ?lite=0 forces it off; otherwise it is picked from the device.
+  const liteQ = new URLSearchParams(location.search).get('lite');
+  const small = Math.min(screen.width || 9999, screen.height || 9999) <= 820, coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  const LITE = liteQ === '1' ? true : liteQ === '0' ? false : ((coarse && small) || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+  const renderer = new THREE.WebGLRenderer({ antialias: !LITE, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(LITE ? Math.min(1.25, window.devicePixelRatio || 1) : Math.min(1.75, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = !LITE; renderer.shadowMap.type = THREE.PCFShadowMap;
   const canvas = renderer.domElement; canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
 
   const scene = new THREE.Scene();
-  const sky = new THREE.Color('#9bd3f5'); scene.background = sky.clone(); scene.fog = new THREE.Fog(sky.clone(), 55, 140);
+  const sky = new THREE.Color('#9bd3f5'); scene.background = sky.clone(); scene.fog = new THREE.Fog(sky.clone(), LITE ? 40 : 55, LITE ? 100 : 140);
   // sky dome: horizon-to-zenith gradient with a glow where the sun is
   const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() } };
   const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(190, 24, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
@@ -159,7 +164,7 @@ export async function createTown(townUrl, personUrl) {
     fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; varying vec3 vP; void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(hor, top, pow(h, 0.5)); float g = pow(max(dot(vP, normalize(sunDir)), 0.0), 40.0); c += sunCol * g * 0.55; gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}' }));
   skyMesh.renderOrder = -10; skyMesh.frustumCulled = false; scene.add(skyMesh);
   const hemi = new THREE.HemisphereLight('#cfe9ff', '#5a7a44', 1.0); scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff1d0', 2.4); sun.castShadow = true;
+  const sun = new THREE.DirectionalLight('#fff1d0', 2.4); sun.castShadow = !LITE;
   sun.shadow.mapSize.set(1536, 1536); const sc = sun.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 120; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
   const glow = new THREE.PointLight('#ffb347', 0, 18, 1.4); scene.add(glow);
@@ -348,6 +353,8 @@ export async function createTown(townUrl, personUrl) {
     // people
     player = makePerson({ skin: '#a9713d', shirt: '#008751', pants: '#1e293b', hair: '#0b0b0b' }); player.isPlayer = true; world.add(player.root);
     chars = i.npcs.map((n, k) => { const p = makePerson({ skin: n.skin, shirt: n.shirtCol, pants: ['#1f2937', '#374151', '#3f3f46', '#1e3a5f'][k % 4], hair: ['#0b0b0b', '#1c1410', '#2a1a10'][k % 3] }); p.n = n; world.add(p.root); return p; });
+    // Let the renderer skip everything outside the camera view (most of the town at any moment).
+    world.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh) o.frustumCulled = true; });
   }
 
 
@@ -400,7 +407,7 @@ export async function createTown(townUrl, personUrl) {
     p.mixer.update(dt);
   }
   // Speed guard: drop quality once, then ask the game to go back to the flat town if it is still slow.
-  let lastT = 0, acc = 0, nf = 0, level = 0; const api = { slow: false };
+  let lastT = 0, acc = 0, nf = 0, level = 0; const api = { slow: false, lite: LITE };
   function perf() {
     const now = performance.now(), d = now - lastT; lastT = now; if (d > 250 || d <= 0) return;
     acc += d; if (++nf < 90) return; const avg = acc / nf; acc = 0; nf = 0;
@@ -476,5 +483,5 @@ export async function createTown(townUrl, personUrl) {
   // world px (x,y) and height in units -> CSS pixels inside the stage; behind = the point is behind the camera
   function project(x, y, h = 0) { _v.set(x / K, h, y / K); _w.copy(_v).applyMatrix4(camera.matrixWorldInverse); const behind = _w.z > 0; _v.project(camera); return { x: (_v.x + 1) / 2 * W3, y: (1 - _v.y) / 2 * H3, z: _v.z, behind }; }
 
-  return Object.assign(api, { canvas, build, frame, project, roomSpec, renderer, view: 'street', yaw: 0, yawTarget: 0, dispose() { renderer.dispose(); } });
+  return Object.assign(api, { scene, canvas, build, frame, project, roomSpec, renderer, view: 'street', yaw: 0, yawTarget: 0, dispose() { renderer.dispose(); } });
 }
