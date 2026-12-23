@@ -185,6 +185,22 @@ export async function createTown(townUrl, personUrl) {
       im.castShadow = cast; im.receiveShadow = receive; im.frustumCulled = false; group.add(im);
     });
   }
+  // Okada (motorbike taxi): no free model, so it is built from simple shapes. Faces +z like the car models.
+  function makeOkada(n) {
+    const g = new THREE.Group(), std = (c, r = .6) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+    const add = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; g.add(m); return m; };
+    const wheelG = new THREE.CylinderGeometry(.36, .36, .14, 14); wheelG.rotateZ(Math.PI / 2);
+    add(wheelG, std('#1f2937', .9), 0, .36, .78); add(wheelG, std('#1f2937', .9), 0, .36, -.78);
+    const body = ['#dc2626', '#2563eb', '#16a34a', '#f59e0b'][n % 4], shirt = ['#0e7490', '#7c3aed', '#be123c', '#15803d', '#ca8a04'][n % 5];
+    add(new THREE.BoxGeometry(.3, .28, 1.5), std(body, .4), 0, .66, 0); add(new THREE.BoxGeometry(.32, .26, .5), std(body, .4), 0, .92, .28);
+    add(new THREE.BoxGeometry(.32, .1, .62), std('#111827', .8), 0, .86, -.36); add(new THREE.BoxGeometry(.08, .75, .08), std('#9ca3af', .4), 0, .74, .7, -.3);
+    add(new THREE.BoxGeometry(.78, .06, .06), std('#111827', .5), 0, 1.12, .58);
+    add(new THREE.BoxGeometry(.2, .45, .2), std('#1f2937'), -.2, .95, -.1); add(new THREE.BoxGeometry(.2, .45, .2), std('#1f2937'), .2, .95, -.1);   // legs
+    add(new THREE.BoxGeometry(.44, .62, .3), std(shirt, .7), 0, 1.38, -.3, -.25);                                                             // rider
+    add(new THREE.SphereGeometry(.2, 10, 8), std(['#8d5524', '#6b3f1d', '#a9713d'][n % 3], .8), 0, 1.86, -.2);
+    add(new THREE.SphereGeometry(.22, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#f8fafc', .4), 0, 1.9, -.2);                                  // helmet
+    g.scale.setScalar(1.0); return g;
+  }
   const place = (name, x, z, ry = 0, s = 1) => { const o = M[name].clone(true); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(s); o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
 
   /* ---------- people ---------- */
@@ -347,7 +363,7 @@ export async function createTown(townUrl, personUrl) {
 
     // traffic
     for (const v of i.veh) {
-      const [mn, sc2] = CAR_FOR[v.kind] || CAR_FOR.bolt, o = place(mn, 0, 0, 0, sc2 * .98);
+      const [mn, sc2] = CAR_FOR[v.kind] || CAR_FOR.bolt, o = v.kind === 'okada' ? makeOkada(vehs.length) : place(mn, 0, 0, 0, sc2 * .98);
       world.add(o); vehs.push({ o, v });
     }
     // people
@@ -472,7 +488,9 @@ export async function createTown(townUrl, personUrl) {
     for (const dc of decals) { dc.material.color.set('#f5a524'); dc.material.opacity = .3; }
     if (s.nearB >= 0 && decals[s.nearB]) { const a = decals[s.nearB]; a.material.color.set('#bef264'); a.material.opacity = .55 + .25 * Math.sin(s.T * 6); }
     drivePerson(player, px, pz, s.dt, s.shift);
-    for (const p of chars) { drivePerson(p, p.n.x / K, p.n.y / K, s.dt); if (p.still) { p.ry = 0; p.root.rotation.y = 0; } }
+    // people far from the player are hidden and not animated (cheaper on phones)
+    const far2 = (LITE ? 55 : 110) ** 2;
+    for (const p of chars) { const nx = p.n.x / K, nz = p.n.y / K, show = (nx - px) ** 2 + (nz - pz) ** 2 < far2; p.root.visible = show; if (!show) continue; drivePerson(p, nx, nz, s.dt); if (p.still) { p.ry = 0; p.root.rotation.y = 0; } }
     for (const { o, v } of vehs) {
       const x = (v.axis === 'x' ? v.pos : v.lane) / K, z = (v.axis === 'x' ? v.lane : v.pos) / K, f = v.speed >= 0 ? 1 : -1;
       o.position.set(x, 0, z); o.rotation.y = v.axis === 'x' ? (f > 0 ? Math.PI / 2 : -Math.PI / 2) : (f > 0 ? 0 : Math.PI);

@@ -123,17 +123,19 @@ function buildScene() {
   };
   for (let n = 0; n < 4000 && trees.length < 260; n++) { const x = r() * W, y = r() * H; if (free(x, y, 30)) trees.push({ x, y, s: .8 + r() * .5 }); }
   const north = ['nc', 'nw', 'ne'].includes(S.place.zone);
-  scene = { key: S.place.key, blds, trees, scen, north, lm: S.landmark ? { ...S.landmark, x: PLAZA.x, y: PLAZA.y, r: 46 } : null, veh: [
-    { axis: 'x', pos: 0, lane: ROAD_Y[1] - 18, speed: 140, kind: 'danfo' }, { axis: 'x', pos: 900, lane: ROAD_Y[0] + 18, speed: -110, kind: 'keke' },
-    { axis: 'y', pos: 400, lane: ROAD_X[0] + 18, speed: 120, kind: 'bolt' },
-    { axis: 'x', pos: 300, lane: ROAD_Y[6] - 18, speed: 170, kind: 'bolt' }, { axis: 'y', pos: 1200, lane: ROAD_X[5] + 18, speed: -130, kind: 'danfo' }] };
+  scene = { key: S.place.key, blds, trees, scen, north, lm: S.landmark ? { ...S.landmark, x: PLAZA.x, y: PLAZA.y, r: 46 } : null, veh: makeTraffic(r) };
   npcs = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 16; i++) {
     const onH = r() < .5;
     const x = onH ? 150 + r() * (W - 300) : ROAD_X[Math.floor(r() * 5)] + (r() - .5) * 40;
     const y = onH ? ROAD_Y[Math.floor(r() * 5)] + (r() - .5) * 40 : 150 + r() * (H - 300);
     npcs.push({ x, y, tx: x, ty: y, wait: r() * 3, hue: Math.floor(r() * 360), skin: ['#8d5524', '#c68642', '#a9713d', '#e0ac69'][i % 4], step: r() * 6, say: '', sayT: 0, who: NPC_FOLK[i % NPC_FOLK.length] });
   }
+  // Sellers and residents standing at the new Gidan Kwano places (press E to talk to them).
+  const stand = (key, who, dx, dy) => { const b = blds.find(q => q.key === key); if (!b) return; const f = NPC_FOLK.find(n => n.name === who) || NPC_FOLK[0];
+    npcs.push({ x: b.x + dx, y: b.y + b.h / 2 + dy, tx: b.x + dx, ty: b.y + b.h / 2 + dy, still: true, hue: f.col === '#0369a1' ? 200 : Math.floor(r() * 360), skin: ['#8d5524', '#6b3f1d', '#a9713d', '#c68642'][npcs.length % 4], step: 0, say: '', sayT: 0, wait: 0, who: f }); };
+  stand('kfff_street', 'Mallam Audu', -70, 34); stand('kfff_street', 'Iya Basira', -20, 44); stand('kfff_street', 'Chika', 30, 36); stand('kfff_street', 'Mama Chidi', 78, 44);
+  stand('mm_castle', 'Mr Gabriel', -50, 40); stand('mm_castle', 'Blessing', 40, 44);
   P.x = SPAWN.x; P.y = SPAWN.y;
   // Put the player back where they last stood, if that spot is still open ground in this place.
   const sp = S.pos;
@@ -351,6 +353,17 @@ function showPlace() {
 
 /* ---------- chat with people in town (replies are written in the game; nothing you type leaves your phone) ---------- */
 const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// Traffic: a mixed fleet (danfo, okada, keke, Bolt cars) on every road, alternating direction by lane.
+function makeTraffic(r) {
+  const kinds = ['danfo', 'okada', 'keke', 'bolt', 'okada', 'danfo', 'okada', 'keke', 'bolt', 'okada', 'danfo', 'okada'], out = []; let k = 0;
+  const speed = kind => ({ okada: 150, danfo: 115, keke: 90, bolt: 130 }[kind] + r() * 40);
+  ROAD_Y.slice(0, 5).forEach((ry, i) => { const kind = kinds[k++ % kinds.length], dir = i % 2 ? -1 : 1; out.push({ axis: 'x', pos: r() * W, lane: ry + dir * 18, speed: dir * speed(kind), kind }); });
+  ROAD_X.slice(0, 5).forEach((rx, i) => { const kind = kinds[k++ % kinds.length], dir = i % 2 ? 1 : -1; out.push({ axis: 'y', pos: r() * H, lane: rx + dir * 18, speed: dir * speed(kind), kind }); });
+  out.push({ axis: 'x', pos: r() * W, lane: ROAD_Y[6] - 18, speed: 170, kind: 'bolt' }, { axis: 'y', pos: r() * H, lane: ROAD_X[5] + 18, speed: -130, kind: 'danfo' });
+  return out;
+}
+
 const NPC_FOLK = [
   { name: 'Mama Chidi', icon: '👩🏾‍🍳', col: '#c2410c', role: 'Mama put seller', tip: 'Chop before you read o. Empty belly no dey hold sense. My jollof na ₦700 only.', topics: ["What's cooking?", 'Any cheap food?'] },
   { name: 'Bayo', icon: '🏍️', col: '#0e7490', role: 'Okada rider', tip: 'Abeg know your route. Lagos traffic no dey look face.', topics: ['Road gist', 'Where can I go?'] },
@@ -360,6 +373,10 @@ const NPC_FOLK = [
   { name: 'Hajia Zainab', icon: '🧕🏾', col: '#be185d', role: 'Provision shop owner', tip: 'Save small every day. Many drops make river.', topics: ['How to save money?', 'Business advice'] },
   { name: 'Chinedu', icon: '💻', col: '#4338ca', role: 'Coding student', tip: 'Build one small project every week. Show am to people.', topics: ['Learn coding', 'Any project idea?'] },
   { name: 'Blessing', icon: '💇🏾‍♀️', col: '#a21caf', role: 'Hair stylist', tip: 'Be kind to customers, they go bring more customers.', topics: ['Customer tips', 'Tell me a joke'] },
+  { name: 'Mallam Audu', icon: '🍢', col: '#b45309', role: 'Suya seller', tip: 'Small pepper, big belle. Suya hot hot, come and taste!', topics: ['What you dey sell?', 'How business?'] },
+  { name: 'Iya Basira', icon: '💧', col: '#0369a1', role: 'Pure water seller', tip: 'Cold pure water for ₦100. Drink water o, your brain go thank you.', topics: ['Is the water cold?', 'Any advice?'] },
+  { name: 'Chika', icon: '📶', col: '#7e22ce', role: 'Recharge card seller', tip: 'Data finish? No wahala. Small small, but no let the money finish before month end.', topics: ['Cheapest data?', 'How to save airtime?'] },
+  { name: 'Mr Gabriel', icon: '🔑', col: '#475569', role: 'Lodge caretaker', tip: 'Keep your room clean and your gate locked. Peace of mind na better thing.', topics: ['Room rules', 'Any gist around here?'] },
   { name: 'Uncle Sam', icon: '🚕', col: '#ca8a04', role: 'Bolt driver', tip: 'No rush the road. Better late than the late.', topics: ['Road gist', 'Any advice?'] },
 ];
 const FRIEND_KEY = 'nlFriend1', npcHist = {};
@@ -827,6 +844,7 @@ function drawVehicle(v) {
   ctx.save(); ctx.translate(x, y); if (v.axis === 'y') ctx.rotate(Math.PI / 2); if (v.speed < 0) ctx.scale(-1, 1);
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-48, 14, 100, 10);
   if (v.kind === 'danfo') { ctx.fillStyle = '#f9c80e'; roundRect(-60, -28, 120, 44, 8); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillRect(-60, -6, 120, 8); ctx.fillStyle = '#bfe6ff'; for (let i = 0; i < 4; i++) ctx.fillRect(-50 + i * 26, -22, 20, 13); }
+  else if (v.kind === 'okada') { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-18, 8, 9, 0, 7); ctx.arc(18, 8, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#dc2626'; roundRect(-20, -6, 40, 10, 4); ctx.fill(); ctx.fillStyle = '#0e7490'; ctx.fillRect(-8, -24, 10, 18); ctx.fillStyle = '#8d5524'; ctx.beginPath(); ctx.arc(-3, -29, 6, 0, 7); ctx.fill(); }
   else if (v.kind === 'keke') { ctx.fillStyle = '#16a34a'; roundRect(-30, -24, 60, 36, 8); ctx.fill(); ctx.fillStyle = '#facc15'; ctx.fillRect(-30, -4, 60, 6); }
   else { ctx.fillStyle = '#e5e7eb'; roundRect(-44, -22, 88, 34, 9); ctx.fill(); ctx.fillStyle = '#0ea5e9'; ctx.fillRect(-26, -18, 40, 12); }
   ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-34, 16, 9, 0, 7); ctx.arc(34, 16, 9, 0, 7); ctx.fill();
@@ -857,7 +875,7 @@ function loadTown3d() {
   if (town3dTried || /[?&]flat=1/.test(location.search)) return; town3dTried = true;
   if (!webglOk()) return;
   const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/');
-  import(base + 'town3d.js?v=11').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
+  import(base + 'town3d.js?v=14').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
     if (/[?&]force3d=1/.test(location.search)) t.noGuard = true; t.build(town3dInfo()); t.view = viewMode; stage.insertBefore(t.canvas, cv); town3d = t; document.body.classList.add('nl-3d'); syncHudMode();
   }).catch(e => { console.error('3D town unavailable, using flat town', e); town3d = null; });
 }
