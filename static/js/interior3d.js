@@ -52,7 +52,7 @@ export const DEFS = {
       { m: 'rug_rectangle_A', x: 7, z: 10.2, ry: 0, s: 1.4, nosolid: 1 },
     ],
     zones: [
-      { act: 'sleep', x: 3.4, z: 4.0, r: 1.7, label: 'Sleep', hint: 'Rest on your bed (uses 1 move)', color: '#a78bfa' },
+      { act: 'sleep', bed: 1, x: 3.4, z: 4.0, r: 1.7, label: 'Sleep', hint: 'Rest on your bed (uses 1 move)', color: '#a78bfa' },
       { act: 'bag', x: 7.2, z: 2.2, r: 1.5, label: 'Open your bag', hint: 'See what you bought and eat food', color: '#a3e635' },
       { act: 'chat', x: 9.4, z: 5.0, r: 1.6, label: 'Talk to your roommate', hint: 'Make a friend', color: '#38bdf8' },
       { act: 'exit', x: 7, z: 10.2, r: 1.5, label: 'Leave', hint: 'Back to the street', color: '#f87171' },
@@ -99,7 +99,7 @@ export const DEFS = {
       { m: 'rug_rectangle_A', x: 7, z: 10.2, ry: 0, s: 1.4, nosolid: 1 },
     ],
     zones: [
-      { act: 'gkact', x: 4.4, z: 4.2, r: 1.8, label: 'Rest on your bunk', hint: 'Free rest (uses 1 move)', color: '#a78bfa' },
+      { act: 'gkact', bed: 1, x: 4.4, z: 4.2, r: 1.8, label: 'Rest on your bunk', hint: 'Free rest (uses 1 move)', color: '#a78bfa' },
       { act: 'bag', x: 9, z: 2.4, r: 1.5, label: 'Open your bag', hint: 'See what you bought and eat food', color: '#a3e635' },
       { act: 'chat', x: 8.6, z: 5.6, r: 1.6, label: 'Talk to a hostel mate', hint: 'Make a friend', color: '#38bdf8' },
       { act: 'exit', x: 7, z: 10.2, r: 1.5, label: 'Leave', hint: 'Back to the street', color: '#f87171' },
@@ -112,13 +112,14 @@ export const DEFS = {
     title: 'MM Castle', view: 16, sign: '🏰 MM CASTLE LODGE', w: 20, d: 14, floor: ['#d6c7a1', '#c5b58c'], wall: '#b45f4b', trim: '#4a2a1a',
     door: { x: 10 }, spawn: { x: 10, z: 12.4 }, lights: [[5, 5], [15, 5], [10, 10]],
     props: [
-      ...[2.6, 6.2, 9.8, 13.4, 17].map(x => ({ m: 'cabinet_medium_decorated', x, z: 1.1, ry: 0, s: 1.5 })),
-      { m: 'couch', x: 4, z: 6.5, ry: R, s: 1.7 }, { m: 'couch_pillows', x: 16.2, z: 6.5, ry: -R, s: 1.7 }, { m: 'table_low', x: 10, z: 6.6, ry: 0, s: 1.7 },
-      { m: 'armchair', x: 7, z: 9.2, ry: Math.PI, s: 1.5 }, { m: 'armchair', x: 13, z: 9.2, ry: Math.PI, s: 1.5 },
-      { m: 'rug_oval_A', x: 10, z: 7.2, ry: 0, s: 2.2, nosolid: 1 }, { m: 'lamp_standing', x: 1.6, z: 3, ry: 0, s: 1.5 }, { m: 'lamp_standing', x: 18.4, z: 3, ry: 0, s: 1.5 },
+      ...[2.6, 5.6, 14.6, 17.4].map(x => ({ m: 'cabinet_medium_decorated', x, z: 1.1, ry: 0, s: 1.5 })),
+      { m: 'bed_single_A', x: 8.4, z: 2.4, ry: 0, s: 1.7 }, { m: 'bed_single_B', x: 11.8, z: 2.4, ry: 0, s: 1.7 },
+      { m: 'couch', x: 3.2, z: 8.2, ry: R, s: 1.7 }, { m: 'couch_pillows', x: 16.2, z: 6.5, ry: -R, s: 1.7 }, { m: 'table_low', x: 10, z: 8.2, ry: 0, s: 1.7 },
+      { m: 'armchair', x: 7, z: 10.6, ry: Math.PI, s: 1.5 }, { m: 'armchair', x: 13, z: 10.6, ry: Math.PI, s: 1.5 },
+      { m: 'rug_oval_A', x: 10, z: 8.8, ry: 0, s: 2.2, nosolid: 1 }, { m: 'lamp_standing', x: 1.6, z: 3, ry: 0, s: 1.5 }, { m: 'lamp_standing', x: 18.4, z: 3, ry: 0, s: 1.5 },
     ],
     zones: [
-      { act: 'gkact', x: 10, z: 8.2, r: 2.2, label: 'Stay a night', hint: 'Rent a room (₦3,000 and 1 move)', color: '#a78bfa' },
+      { act: 'gkact', bed: 1, x: 10.1, z: 5.8, r: 1.4, label: 'Stay a night', hint: 'Rent a room (₦3,000 and 1 move)', color: '#a78bfa' },
       { act: 'bag', x: 4.6, z: 4.4, r: 1.5, label: 'Open your bag', hint: 'See what you bought and eat food', color: '#a3e635' },
       { act: 'chat', x: 15.6, z: 4.4, r: 1.6, label: 'Gist with residents', hint: 'Make a friend', color: '#38bdf8' },
       { act: 'exit', x: 10, z: 13.2, r: 1.5, label: 'Leave', hint: 'Back to the street', color: '#f87171' },
@@ -225,6 +226,28 @@ export async function createInteriors(furnitureUrl, personUrl) {
     p.mixer.update(dt);
   }
 
+  // ---- Sleeping: hop onto the nearest bed, lie down, and later climb back off ----
+  function nearestBed() {
+    let best = null, bd = 1e9; for (const b of solids) if (b.m && b.m.startsWith('bed')) { const d = Math.hypot(pos.x - (b.x0 + b.x1) / 2, pos.z - (b.z0 + b.z1) / 2); if (d < bd) { bd = d; best = b; } } return best;
+  }
+  function stepLie(dt) {
+    const L = player.lie; L.t = Math.min(1, L.t + dt / L.dur); const e = L.dir > 0 ? L.t : 1 - L.t, k = e * e * (3 - 2 * e);
+    const x = L.from.x + (L.to.x - L.from.x) * k, z = L.from.z + (L.to.z - L.from.z) * k, hop = Math.sin(Math.PI * k) * .55;
+    player.root.position.set(x, L.to.y * k + hop, z);
+    player.root.rotation.order = 'YXZ'; player.root.rotation.set(-R * k, Math.PI * (1 - k), 0);
+    player.play('Idle_Loop', 1); player.mixer.update(0);
+    if (L.t >= 1 && L.done) { const d = L.done; L.done = null; d(); }
+  }
+  function sleepOnBed() {
+    const bed = nearestBed(); if (!bed || player.lie) return Promise.resolve(false);
+    const cx = (bed.x0 + bed.x1) / 2, mat = Math.min(.62, bed.h * .5), feet = bed.z1 - .35;
+    return new Promise(res => { player.lie = { t: 0, dur: .9, dir: 1, from: { x: pos.x, z: pos.z }, to: { x: cx, y: mat, z: feet }, bed, done: () => setTimeout(() => res(true), 650) }; });
+  }
+  function wakeUp() {
+    const L = player.lie; if (!L) return Promise.resolve();
+    return new Promise(res => { const f = L.to, front = { x: f.x, z: Math.min(def.d - 1.2, L.bed.z1 + .9) }; player.lie = { t: 0, dur: .7, dir: -1, from: front, to: f, bed: L.bed, done: () => { player.lie = null; pos.x = front.x; pos.z = front.z; player.root.rotation.order = 'XYZ'; player.root.rotation.set(0, Math.PI, 0); player.ry = Math.PI; player.x = null; res(); } }; });
+  }
+
   function clear() {
     if (world) { scene.remove(world); world.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose?.(); }); }
     world = null; solids = []; zones = []; people = []; player = null; ring = null;
@@ -279,7 +302,7 @@ export async function createInteriors(furnitureUrl, personUrl) {
       const p = makePerson(n.look); p.n = n; p.seg = 0; p.wait = 0;
       const sx = n.path ? n.path[0][0] : n.x, sz = n.path ? n.path[0][1] : n.z; p.px = sx; p.pz = sz; p.root.rotation.y = p.ry = n.face || 0; world.add(p.root); drivePerson(p, sx, sz, .016); return p;
     });
-    api.pos = pos; return api;
+    api.pos = pos; api.auto = null; return api;
   }
 
   function blocked(x, z) {
@@ -294,13 +317,24 @@ export async function createInteriors(furnitureUrl, personUrl) {
   function frame(s) {
     if (!api.active) return null;
     const dt = Math.min(.05, s.dt || .016); T += dt; setSize(s.w, s.h); perf();
-    const len = Math.hypot(s.mx, s.my), moving = len > .15;
+    let len = Math.hypot(s.mx, s.my), moving = len > .15;
+    // auto-walk (used by the welcome menu): walk to a spot, give up after a few seconds
+    if (api.auto) {
+      const a = api.auto, ax = a.x - pos.x, az = a.z - pos.z, ad = Math.hypot(ax, az); a.t += dt;
+      if (moving) api.auto = null;                                   // the player took over
+      else if (ad < .35 || a.t > 6 || stalled(a, ad, dt)) { api.auto = null; if (ad >= .35) { pos.x = a.x; pos.z = a.z; } a.cb && a.cb(); }
+      else { const sp = 3.4 * dt, dx = ax / ad, dz = az / ad; let mv = false;
+        if (!blocked(pos.x + dx * sp, pos.z)) { pos.x += dx * sp; mv = true; } if (!blocked(pos.x, pos.z + dz * sp)) { pos.z += dz * sp; mv = true; }
+        if (!mv) a.t += dt * 3; }
+      len = 0; moving = false;
+    }
+    if (player.lie) { len = 0; moving = false; s = { ...s, mx: 0, my: 0 }; }
     if (moving) {
       const sp = (s.run ? 5.2 : 3.4) * dt, dx = s.mx / Math.max(1, len), dz = s.my / Math.max(1, len);
       if (!blocked(pos.x + dx * sp, pos.z)) pos.x += dx * sp;
       if (!blocked(pos.x, pos.z + dz * sp)) pos.z += dz * sp;
     }
-    drivePerson(player, pos.x, pos.z, dt, s.run);
+    if (player.lie) stepLie(dt); else drivePerson(player, pos.x, pos.z, dt, s.run);
     for (const p of people) {
       const n = p.n;
       if (n.path) {
@@ -330,5 +364,11 @@ export async function createInteriors(furnitureUrl, personUrl) {
   }
 
   function exit() { api.active = false; api.near = null; clear(); }
-  return Object.assign(api, { enter, exit, frame, solids: () => solids, zonesList: () => zones, renderer, DEFS });
+  return Object.assign(api, { sleepOnBed, wakeUp, goTo: (x, z, cb) => { api.auto = { x, z, t: 0, cb }; }, enter, exit, frame, solids: () => solids, zonesList: () => zones, renderer, DEFS });
+}
+
+function stalled(a, ad, dt) {
+  const prog = a.lastD === undefined ? 9 : a.lastD - ad; a.lastD = ad;
+  a.stall = prog < 1.0 * dt ? (a.stall || 0) + dt : 0;
+  return a.stall > .7;
 }

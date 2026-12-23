@@ -736,6 +736,8 @@ $('nl-panel').addEventListener('click', async e => {
   if (t.dataset.zone) { travelZone = t.dataset.zone; return openTravel(); }
   if (t.dataset.bk) { const k = t.dataset.bk, q = Math.max(0, Math.min(10, (basket[k] || 0) + Number(t.dataset.bd))); if (q) basket[k] = q; else delete basket[k]; return renderShop(ovMode()); }
   if (t.hasAttribute('data-pay')) { const items = Object.entries(basket).map(([key, qty]) => ({ key, qty })); const res = await act({ type: 'shop_checkout', store: 'supermarket', items }); if (res && res.ok) { basket = {}; openBag(); } else renderShop('pay'); return; }
+  if (t.hasAttribute('data-int-exit')) { closeOv(); return leaveInterior(); }
+  if (t.dataset.intZ !== undefined && interiorMod && inInt) { const z = interiorMod.def.zones[Number(t.dataset.intZ)]; closeOv(); if (z) interiorMod.goTo(z.x, z.z, () => setTimeout(interiorInteract, 200)); return; }
   if (t.dataset.eat) { await act({ type: 'item_use', key: t.dataset.eat }); return openBag(); }
   let body = null, keep = null;
   if (t.dataset.travel) { body = { type: 'travel', place: t.dataset.travel, mode: t.dataset.mode }; }
@@ -1043,7 +1045,7 @@ const INTERIOR_FOR = { hustle: 'market', rest: 'hostel', comedy_super: 'supermar
 let interiorMod = null, interiorTried = false, inInt = null, intB = null, basket = {};
 async function loadInterior() {
   if (interiorMod) return interiorMod; if (interiorTried || !webglOk() || /[?&]flat=1/.test(location.search)) return null; interiorTried = true;
-  try { const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/'); const m = await import(base + 'interior3d.js?v=3'); interiorMod = await m.createInteriors(mdl + 'furniture.glb?v=1', mdl + 'boxer.glb?v=1'); } catch (e) { console.error('Interiors unavailable', e); interiorMod = null; }
+  try { const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/'); const m = await import(base + 'interior3d.js?v=8'); interiorMod = await m.createInteriors(mdl + 'furniture.glb?v=1', mdl + 'boxer.glb?v=1'); } catch (e) { console.error('Interiors unavailable', e); interiorMod = null; }
   return interiorMod;
 }
 async function enterInterior(k, b) {
@@ -1052,9 +1054,12 @@ async function enterInterior(k, b) {
   intB = b || null;
   // a place with its own name gets its own copy of the shared room, so the sign and the leave button carry its name
   if (b && b.key !== 'hustle' && b.key !== 'rest') { const id = k + '@' + b.key; m.DEFS[id] = { ...m.DEFS[k], title: bname(b), sign: b.icon + ' ' + bname(b).toUpperCase() }; k = id; }
+  const fade = $('nl-fade'); fade.classList.add('on'); await new Promise(r => setTimeout(r, 450));          // the door closes behind you
   closeOv(); stage.insertBefore(m.canvas, stage.firstChild.nextSibling); m.enter(k); inInt = k; basket = {};
   stage.classList.add('nl-in'); $('nl-prompt').style.display = 'none'; $('nl-leave').style.display = 'block'; $('nl-leave').textContent = '⬅ ' + m.DEFS[k].title;
   if (m.noGuard === undefined && /[?&]force3d=1/.test(location.search)) m.noGuard = true;
+  setTimeout(() => fade.classList.remove('on'), 150);
+  setTimeout(() => { if (inInt === k) openWelcome(k); }, 1000);                                           // someone welcomes you
   return true;
 }
 function leaveInterior() {
@@ -1073,15 +1078,49 @@ function stepInterior(dt) {
   pr.innerHTML = `<span class="nl-key">E</span><b>${esc(z.label)}</b><small>${esc(z.hint)}${z.act === 'pay' && Object.keys(basket).length ? ' · basket ' + money(basketTotal()) : ''}</small>`;
   hud.t2 = hud.t2 || 0;
 }
+
+/* The host greets you at the door and asks what you want to do. Picking something walks you to it. */
+const HOSTS = {
+  market: { name: 'Mama Chidi', icon: '🧺', role: 'Market woman', line: 'Welcome, my dear! Come in, come in. Wetin you wan do today?' },
+  hostel: { name: 'Tunde', icon: '🛏️', role: 'Roommate', line: 'Oya, you don come back! Make yourself at home. Wetin you wan do?' },
+  hostelblock: { name: 'Tunde', icon: '🛏️', role: 'Hostel mate', line: 'Ah, welcome! Enter, no be here you go stand. Wetin you wan do?' },
+  supermarket: { name: 'Cashier Ada', icon: '🛒', role: 'Cashier', line: 'Good day and welcome! How can I help you today?' },
+  lodge: { name: 'Mr Gabriel', icon: '🔑', role: 'Caretaker', line: 'Welcome to the lodge! Peace be with you. Wetin you need?' },
+  lecture: { name: 'Dr Bello', icon: '🎓', role: 'Lecturer', line: 'Good morning, come in and find a seat. What would you like to do?' },
+  library: { name: 'Mrs Hassan', icon: '📚', role: 'Librarian', line: 'Welcome to the library. Please keep your voice low. How can I help?' },
+};
+function openWelcome(id) {
+  const m = interiorMod; if (!m || !m.active || inInt !== id || $('nl-ov').classList.contains('on')) return;
+  const base = id.split('@')[0], h = HOSTS[base] || HOSTS.market, def = m.def, zs = def.zones.map((z, i) => ({ z, i })).filter(o => o.z.act !== 'exit');
+  const where = id.includes('@') ? def.title : base === 'market' ? 'the market' : 'your room';
+  const cards = zs.map(({ z, i }) => `<button class="nl-item nl-gamebtn" data-int-z="${i}"><h4>${esc(z.label)}</h4><span>${esc(z.hint)}</span></button>`).join('');
+  openOv(`<div style="display:flex;align-items:center;gap:.7rem;margin-bottom:.6rem"><div style="width:48px;height:48px;border-radius:50%;background:#7c2d12;display:flex;align-items:center;justify-content:center;font-size:26px">${h.icon}</div><div><b>${esc(h.name)}</b><br><small>${esc(h.role)} · ${esc(where)}</small></div></div>` +
+    `<div class="nl-bub" style="margin-bottom:.7rem"><small>${esc(h.name)}</small>${esc(h.line)}</div><div class="nl-grid">${cards}</div>` +
+    `<div style="display:flex;gap:.5rem;margin-top:.7rem"><button class="nl-btn alt" data-close>I will look around</button><button class="nl-btn alt" data-int-exit>Leave</button></div>`);
+}
+let sleeping = false;
+async function sleepOnBed(actionKey) {
+  if (sleeping) return null; sleeping = true;
+  try {
+    await interiorMod.sleepOnBed();                                      // climb onto the bed and lie down
+    const f = $('nl-fade'); f.classList.add('on');
+    const r = await act({ type: 'action', key: actionKey });
+    await new Promise(r2 => setTimeout(r2, 800));
+    await interiorMod.wakeUp(); f.classList.remove('on');
+    return r;
+  } finally { sleeping = false; }
+}
+
 async function interiorInteract() {
-  if (busy || $('nl-ov').classList.contains('on')) return;
+  if (sleeping || busy || $('nl-ov').classList.contains('on')) return;
   const z = interiorMod && interiorMod.near; if (!z) return;
   if (z.act === 'exit') return leaveInterior();
   if (z.act === 'browse') return renderShop('browse');
   if (z.act === 'pay') return renderShop('pay');
   if (z.act === 'bag') return openBag();
   if (z.act === 'hustle') return void await act({ type: 'action', key: 'hustle' });
-  if (z.act === 'sleep') { const f = $('nl-fade'); f.classList.add('on'); const r = await act({ type: 'action', key: 'rest' }); setTimeout(() => f.classList.remove('on'), 900); return r; }
+  if (z.act === 'sleep') return sleepOnBed('rest');
+  if (z.act === 'gkact' && z.bed && intB) return sleepOnBed(intB.key);
   if (z.act === 'gkact' && intB) { const f = $('nl-fade'); f.classList.add('on'); const r = await act({ type: 'action', key: intB.key }); setTimeout(() => f.classList.remove('on'), 700); return r; }
   if (z.act === 'chat') return openNpcChat({ who: NPC_FOLK[1] || NPC_FOLK[0], say: '', sayT: 0, hue: 30 });
 }
