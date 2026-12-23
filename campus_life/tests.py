@@ -894,3 +894,141 @@ class GidanKwanoPlacesTests(TestCase):
         CampusProfile.objects.filter(user=self.user).update(game_location='Campus')
         self.assertFalse(self.act(type='action', key='kfff_street', nonce='gk-away-0005')['ok'])
         self.assertNotIn('kfff_street', self.state_keys())
+
+
+class GameSecurityTests(TestCase):
+    """Attacks on the Naija Life server: odd payloads, cheating the wallet and moves, replays, logged-out and CSRF requests."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('sec', password='pw12345!')
+        self.client.force_login(self.user)
+        CampusProfile.objects.get_or_create(user=self.user)
+
+    def post(self, body, url='campus_life_play_act', client=None, raw=False):
+        c = client or self.client
+        data = body if raw else json.dumps(body)
+        return c.post(reverse(url), data, content_type='application/json')
+
+    def prof(self):
+        return CampusProfile.objects.get(user=self.user)
+
+    def test_logged_out_requests_change_nothing(self):
+        from django.test import Client
+        anon = Client()
+        for url in ('campus_life_play_act', 'campus_life_play_pos'):
+            r = self.post({'type': 'claim', 'key': 'sweep'}, url, client=anon)
+            self.assertIn(r.status_code, (302, 401, 403))
+        self.assertEqual(self.prof().game_wallet, CampusProfile().game_wallet)
+
+    def test_csrf_is_enforced(self):
+        from django.test import Client
+        c = Client(enforce_csrf_checks=True)
+        c.force_login(self.user)
+        r = self.post({'type': 'action', 'key': 'hostel_a'}, client=c)
+        self.assertEqual(r.status_code, 403)
+
+    def test_junk_payloads_never_crash_or_pay(self):
+        before = self.prof().game_wallet
+        junk = ['[]', '"x"', 'null', '123', '{', '', '{"type": null}', '{"type": ["action"]}', '{"type": "action", "key": {"a": 1}}',
+                '{"type": "action", "key": "../../etc"}', '{"type": "shop_buy", "key": "x", "qty": -5}',
+                '{"type": "shop_buy", "key": "x", "qty": 1e99}', '{"type": "shop_checkout", "items": "all"}',
+                '{"type": "shop_checkout", "items": [1, 2, 3]}', '{"type": "shop_checkout", "items": [{"key": "x", "qty": "9"}]}',
+                '{"type": "spar", "hits": "NaN"}', '{"type": "spar", "hits": 999999}', '{"type": "vault_guess", "guess": 1234}',
+                '{"type": "travel", "place": 5, "mode": []}', '{"nonce": 5, "type": "claim"}', '{"nonce": "has spaces!!", "type": "claim"}']
+        for body in junk:
+            r = self.post(body, raw=True)
+            self.assertLess(r.status_code, 500, body)
+        self.assertLessEqual(self.prof().game_wallet, before)
+
+    def test_negative_and_odd_quantities_are_refused(self):
+        from campus_life import shop
+        key = shop.CATALOG[0]['key']
+        before = self.prof().game_wallet
+        for qty in (-1, 0, 2.5, True, '3', None, 10 ** 9):
+            r = self.post({'type': 'shop_buy', 'key': key, 'qty': qty}).json()
+            self.assertFalse(r['ok'], qty)
+        self.assertEqual(self.prof().game_wallet, before)
+
+    def test_move_cap_holds_for_every_kind_of_place(self):
+        CampusProfile.objects.filter(user=self.user).update(energy=100, game_wallet=100000, actions_today=0)
+        ok = 0
+        for i in range(12):
+            key = ['hostel_a', 'girls_hostel', 'old_boys', 'kfff_street', 'seet', 'auwal_lib'][i % 6]
+            ok += bool(self.post({'type': 'action', 'key': key, 'nonce': f'cap-move-{i:04d}'}).json()['ok'])
+        self.assertLessEqual(ok, 5)
+        self.assertLessEqual(self.prof().actions_today, 5)
+
+    def test_no_activity_can_push_wallet_negative_or_stats_out_of_range(self):
+        from campus_life import gk
+        from campus_life.play import GAME_ACTIONS
+        for key in list(GAME_ACTIONS) + list(gk.ACTIONS):
+            for wallet, energy in ((0, 0), (50, 5), (1000, 100), (10 ** 6, 100)):
+                CampusProfile.objects.filter(user=self.user).update(game_wallet=wallet, energy=energy, hunger=50, community=50, wellbeing=50, actions_today=0)
+                self.post({'type': 'action', 'key': key})
+                p = self.prof()
+                self.assertGreaterEqual(p.game_wallet, 0, (key, wallet, energy))
+                for stat in (p.energy, p.hunger, p.community, p.wellbeing):
+                    self.assertTrue(0 <= stat <= 100, (key, stat))
+
+    def test_replayed_request_only_counts_once(self):
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=10000, hunger=10, actions_today=0)
+        for _ in range(4):
+            self.post({'type': 'action', 'key': 'comedy_super', 'nonce': 'replay-0001'})
+        p = self.prof()
+        self.assertEqual(p.game_wallet, 7500)
+        self.assertEqual(p.actions_today, 1)
+
+    def test_one_players_nonce_does_not_block_another(self):
+        from django.test import Client
+        other = get_user_model().objects.create_user('sec2', password='pw12345!')
+        CampusProfile.objects.get_or_create(user=other)
+        CampusProfile.objects.filter(user=other).update(game_wallet=5000, hunger=10, actions_today=0)
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=5000, hunger=10, actions_today=0)
+        self.post({'type': 'action', 'key': 'comedy_super', 'nonce': 'shared-nonce-1'})
+        c2 = Client(); c2.force_login(other)
+        r = self.post({'type': 'action', 'key': 'comedy_super', 'nonce': 'shared-nonce-1'}, client=c2).json()
+        self.assertTrue(r['ok'])
+        self.assertEqual(CampusProfile.objects.get(user=other).game_wallet, 2500)
+
+    def test_gk_places_closed_when_away_from_campus(self):
+        CampusProfile.objects.filter(user=self.user).update(game_location='Lagos Mainland', game_wallet=5000, energy=40, actions_today=0)
+        r = self.post({'type': 'action', 'key': 'hostel_a', 'nonce': 'away-0001'}).json()
+        self.assertFalse(r['ok'])
+        self.assertEqual(self.prof().energy, 40)
+
+    def test_vault_secret_never_sent_to_the_browser(self):
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=50000, energy=100, actions_today=0)
+        r = self.post({'type': 'vault_start', 'nonce': 'vault-sec-01'}).json()
+        self.assertTrue(r['ok'], r)
+        secret = VaultRun.objects.get(user=self.user).secret
+        self.assertNotIn(secret, json.dumps(r))
+        state = self.client.get(reverse('campus_life_play_state')).content.decode()
+        self.assertNotIn('"secret"', state)
+        self.assertNotIn(secret, state)
+
+    def test_vault_guess_without_start_or_with_bad_guess_pays_nothing(self):
+        before = self.prof().game_wallet
+        for g in ('1234', '1111', 'abcd', '12', '١٢٣٤', '12345', ' 123'):
+            self.post({'type': 'vault_guess', 'guess': g})
+        self.assertEqual(self.prof().game_wallet, before)
+
+    def test_spar_cannot_be_paid_twice_for_one_start(self):
+        from campus_life import play
+        from django.utils import timezone
+        from datetime import timedelta
+        from campus_life.models import FightRun
+        CampusProfile.objects.filter(user=self.user).update(game_wallet=20000, energy=100, actions_today=0)
+        self.assertTrue(self.post({'type': 'spar_start', 'nonce': 'spar-st-001'}).json()['ok'])
+        FightRun.objects.filter(user=self.user).update(started_at=timezone.now() - timedelta(seconds=play.MIN_SPAR_SECONDS + 5))
+        first = self.post({'type': 'spar', 'hits': 3, 'nonce': 'spar-rs-001'}).json()
+        self.assertTrue(first['ok'], first)
+        second = self.post({'type': 'spar', 'hits': 3, 'nonce': 'spar-rs-002'}).json()
+        self.assertFalse(second['ok'])
+
+    def test_position_endpoint_rejects_bad_numbers(self):
+        for body in ({'x': True, 'y': 1, 'place': 'town'}, {'x': -1, 'y': 1, 'place': 'town'}, {'x': 10 ** 12, 'y': 1, 'place': 'town'},
+                     {'x': 'a', 'y': 1, 'place': 'town'}, {'x': 1, 'y': 1, 'place': '<script>'}, {'x': 1, 'y': 1, 'place': 'a' * 500}):
+            r = self.post(body, 'campus_life_play_pos')
+            self.assertEqual(r.status_code, 400, body)
+        r = self.post('{"x": NaN, "y": 1, "place": "town"}', 'campus_life_play_pos', raw=True)
+        self.assertEqual(r.status_code, 400)
