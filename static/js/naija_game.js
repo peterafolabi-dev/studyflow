@@ -123,7 +123,7 @@ function buildScene() {
   };
   for (let n = 0; n < 4000 && trees.length < 260; n++) { const x = r() * W, y = r() * H; if (free(x, y, 30)) trees.push({ x, y, s: .8 + r() * .5 }); }
   const north = ['nc', 'nw', 'ne'].includes(S.place.zone);
-  scene = { key: S.place.key, blds, trees, scen, north, lm: S.landmark ? { ...S.landmark, x: PLAZA.x, y: PLAZA.y, r: 46 } : null, veh: makeTraffic(r) };
+  scene = { key: S.place.key, blds, trees, scen, north, lm: S.landmark ? { ...S.landmark, x: PLAZA.x, y: PLAZA.y, r: 62 } : null, veh: makeTraffic(r) };
   npcs = [];
   for (let i = 0; i < 16; i++) {
     const onH = r() < .5;
@@ -869,15 +869,15 @@ function daylight() {
 /* ---------- 3D town (falls back to the flat 2D town when WebGL or the models are unavailable) ---------- */
 let town3d = null, town3dTried = false, lastDt = .016;
 function town3dInfo() {
-  return { W, H, scen: scene.scen, roadX: ROAD_X, roadY: ROAD_Y, plaza: PLAZA, ground: GROUND[S.place.zone] || GROUND.sw, trees: scene.trees, veh: scene.veh,
-    blds: scene.blds.map(b => ({ x: b.x, y: b.y, h: b.h, kind: b.kind, key: b.key, col: (TONE[b.tone || 'spot'] || TONE.spot)[0] })),
+  return { W, H, north: scene.north, lm: S.landmark ? S.landmark.label : '', event: S.event.key, scen: scene.scen, roadX: ROAD_X, roadY: ROAD_Y, plaza: PLAZA, ground: GROUND[S.place.zone] || GROUND.sw, trees: scene.trees, veh: scene.veh,
+    blds: scene.blds.map(b => ({ x: b.x, y: b.y, h: b.h, kind: b.kind, key: b.key, label: b.label, name: bname(b), col: (TONE[b.tone || 'spot'] || TONE.spot)[0] })),
     npcs: npcs.map(n => { n.shirtCol = `hsl(${n.hue},55%,48%)`; return n; }) };
 }
 function loadTown3d() {
   if (town3dTried || /[?&]flat=1/.test(location.search)) return; town3dTried = true;
   if (!webglOk()) return;
   const base = window.NL_STATIC || '/static/js/', mdl = base.replace(/js\/$/, 'models/');
-  import(base + 'town3d.js?v=14').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
+  import(base + 'town3d.js?v=15').then(m => m.createTown(mdl + 'town.glb?v=1', mdl + 'boxer.glb?v=1')).then(t => {
     if (/[?&]force3d=1/.test(location.search)) t.noGuard = true; t.build(town3dInfo()); t.view = viewMode; stage.insertBefore(t.canvas, cv); town3d = t; document.body.classList.add('nl-3d'); syncHudMode();
   }).catch(e => { console.error('3D town unavailable, using flat town', e); town3d = null; });
 }
@@ -1188,7 +1188,7 @@ function frame(ts) {
 (async () => {
   try { S = await api(NL.state); } catch (e) { toast('Could not load the game. Refresh the page.', true); return; }
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
-  window.NLDebug = { enterBuilding(b) { return enterInterior(INTERIOR_FOR[b.key], b); }, get room() { return room; }, enterRoom, leaveRoom, get town() { return town3d; }, get interior() { return interiorMod; }, enterInterior, leaveInterior, get inInt() { return inInt; }, get view() { return viewMode; }, toggleView, openMap, openSettings, goalBuilding, setTrack, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
+  window.NLDebug = { rebuild() { buildScene(); }, enterBuilding(b) { return enterInterior(INTERIOR_FOR[b.key], b); }, get room() { return room; }, enterRoom, leaveRoom, get town() { return town3d; }, get interior() { return interiorMod; }, enterInterior, leaveInterior, get inInt() { return inInt; }, get view() { return viewMode; }, toggleView, openMap, openSettings, goalBuilding, setTrack, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   loadTown3d();
   if (/[?&]go=arcade/.test(location.search)) openArcade();
   else cutOnce('campus', 'campus_day1.mp4', 'Day one on campus.', () => {});

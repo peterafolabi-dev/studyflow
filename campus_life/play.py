@@ -166,7 +166,7 @@ def build_state(user):
                   'callsign': profile.callsign or user.username, 'title': profile.equipped_title},
         'pos': ({'x': profile.pos_x, 'y': profile.pos_y, 'place': profile.pos_place}
                 if profile.pos_x is not None and profile.pos_y is not None else None),
-        'event': {'name': event['name'], 'icon': event['icon'], 'blurb': event['blurb']},
+        'event': {'key': event['key'], 'name': event['name'], 'icon': event['icon'], 'blurb': event['blurb']},
         'inventory': shop.inventory_view(user), 'shop': shop.catalog_view(),
         'buildings': buildings, 'landmark': landmark, 'arcade': arcade_list(),
         'mission': {**mission, 'done': profile.mission_claim_day == profile.game_day},
