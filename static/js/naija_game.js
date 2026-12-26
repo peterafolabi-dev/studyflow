@@ -50,7 +50,7 @@ const bname = b => (BLD[b.key] && BLD[b.key][lang]) || b.label;
 const say = () => { const a = SAY[lang] || SAY.en; return a[Math.floor(Math.random() * a.length)]; };
 function applyLang() {
   const lb = $('nl-lang'); lb.textContent = '🌍 ' + (LANGS.find(l => l[0] === lang) || LANGS[0])[1];
-  $('h-help').textContent = tr('help'); $('nl-note').textContent = tr('note'); $('nl-hq').textContent = tr('hq');
+  $('h-help').textContent = tr('help'); $('nl-note').textContent = tr('note');
   $('nl-fs').textContent = fullOn() ? '✕' : tr('full'); $('nl-exit').setAttribute('aria-label', tr('close'));
   document.documentElement.lang = lang === 'pcm' ? 'en' : lang;
   if (S) hud();
@@ -531,9 +531,9 @@ const reopen = { travel: openTravel, contracts: openContracts, gist: openGist, e
 /* ---------- mini-games ---------- */
 // Friendly sparring: stop the glove in the green zone. Cartoon padded gloves, nobody gets hurt.
 const spar = { round: 0, hits: 0, pos: 0, dir: 1, run: false, raf: 0, last: 0, msg: '' };
-const ARC_SEC = { naija: '🇳🇬 Naija Life games', zone: '📚 StudyFlow Game Zone · study games that earn XP (not part of Naija Life)', classic: '📚 StudyFlow classic arcade · just for fun (not part of Naija Life)' };
+const ARC_SEC = { naija: '🇳🇬 Naija games', zone: '🧠 Study games · earn XP', classic: '🎲 Classics' };
 function openArcade() {
-  let html = head('🕹️ Naija Arcade') + '<p class="nl-hint" style="margin:0 0 .6rem">Every game on StudyFlow, in one place.</p>';
+  let html = head('🕹️ Naija Arcade') + '<p class="nl-hint" style="margin:0 0 .6rem">Every game in one place. You can also find them on the Games tab.</p>';
   for (const sec of Object.keys(ARC_SEC)) {
     const items = (S.arcade || []).filter(g => g.section === sec); if (!items.length) continue;
     html += `<h4 class="nl-sec">${ARC_SEC[sec]}</h4><div class="nl-grid">` + items.map(g => `<button class="nl-item nl-gamebtn" data-arc="${esc(g.id)}"><h4>${g.icon} ${esc(g.name)}</h4><span>${esc(g.blurb)}</span></button>`).join('') + '</div>';
@@ -544,7 +544,7 @@ function openGame(g) {
   if (g.id === 'hustle' && !cutSeen('lagos')) return cutOnce('lagos', 'lagos_intro.mp4', 'Naija Life: Lagos Story', () => openGame(g));
   if (g.id !== 'hustle' && !cutSeen('exam')) return cutOnce('exam', 'exam_day.mp4', 'Exam day. You got this.', () => openGame(g));
   $('nl-panel').classList.add('wide');
-  $('nl-panel').innerHTML = `<div class="nl-head"><button class="nl-btn alt" data-arc-back>← All games</button><h3 style="font-size:1rem">${g.icon} ${esc(g.name)}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div><iframe class="nl-frame" src="${g.url}?embed=1" title="${esc(g.name)}"></iframe>`;
+  $('nl-panel').innerHTML = `<div class="nl-head"><button class="nl-btn alt" data-arc-back>← All games</button><h3 style="font-size:1rem">${g.icon} ${esc(g.name)}</h3><button class="nl-btn alt" data-close>${esc(tr('close'))}</button></div><iframe class="nl-frame" src="${g.url}" title="${esc(g.name)}"></iframe>`;
 }
 
 /* ---------- real-time 3D boxing bout (falls back to the simple timing game when WebGL is missing) ---------- */
@@ -1190,7 +1190,8 @@ function frame(ts) {
   buildScene(); applyLang(); syncFull(); showPlace(); cam.x = P.x; cam.y = P.y;
   window.NLDebug = { rebuild() { buildScene(); }, enterBuilding(b) { return enterInterior(INTERIOR_FOR[b.key], b); }, get room() { return room; }, enterRoom, leaveRoom, get town() { return town3d; }, get interior() { return interiorMod; }, enterInterior, leaveInterior, get inInt() { return inInt; }, get view() { return viewMode; }, toggleView, openMap, openSettings, goalBuilding, setTrack, get state() { return S; }, get scene() { return scene; }, get npcs() { return npcs; }, P, openSpar, openFight, teleport(x, y) { P.x = x; P.y = y; cam.x = x; cam.y = y; } };
   loadTown3d();
-  if (/[?&]go=arcade/.test(location.search)) openArcade();
+  const go = (/[?&]go=(\w+)/.exec(location.search) || [])[1];
+  if (go === 'arcade') openArcade(); else if (go === 'spar') openFight(); else if (go === 'vault') openVault();
   else cutOnce('campus', 'campus_day1.mp4', 'Day one on campus.', () => {});
   requestAnimationFrame(frame);
 })();

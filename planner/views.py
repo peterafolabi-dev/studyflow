@@ -200,7 +200,7 @@ def dashboard(request):
             ('Notice Board', '📢', 'notice_board'),
             ('CBT Practice', '🎯', 'cbt_home'),
             ('My Progress', '📈', 'progress'),
-            ('Game Zone', '🎮', 'arcade_hub'),
+            ('Naija Life', '🎮', 'campus_life_home'),
             ('Catalogue', '📚', 'catalogue'),
             ('My Library', '🔖', 'my_library'),
             ('Past Questions', '📝', 'past_questions'),
@@ -621,7 +621,7 @@ SEARCH_PAGES = [
     ('GPA Calculator', 'gpa_calculator', 'gpa grades result quick'),
     ('CGPA Tracker', 'cgpa_tracker', 'cgpa first class target semester results degree'),
     ('Attendance', 'attendance', 'attendance 75 percent classes missed lectures'),
-    ('Game Zone', 'arcade_hub', 'games arcade break room quiz math snake 2048 memory typing scramble'),
+    ('Naija Life and games', 'campus_life_home', 'naija life game zone games arcade break room quiz math snake 2048 memory typing scramble ayo danfo boxing rewards'),
     ('CBT Practice', 'cbt_home', 'exam test quiz past questions'),
     ('Past Questions', 'past_questions', 'exam papers pq'),
     ('Notes', 'notes_list', 'lecture notes materials handouts'),
@@ -1005,7 +1005,12 @@ def ai_chat_api(request):
 
 @login_required
 def break_room(request):
-    return render(request, 'planner/break_room.html')
+    from campus_life.hub import CLASSICS, embedded, to_hub
+    game = request.GET.get('game')
+    game = game if game in CLASSICS else None
+    if not embedded(request):
+        return to_hub('games', play=game)
+    return render(request, 'planner/break_room.html', {'game': game or '2048'})
 
 
 # ── Phase 5: Progress & Gamification ────────────────────────────────────────

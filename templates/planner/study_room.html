@@ -536,7 +536,7 @@
       savedBanner.textContent = message + ' ';
       if (tone === 'success') {
         const breakLink = document.createElement('a');
-        breakLink.href = '{% url "break_room" %}';
+        breakLink.href = '{% url "campus_life_home" %}?tab=games';
         breakLink.className = 'font-semibold underline';
         breakLink.textContent = 'Take a 5-min break →';
         savedBanner.appendChild(breakLink);

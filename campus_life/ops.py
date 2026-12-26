@@ -319,7 +319,7 @@ MEDAL_DEFS = [  # (stat, icon, name, [(bronze, silver, gold) thresholds])
     ('loans', '📖', 'Library Regular', (1, 3, 10)),
     ('chat', '💬', 'Campus Voice', (5, 50, 300)),
     ('posts', '🗣️', 'Forum Contributor', (1, 10, 50)),
-    ('games', '🎮', 'Game Zone Regular', (3, 30, 150)),
+    ('games', '🎮', 'Arcade Regular', (3, 30, 150)),
 ]
 TIER_NAMES = ['Locked', 'Bronze', 'Silver', 'Gold']
 

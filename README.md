@@ -47,7 +47,7 @@ StudyFlow combines planning, AI help, resource sharing and focus tools in one re
 | 🎓 CGPA Tracker | Saved semester results, running CGPA and degree class, and a "what do I need" calculator for a target CGPA |
 | ✅ Attendance | One-tap marking after each class; warns below the 75% exam rule and says how many classes you can miss or must attend |
 | 🗓️ Timetable | Build and manage your weekly class timetable |
-| 🎮 Break Room | 2048 mini-game with persistent high score for 5-minute Pomodoro breaks |
+| 🎮 Naija Life | The whole game in one place at `/campus-life/`: a 3D Nigerian town, 14 mini-games, rewards and a 36-state passport (see `campus_life/hub.py`) |
 | 🔐 Google OAuth | 1-tap sign in with Google via django-allauth |
 | 🌙 Dark Mode | Instant light/dark theme toggle, persisted in localStorage |
 | ✨ Framer Motion | Fluid spring physics animations and micro-interactions throughout |

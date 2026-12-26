@@ -1,4 +1,4 @@
-"""Naija Life: the walkable world. A JSON API behind the canvas game on /campus-life/play/."""
+"""Naija Life: the walkable world. A JSON API behind the game on the World tab."""
 import json
 import random
 import re
@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.models import Profile
 
 from . import business, naija, ops, shop
+from .hub import embedded, to_hub
 from .locks import locked_profile
 from .models import ActionReceipt, CampusGameLog, CampusProfile, FightRun, VaultRun
 from . import gk
@@ -65,18 +66,30 @@ def _fmt_effect(a):
     return ' · '.join(bits) or 'Free'
 
 
+GAME_SECTIONS = [('naija', '🇳🇬 Naija games'), ('zone', '🧠 Study games'), ('classic', '🎲 Classics')]
+_SECTION_OF = {'danfo': 'naija', 'ayo': 'naija', 'naija': 'naija', 'snake': 'classic', 'tictactoe': 'classic'}
+
+
 def arcade_list():
-    """Every game on the site in one list: in-world mini-games, Game Zone and the classic arcade."""
+    """Every game in one list, for the Games tab and the arcade building in town.
+
+    `url` is the page shown inside the player; games without one are played in the 3D world."""
     from planner.games import GAMES
     items = [
-        {'id': 'spar', 'section': 'naija', 'icon': '🥊', 'name': 'Boxing gym', 'blurb': f'Time your punches. Entry ₦{SPAR_FEE:,}, win up to ₦{SPAR_PAY * 3:,}. Uses 1 move.', 'url': ''},
-        {'id': 'vault', 'section': 'naija', 'icon': '🏦', 'name': 'Vault heist puzzle', 'blurb': f'Crack a 4-digit code. Kit ₦{VAULT_FEE:,}, prize ₦{VAULT_REWARD:,}. Uses 1 move.', 'url': ''},
+        {'id': 'spar', 'section': 'naija', 'icon': '🥊', 'name': 'Boxing gym', 'blurb': f'A 3D bout. Entry ₦{SPAR_FEE:,}, win up to ₦{SPAR_PAY * 3:,}. Uses 1 move.', 'url': '', 'xp': False},
+        {'id': 'vault', 'section': 'naija', 'icon': '🏦', 'name': 'Vault puzzle', 'blurb': f'Crack a 4-digit code. Kit ₦{VAULT_FEE:,}, prize ₦{VAULT_REWARD:,}. Uses 1 move.', 'url': '', 'xp': False},
+        {'id': 'hustle', 'section': 'naija', 'icon': '🌆', 'name': 'Lagos Story', 'blurb': 'Rise from Mushin to Banana Island: pick a class, hustle and survive random events.', 'url': reverse('campus_life_hustle') + '?embed=1', 'xp': False},
     ]
-    items.append({'id': 'hustle', 'section': 'naija', 'icon': '🇳🇬', 'name': 'Naija Life: Lagos Story', 'blurb': 'Also found at the Lagos Story building in town. Rise from Mushin to Banana Island: pick a class, hustle, meet NPCs and survive random events.', 'url': reverse('campus_life_hustle')})
     for slug, g in GAMES.items():
-        items.append({'id': slug, 'section': 'zone', 'icon': g['icon'], 'name': g['name'], 'blurb': g['blurb'] + ' Earns XP.', 'url': reverse('arcade_game', args=[slug])})
-    items.append({'id': 'classic', 'section': 'classic', 'icon': '🕹️', 'name': '2048, Memory Match and Speed Typer', 'blurb': 'The classic arcade corner. No limits, just for fun.', 'url': reverse('break_room')})
-    return items
+        items.append({'id': slug, 'section': _SECTION_OF.get(slug, 'zone'), 'icon': g['icon'], 'name': g['name'], 'blurb': g['blurb'],
+                      'url': reverse('arcade_game', args=[slug]) + '?embed=1', 'xp': True})
+    for key, icon, name, blurb in (('2048', '🔢', 'Neon 2048', 'Slide and merge tiles to reach 2048.'),
+                                   ('memory', '🃏', 'Memory Match', 'Find every pair in as few moves as you can.'),
+                                   ('typer', '⌨️', 'Speed Typer', 'Type study terms before 30 seconds run out.')):
+        items.append({'id': key, 'section': 'classic', 'icon': icon, 'name': name, 'blurb': blurb,
+                      'url': reverse('break_room') + f'?game={key}&embed=1', 'xp': False})
+    order = [k for k, _ in GAME_SECTIONS]
+    return sorted(items, key=lambda g: order.index(g['section']))
 
 
 def build_state(user):
@@ -312,7 +325,9 @@ def _vault_guess(request, profile, user, guess):
 
 @login_required
 def play(request):
-    return render(request, 'campus_life/play.html')
+    """Old address of the world. Keeps the query string (?go=spar and friends)."""
+    query = request.GET.urlencode()
+    return redirect(reverse('campus_life_home') + (f'?{query}' if query else ''))
 
 
 @login_required
@@ -451,12 +466,12 @@ def play_act(request):
 
 @login_required
 def arcade(request):
-    """One page that lists every game on the site and plays them in place."""
-    items = [g for g in arcade_list() if g['url']]
-    return render(request, 'campus_life/arcade.html', {'games': items, 'in_world': [g for g in arcade_list() if not g['url']]})
+    return to_hub('games')
 
 
 @login_required
 def hustle(request):
-    """Self-contained, client-side Lagos life-sim prototype (no server state)."""
+    """Lagos Story: a self-contained, client-side life sim (no server state)."""
+    if not embedded(request):
+        return to_hub('games', play='hustle')
     return render(request, 'campus_life/hustle.html')

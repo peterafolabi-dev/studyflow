@@ -1,0 +1,41 @@
+{% load static %}
+{% if playing %}
+<section aria-labelledby="gz-title">
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <a href="?tab=games" class="gz-back">← All games</a>
+    <h2 id="gz-title" class="min-w-0 truncate font-display text-lg font-bold text-white">{{ playing.name }}</h2>
+    <button type="button" id="gz-full" class="gz-back">Full screen</button>
+  </div>
+  <iframe id="gz-frame" src="{{ playing.url }}" title="{{ playing.name }}" allow="fullscreen" class="gz-frame"></iframe>
+  <style>#ai-chat-widget,#feedback-widget,#command-palette-trigger{display:none!important}</style>
+  <script>
+  (function(){var f=document.getElementById('gz-frame'),b=document.getElementById('gz-full');
+    if(!f.requestFullscreen){b.style.visibility='hidden';}else{b.onclick=function(){f.requestFullscreen().catch(function(){});};}
+    f.addEventListener('load',function(){try{f.contentWindow.focus();}catch(e){}});})();
+  </script>
+</section>
+{% else %}
+<a href="?tab=games&amp;play={{ zone.challenge.slug }}" class="gz-daily">
+  <img src="{% static 'img/games/'|add:zone.challenge.slug|add:'.svg' %}" alt="" width="320" height="200">
+  <span class="min-w-0">
+    <b class="block text-sm text-amber-300">Daily challenge</b>
+    <strong class="block font-display text-xl text-white">Score {{ zone.challenge.target }}+ in {{ zone.challenge.name }}</strong>
+    <span class="mt-1 block text-sm text-slate-300">{% if zone.done_today %}✅ Done for today. A new one opens tomorrow.{% else %}Beat it for 20 bonus XP.{% endif %}</span>
+  </span>
+</a>
+<p class="mt-3 text-sm text-slate-400">XP from games today: <b class="text-white">{{ zone.xp_today }}/{{ zone.xp_cap }}</b>. Games never count as study time.</p>
+{% for label, games in sections %}
+<section class="mt-8" aria-labelledby="gz-{{ forloop.counter }}">
+  <h2 id="gz-{{ forloop.counter }}" class="font-display text-xl font-bold text-white">{{ label }}</h2>
+  <div class="gz-grid mt-3">
+    {% for g in games %}
+    <a href="{% if g.url %}?tab=games&amp;play={{ g.id }}{% else %}{% url 'campus_life_home' %}?go={{ g.id }}{% endif %}" class="gz-card">
+      <img src="{% static 'img/games/'|add:g.id|add:'.svg' %}" alt="" width="320" height="200" loading="lazy">
+      <span class="gz-body"><b>{{ g.name }}</b><span class="gz-blurb">{{ g.blurb }}</span>
+        <span class="gz-meta">{% if g.best is not None %}Your best: {{ g.best }}{% elif g.xp %}Earns XP{% elif not g.url %}In the 3D world{% else %}Just for fun{% endif %}</span></span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endif %}

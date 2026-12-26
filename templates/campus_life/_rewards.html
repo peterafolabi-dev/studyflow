@@ -1,0 +1,129 @@
+<div class="space-y-8">
+  <section class="ops-panel" aria-label="Your rank">
+    <div class="relative flex flex-wrap items-center gap-5">
+      <div class="ops-emblem" aria-hidden="true">{{ rank.glyph }}</div>
+      <div class="min-w-0 flex-1">
+        <span class="ops-tag">Rank {{ rank.index }}</span>
+        <p class="ops-h ops-glow mt-1 truncate text-3xl font-extrabold text-white">{% if profile.callsign %}{{ profile.callsign }}{% else %}{{ request.user.username }}{% endif %}</p>
+        {% if profile.equipped_title %}<p class="ops-h text-xs font-bold tracking-widest text-lime-300">&laquo; {{ profile.equipped_title }} &raquo;</p>{% endif %}
+        <p class="ops-h text-sm font-bold text-amber-400">{{ rank.name }} · {{ rank.xp }} XP{% if rank.next_name %} · {{ rank.xp_to_next }} to {{ rank.next_name }}{% else %} · max rank{% endif %}</p>
+        <div class="ops-bar mt-2" role="progressbar" aria-valuenow="{{ rank.pct }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ rank.pct }}%"></i></div>
+        <div class="mt-3 flex flex-wrap gap-1.5">{% for r in rank.ladder %}<span class="ops-chip {% if r.reached %}on{% endif %}" title="{{ r.xp }} XP">{{ r.glyph }} {{ r.name }}</span>{% endfor %}</div>
+      </div>
+      <form method="post" class="flex w-full items-end gap-2 sm:w-auto">
+        {% csrf_token %}<input type="hidden" name="action" value="save_callsign">
+        <label class="min-w-0 flex-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Player name<input name="callsign" maxlength="20" value="{{ profile.callsign }}" placeholder="e.g. Night Owl" class="mt-1 block w-full min-w-0 border border-slate-600 bg-black/40 px-2 py-2 text-sm text-white"></label>
+        <button class="ops-btn">Set</button>
+      </form>
+    </div>
+    <p class="relative mt-3 text-[11px] text-slate-500">Rank comes from the XP you earn for real in StudyFlow: tasks, study sessions, flashcards, quizzes and games. Game cash is fictional and has no cash value.</p>
+  </section>
+
+  <section aria-labelledby="contracts-title">
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div><span class="ops-tag">Daily contracts</span><h2 id="contracts-title" class="mt-1 text-2xl font-bold text-white">Today&rsquo;s contracts</h2></div>
+      <p class="text-xs text-slate-400">{{ contracts.done_count }} of 4 objectives done. Do the real thing in StudyFlow, then claim it here.</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {% for c in contracts.items %}
+      <div class="ops-panel !p-4 {% if c.done and not c.claimed %}ops-pulse{% endif %}">
+        <div class="relative flex items-center justify-between"><span class="text-2xl" aria-hidden="true">{{ c.icon }}</span><span class="ops-chip {% if c.claimed %}on{% endif %}">{% if c.claimed %}Claimed{% elif c.done %}Ready{% else %}In progress{% endif %}</span></div>
+        <h3 class="ops-h relative mt-2 font-bold text-white">{{ c.title }}</h3>
+        <p class="relative text-xs text-slate-400">{{ c.brief }}</p>
+        <div class="ops-bar relative mt-3"><i style="width:{{ c.pct }}%"></i></div>
+        <p class="relative mt-1 text-[11px] text-slate-400">{{ c.value }} / {{ c.goal }} · reward ₦{{ c.reward|floatformat:"0g" }}</p>
+        <div class="relative mt-3">
+          {% if c.claimed %}<button class="ops-btn w-full" disabled>Collected</button>
+          {% elif c.done %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="claim_contract"><input type="hidden" name="contract" value="{{ c.key }}"><button class="ops-btn w-full">Claim reward</button></form>
+          {% else %}<a href="{% url c.link %}" class="ops-btn block w-full text-center">Go do it</a>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="ops-panel mt-3 !p-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="relative text-sm text-slate-200"><strong class="ops-h text-amber-400">Clean sweep</strong> · claim all four contracts today for a bonus of ₦{{ contracts.sweep_bonus|floatformat:"0g" }}.</p>
+      <form method="post" class="relative">{% csrf_token %}<input type="hidden" name="action" value="claim_contract"><input type="hidden" name="contract" value="sweep"><button class="ops-btn" {% if not contracts.sweep_ready %}disabled{% endif %}>{% if contracts.sweep_claimed %}Collected{% else %}Claim bonus{% endif %}</button></form>
+    </div>
+  </section>
+
+  <section aria-labelledby="season-title">
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div><span class="ops-tag">Season pass</span><h2 id="season-title" class="mt-1 text-2xl font-bold text-white">Tier {{ season.tier }} of {{ season.max }}</h2></div>
+      <p class="text-xs text-slate-400">{% if season.to_next %}{{ season.to_next }} XP to the next tier. Every tier is free.{% else %}Season complete. Legend.{% endif %}</p>
+    </div>
+    <div class="ops-bar mb-3"><i style="width:{% if season.to_next %}{{ season.pct }}{% else %}100{% endif %}%"></i></div>
+    <div class="flex gap-2 overflow-x-auto pb-2">
+      {% for t in season.tiers %}
+      <div class="ops-tier {% if t.unlocked %}on{% endif %} {% if t.current %}cur{% endif %}">
+        <p class="ops-h text-[10px] font-bold text-slate-400">Tier {{ t.n }}</p>
+        <p class="my-1 text-2xl {% if not t.unlocked %}opacity-40 grayscale{% endif %}" aria-hidden="true">{{ t.icon }}</p>
+        <p class="text-[11px] leading-tight {% if t.unlocked %}text-white{% else %}text-slate-500{% endif %}">{{ t.name }}</p>
+        {% if t.cash and t.unlocked %}
+          {% if t.claimed %}<p class="mt-2 text-[10px] font-bold uppercase text-lime-300">Collected</p>
+          {% else %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="claim_tier"><input type="hidden" name="tier" value="{{ t.n }}"><button class="ops-btn !px-2 !py-1 !text-[10px]">Collect</button></form>{% endif %}
+        {% elif not t.unlocked %}<p class="mt-2 text-[10px] uppercase text-slate-600">Locked</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section aria-labelledby="weekly-title">
+    <div class="mb-3"><span class="ops-tag">Weekly goals</span><h2 id="weekly-title" class="mt-1 text-2xl font-bold text-white">Big goals, bigger rewards</h2><p class="text-xs text-slate-400">Reset every Monday.</p></div>
+    <div class="grid gap-3 md:grid-cols-3">
+      {% for w in weekly_ops %}
+      <div class="ops-panel !p-4 {% if w.done and not w.claimed %}ops-pulse{% endif %}">
+        <div class="relative flex items-center justify-between"><span class="text-2xl" aria-hidden="true">{{ w.icon }}</span><span class="ops-chip {% if w.claimed %}on{% endif %}">{% if w.claimed %}Claimed{% elif w.done %}Ready{% else %}In progress{% endif %}</span></div>
+        <h3 class="ops-h relative mt-2 font-bold text-white">{{ w.title }}</h3>
+        <p class="relative text-xs text-slate-400">{{ w.brief }}</p>
+        <div class="ops-bar relative mt-3"><i style="width:{{ w.pct }}%"></i></div>
+        <p class="relative mt-1 text-[11px] text-slate-400">{{ w.value }} / {{ w.goal }} · reward ₦{{ w.reward|floatformat:"0g" }}</p>
+        <form method="post" class="relative mt-3">{% csrf_token %}<input type="hidden" name="action" value="claim_weekly"><input type="hidden" name="operation" value="{{ w.key }}"><button class="ops-btn w-full" {% if not w.done or w.claimed %}disabled{% endif %}>{% if w.claimed %}Collected{% elif w.done %}Claim reward{% else %}Locked{% endif %}</button></form>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section aria-labelledby="shop-title">
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Shop</span><h2 id="shop-title" class="mt-1 text-2xl font-bold text-white">Titles shop</h2></div><p class="text-xs text-slate-400">Wallet: ₦{{ game_profile.game_wallet|floatformat:"0g" }} (fictional). Titles show under your player name.</p></div>
+    <div class="ops-panel mb-3 !p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="relative flex items-center gap-3"><span class="text-3xl" aria-hidden="true">🛡️</span><div><p class="ops-h font-bold text-white">Streak shield <span class="text-lime-300">x{{ shield.count }}</span></p><p class="text-xs text-slate-400">Forgives one missed study day so your real streak survives ({{ shield.streak }}-day streak now). Hold up to {{ shield.max }}. ₦{{ shield.price|floatformat:"0g" }} each.</p></div></div>
+      <form method="post" class="relative">{% csrf_token %}<input type="hidden" name="action" value="buy_shield"><button class="ops-btn" {% if shield.count >= shield.max or game_profile.game_wallet < shield.price %}disabled{% endif %}>Buy shield</button></form>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {% for i in shop %}
+      <div class="ops-panel !p-4 flex items-center justify-between gap-3">
+        <div class="relative flex items-center gap-3"><span class="text-2xl" aria-hidden="true">{{ i.icon }}</span><div><p class="ops-h font-bold text-white">{{ i.name }}</p><p class="text-[11px] text-slate-400">₦{{ i.price|floatformat:"0g" }}</p></div></div>
+        <form method="post" class="relative">{% csrf_token %}
+          {% if i.owned %}<input type="hidden" name="action" value="equip_item"><input type="hidden" name="item" value="{{ i.key }}"><button class="ops-btn" {% if i.equipped %}disabled{% endif %}>{% if i.equipped %}Equipped{% else %}Equip{% endif %}</button>
+          {% else %}<input type="hidden" name="action" value="buy_item"><input type="hidden" name="item" value="{{ i.key }}"><button class="ops-btn" {% if not i.affordable %}disabled{% endif %}>Buy</button>{% endif %}
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section aria-labelledby="medals-title">
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Trophy shelf</span><h2 id="medals-title" class="mt-1 text-2xl font-bold text-white">Medals</h2></div><p class="text-xs text-slate-400">{{ medals.earned }} of {{ medals.max }} tiers earned. They come from your real StudyFlow stats.</p></div>
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      {% for m in medals.cards %}
+      <div class="ops-tier !flex-none text-left {% if m.level %}on{% endif %}">
+        <div class="flex items-center justify-between"><span class="text-2xl {% if not m.level %}opacity-40 grayscale{% endif %}" aria-hidden="true">{{ m.icon }}</span>
+          <span class="ops-chip {% if m.level %}on{% endif %}">{{ m.tier }}</span></div>
+        <p class="ops-h mt-1 text-sm font-bold text-white">{{ m.name }}</p>
+        <div class="ops-bar mt-2"><i style="width:{{ m.pct }}%"></i></div>
+        <p class="mt-1 text-[10px] text-slate-400">{{ m.value }}{% if m.next %} / {{ m.next }} for the next tier{% else %} · max tier{% endif %}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="ops-panel" aria-labelledby="squad-title">
+    <div class="relative flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Weekly board</span><h2 id="squad-title" class="mt-1 text-2xl font-bold text-white">Top players this week</h2></div>
+      <p class="text-xs text-slate-400">{% if squad.my_rank %}You are #{{ squad.my_rank }} of {{ squad.participants }}.{% else %}Earn XP this week to get on the board.{% endif %} <a href="{% url 'squad_home' %}" class="font-bold text-amber-400 underline">Squads: team up with friends →</a></p></div>
+    <ol class="relative mt-3 space-y-1.5">
+      {% for r in squad.board %}<li class="flex items-center justify-between gap-3 border-l-2 {% if r.me %}border-lime-400 bg-lime-400/10{% else %}border-slate-600 bg-white/5{% endif %} px-3 py-2 text-sm"><span class="truncate"><span class="ops-h mr-3 font-bold text-amber-400">#{{ r.rank }}</span>{{ r.name }}{% if r.me %} <span class="text-[10px] text-lime-300">(you)</span>{% endif %}</span><span class="ops-h font-bold text-white">{{ r.xp }} XP</span></li>
+      {% empty %}<li class="text-sm text-slate-400">No XP earned yet this week. Be the first.</li>{% endfor %}
+    </ol>
+  </section>
+
+</div>

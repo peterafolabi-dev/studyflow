@@ -1,4 +1,6 @@
-"""Game Zone: arcade hub, score submission, XP, badges, leaderboards, daily challenge."""
+"""Scored mini-games: score submission, XP, badges, leaderboards, daily challenge.
+
+The list of games is shown on the Games tab of Naija Life (campus_life/hub.py)."""
 import json
 import random
 from datetime import timedelta
@@ -10,6 +12,8 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from campus_life.hub import embedded, to_hub
+
 from .models import Badge, Flashcard, GameScore, StudyStreak, UserBadge, XPLog
 
 GAMES = {
@@ -18,8 +22,11 @@ GAMES = {
     'scramble': {'name': 'Word Scramble', 'icon': '🔤', 'blurb': 'Unscramble study words before time runs out.', 'max': 2000, 'target': 400},
     'snake': {'name': 'Snake', 'icon': '🐍', 'blurb': 'The classic. Eat, grow, do not crash.', 'max': 3000, 'target': 100},
     'tictactoe': {'name': 'Tic-Tac-Toe', 'icon': '⭕', 'blurb': 'Best of five against the computer.', 'max': 500, 'target': 200},
+    'danfo': {'name': 'Danfo Dash', 'icon': '🚐', 'blurb': 'Dodge potholes and go-slow, pick up passengers.', 'max': 5000, 'target': 400},
+    'ayo': {'name': 'Ayò', 'icon': '🫘', 'blurb': 'The classic seed board game. Out-think the computer.', 'max': 700, 'target': 300},
+    'naija': {'name': 'Know Your Naija', 'icon': '🇳🇬', 'blurb': 'States, capitals, food and culture against the clock.', 'max': 1500, 'target': 700},
 }
-DAILY_ORDER = ['quiz', 'math', 'scramble', 'snake', 'tictactoe']
+DAILY_ORDER = ['quiz', 'danfo', 'math', 'ayo', 'scramble', 'naija', 'snake', 'tictactoe']
 DAILY_XP_CAP = 50        # XP from playing, per day
 DAILY_BONUS_XP = 20
 MIN_SECONDS_BETWEEN_SUBMITS = 8
@@ -57,8 +64,8 @@ def weekly_top(game, user, limit=10):
 def _arcade_badges(user):
     plays = GameScore.objects.filter(user=user)
     checks = [
-        ('arcade-first', 'First Play', 'Finish your first Game Zone game', '🎮', 10, plays.exists()),
-        ('arcade-all-rounder', 'All-Rounder', 'Play 5 different Game Zone games', '🕹️', 40,
+        ('arcade-first', 'First Play', 'Finish your first mini-game', '🎮', 10, plays.exists()),
+        ('arcade-all-rounder', 'All-Rounder', 'Play 5 different mini-games', '🕹️', 40,
          plays.values('game').distinct().count() >= 5),
         ('arcade-daily-3', 'Challenge Accepted', 'Beat the daily challenge 3 times', '🔥', 40,
          plays.filter(is_daily=True).count() >= 3),
@@ -79,19 +86,20 @@ def _arcade_badges(user):
     return earned
 
 
-@login_required
-def arcade_hub(request):
+def zone_summary(user):
+    """Best scores, today's challenge and today's game XP, for the Games tab."""
     today = timezone.localdate()
     challenge = todays_challenge(today)
-    done_today = GameScore.objects.filter(user=request.user, is_daily=True, created_at__date=today).exists()
-    best = dict(GameScore.objects.filter(user=request.user).values_list('game').annotate(b=Max('score')))
-    cards = [{'slug': s, **g, 'best': best.get(s)} for s, g in GAMES.items()]
-    xp_today = (XPLog.objects.filter(user=request.user, reason='game', created_at__date=today)
+    done_today = GameScore.objects.filter(user=user, is_daily=True, created_at__date=today).exists()
+    best = dict(GameScore.objects.filter(user=user).order_by().values_list('game').annotate(b=Max('score')))
+    xp_today = (XPLog.objects.filter(user=user, reason='game', created_at__date=today)
                 .aggregate(s=Sum('points'))['s'] or 0)
-    return render(request, 'planner/arcade/hub.html', {
-        'cards': cards, 'challenge': challenge, 'done_today': done_today,
-        'xp_today': xp_today, 'xp_cap': DAILY_XP_CAP,
-    })
+    return {'best': best, 'challenge': challenge, 'done_today': done_today, 'xp_today': xp_today, 'xp_cap': DAILY_XP_CAP}
+
+
+@login_required
+def arcade_hub(request):
+    return to_hub('games')
 
 
 @login_required
@@ -99,6 +107,8 @@ def arcade_game(request, slug):
     game = GAMES.get(slug)
     if not game:
         raise Http404
+    if not embedded(request):
+        return to_hub('games', play=slug)
     today = timezone.localdate()
     challenge = todays_challenge(today)
     mine = GameScore.objects.filter(user=request.user, game=slug)

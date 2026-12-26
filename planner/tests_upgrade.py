@@ -265,13 +265,21 @@ class MobileLayoutRegressionTests(TestCase):
         self.assertIn('id="chat-input"', html)
 
 
+class SafeMarkdownTests(TestCase):
+    def test_markdown_is_never_shown_without_its_sanitiser(self):
+        html = self.client.get(reverse('login')).content.decode()
+        self.assertIn("typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined'", html)
+        for lib in ('marked', 'purify'):      # served by us, so one blocked CDN cannot switch cleaning off
+            self.assertIn(f'js/vendor/{lib}.min.js', html)
+
+
 class PageHelpCoverageTests(TestCase):
     """Every user-facing page should say what it is. Add new pages to PAGE_HELP or to this exemption list."""
     EXEMPT_PREFIXES = ('admin', 'accounts/', 'healthz', 'reset/', 'emails/', 'calendar/', 'api')
     EXEMPT_NAMES = {
         # public/legal pages (banner is for logged-in users), downloads, file endpoints, exam-taking, reader, infra
         'about', 'login', 'signup', 'privacy', 'terms', 'robots_txt', 'sitemap_xml', 'pwa_manifest',
-        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv', 'deck_export', 'deck_import', 'exam_prep', 'wrapped_png', 'squad_create','campus_life_play','campus_life_play_state','campus_life_play_act','campus_life_play_pos', 'campus_life_arcade', 'campus_life_hustle', 'squad_join', 'squad_leave',
+        'pwa_service_worker', 'global_chat', 'cbt_take', 'read_online', 'export_calendar', 'export_tasks_csv', 'deck_export', 'deck_import', 'exam_prep', 'wrapped_png', 'squad_create','campus_life_play','break_room','arcade_hub','arcade_game','campus_life_play_state','campus_life_play_act','campus_life_play_pos', 'campus_life_arcade', 'campus_life_hustle', 'squad_join', 'squad_leave',
         'calendar_feed', 'calendar_reset', 'week_card_png', 'password_reset_done', 'password_reset_confirm',
         'password_reset_complete', 'password_change_done', 'admin_dashboard', 'feedback_detail',
         'arcade_quiz_questions', 'coach_add_task', 'coach_feedback', 'cbt_explain_answer',

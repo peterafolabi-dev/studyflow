@@ -293,15 +293,15 @@ export async function createTown(townUrl, personUrl) {
     // trees (round and palm), as instances
     const round = i.trees.filter((_, k) => k % 2), palm = i.trees.filter((_, k) => !(k % 2));
     const trunkG = new THREE.CylinderGeometry(.14, .2, 1.4, 6); trunkG.translate(0, .7, 0);
-    const crownG = treeCrown();
+    const crownG = treeCrown(LITE);
     const palmG = new THREE.CylinderGeometry(.1, .16, 3.4, 6); palmG.translate(0, 1.7, 0);
-    const frondG = new THREE.PlaneGeometry(2.3, .7, 7, 2); frondG.rotateX(-Math.PI / 2); frondG.translate(1.15, 0, 0);
+    const frondG = new THREE.PlaneGeometry(2.3, .7, LITE ? 3 : 5, 2); frondG.rotateX(-Math.PI / 2); frondG.translate(1.15, 0, 0);
     { const p = frondG.attributes.position; for (let v = 0; v < p.count; v++) { const x = p.getX(v), t = x / 2.3, z = p.getZ(v); p.setXYZ(v, x * (1 - .16 * t), .42 * t - 1.25 * t * t - Math.abs(z) * .5, z * (.25 + Math.sin(Math.PI * Math.min(1, t * .92 + .08)) * .85)); } frondG.computeVertexNormals(); }
     const addInst = (geo, color, mats, rough = .9) => { const im = new THREE.InstancedMesh(own(geo), own(nearFade(new THREE.MeshStandardMaterial(color ? { color, roughness: rough } : { vertexColors: true, roughness: rough }))), mats.length); mats.forEach((m, k) => im.setMatrixAt(k, m)); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; world.add(im); return im; };
     if (round.length) { addInst(trunkG, '#6b4a2b', round.map(t => M4(t.x / K, 0, t.y / K, 0, t.s))); addInst(crownG, null, round.map(t => M4(t.x / K, 0, t.y / K, t.x, t.s))); }
     if (palm.length) {
       addInst(palmG, '#8a6a43', palm.map(t => M4(t.x / K, 0, t.y / K, 0, t.s)));
-      const fr = []; palm.forEach(t => { for (let f = 0; f < 9; f++) { const m = new THREE.Matrix4().compose(new THREE.Vector3(t.x / K, 3.35 * t.s, t.y / K), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, f / 9 * Math.PI * 2 + t.x, (f % 3) * .16 - .05, 'YXZ')), new THREE.Vector3(t.s * 1.2, t.s, t.s * 1.2)); fr.push(m); } });
+      const fr = [], FR = LITE ? 6 : 8; palm.forEach(t => { for (let f = 0; f < FR; f++) { const m = new THREE.Matrix4().compose(new THREE.Vector3(t.x / K, 3.35 * t.s, t.y / K), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, f / FR * Math.PI * 2 + t.x, (f % 3) * .16 - .05, 'YXZ')), new THREE.Vector3(t.s * 1.2, t.s, t.s * 1.2)); fr.push(m); } });
       addInst(frondG, '#3a8f3c', fr).material.side = THREE.DoubleSide;
     }
     // street props around the plaza and roads

@@ -24,7 +24,7 @@ class CampusLifeTests(TestCase):
     def test_campus_life_page_renders(self):
         response = self.client.get(reverse('campus_life_home'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'No cash value')
+        self.assertContains(response, 'no cash value')
         self.assertNotContains(response, 'Your campus avatar')
         self.assertContains(response, 'Play Naija Life')
         self.assertNotContains(response, '{{')
@@ -91,9 +91,9 @@ class CampusOpsTests(TestCase):
         self.assertEqual(ops.season_info(450)['tier'], 3)
 
     def test_page_shows_hud(self):
-        r = self.client.get(reverse('campus_life_home'))
+        r = self.client.get(reverse('campus_life_home'), {'tab': 'rewards'})
         self.assertContains(r, 'Today&rsquo;s contracts')
-        self.assertContains(r, 'Top operators this week')
+        self.assertContains(r, 'Top players this week')
         self.assertNotContains(r, '{{')
 
     def test_contract_claim_requires_real_activity_and_is_once(self):
@@ -170,7 +170,7 @@ class CampusMedalTests(TestCase):
         closer = next(m for m in ops.medals(user)['cards'] if m['name'] == 'Closer')
         self.assertEqual((closer['tier'], closer['next']), ('Silver', 100))
         self.client.login(username='medal', password='pw12345!x')
-        self.assertContains(self.client.get(reverse('campus_life_home')), 'Calling cards')
+        self.assertContains(self.client.get(reverse('campus_life_home'), {'tab': 'rewards'}), 'Trophy shelf')
 
 
 class StreakShieldTests(TestCase):
@@ -234,8 +234,8 @@ class NaijaLifeTests(TestCase):
             home = naija.home_info(code)
             self.assertIn(home['zone'], naija.ZONE_BY_KEY)
 
-    def test_hq_page_is_clean(self):
-        r = self.client.get(reverse('campus_life_home'))
+    def test_passport_tab_is_clean(self):
+        r = self.client.get(reverse('campus_life_home'), {'tab': 'passport'})
         self.assertContains(r, 'Naija Life')
         self.assertContains(r, 'Play Naija Life')
         self.assertContains(r, 'Naija passport')
@@ -349,7 +349,7 @@ class PlayApiTests(TestCase):
         return self.client.post(reverse('campus_life_play_act'), json.dumps(body), content_type='application/json').json()
 
     def test_page_and_state(self):
-        self.assertContains(self.client.get(reverse('campus_life_play')), 'nl-canvas')
+        self.assertContains(self.client.get(reverse('campus_life_home')), 'nl-canvas')
         st = self.client.get(reverse('campus_life_play_state')).json()
         kinds = {b['kind'] for b in st['buildings']}
         self.assertTrue({'spot', 'action', 'travel', 'contracts', 'gist', 'empire'} <= kinds)
@@ -413,15 +413,16 @@ class PlayMiniGameTests(TestCase):
         self.assertIn('arcade', kinds)
         self.assertLessEqual(len(st['buildings']), 36)
         ids = {g['id'] for g in st['arcade']}
-        self.assertTrue({'spar', 'vault', 'snake', 'math', 'classic'} <= ids)
+        self.assertTrue({'spar', 'vault', 'hustle', 'snake', 'math', 'danfo', 'ayo', 'naija', '2048', 'memory', 'typer'} <= ids)
         for g in st['arcade']:
             if g['url']:
-                self.assertEqual(self.client.get(g['url'] + '?embed=1').status_code, 200)
+                self.assertEqual(self.client.get(g['url']).status_code, 200)
 
     def test_games_hub_page(self):
-        r = self.client.get(reverse('campus_life_arcade'))
-        self.assertContains(r, 'All games')
-        self.assertContains(r, 'Snake')
+        r = self.client.get(reverse('campus_life_home'), {'tab': 'games'})
+        self.assertContains(r, 'Daily challenge')
+        for g in self.client.get(reverse('campus_life_play_state')).json()['arcade']:
+            self.assertContains(r, g['name'])
 
     def test_spending_reduces_wallet(self):
         CampusProfile.objects.get_or_create(user=self.user)
@@ -735,8 +736,9 @@ class HQChatCornerTests(TestCase):
     def test_hq_reply_matches_the_game_rules_and_log(self):
         user = get_user_model().objects.create_user('hqgist', password='pw12345!x')
         self.client.force_login(user)
-        page = self.client.get(reverse('campus_life_home'))
-        warm = max(page.context['gist_event']['choices'], key=lambda c: c['community'])
+        self.client.get(reverse('campus_life_home'))
+        from .views import gist_for
+        warm = max(gist_for(CampusProfile.objects.get(user=user))['choices'], key=lambda c: c['community'])
         self.client.post(reverse('campus_life_home'), {'action': 'play_game', 'game_action': 'gist', 'gist_choice': warm['key']})
         p = CampusProfile.objects.get(user=user)
         self.assertEqual((p.game_wallet, p.actions_today), (25000 - 500, 1))
@@ -1032,3 +1034,64 @@ class GameSecurityTests(TestCase):
             self.assertEqual(r.status_code, 400, body)
         r = self.post('{"x": NaN, "y": 1, "place": "town"}', 'campus_life_play_pos', raw=True)
         self.assertEqual(r.status_code, 400)
+
+
+class OneHomeTests(TestCase):
+    """The whole game lives at /campus-life/. Every older address leads there."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('hubby', password='pw12345!x')
+        self.client.force_login(self.user)
+        self.hub = reverse('campus_life_home')
+
+    def test_old_addresses_lead_to_the_hub(self):
+        cases = {
+            reverse('campus_life_play') + '?go=vault&hour=9': self.hub + '?go=vault&hour=9',
+            reverse('campus_life_play'): self.hub,
+            reverse('campus_life_arcade'): self.hub + '?tab=games',
+            reverse('campus_life_hustle'): self.hub + '?tab=games&play=hustle',
+            reverse('arcade_hub'): self.hub + '?tab=games',
+            reverse('arcade_game', args=['snake']): self.hub + '?tab=games&play=snake',
+            reverse('break_room'): self.hub + '?tab=games',
+            reverse('break_room') + '?game=memory': self.hub + '?tab=games&play=memory',
+            reverse('break_room') + '?game=//evil.example': self.hub + '?tab=games',
+        }
+        for old, new in cases.items():
+            self.assertRedirects(self.client.get(old), new, msg_prefix=old)
+
+    def test_every_tab_renders_and_unknown_tab_is_the_world(self):
+        for tab, marker in (('world', 'nl-canvas'), ('games', 'gz-card'), ('rewards', 'Titles shop'), ('passport', 'eko-stamp'), ('nope', 'nl-canvas')):
+            r = self.client.get(self.hub, {'tab': tab})
+            self.assertContains(r, marker)
+            self.assertNotContains(r, '{{')
+
+    def test_games_play_in_place(self):
+        for g in self.client.get(reverse('campus_life_play_state')).json()['arcade']:
+            r = self.client.get(self.hub, {'tab': 'games', 'play': g['id']})
+            if g['url']:
+                self.assertContains(r, 'id="gz-frame"')
+                self.assertEqual(g['url'].count('?'), 1)
+            else:
+                self.assertNotContains(r, 'id="gz-frame"')      # played in the 3D town instead
+        self.assertNotContains(self.client.get(self.hub, {'tab': 'games', 'play': 'nope'}), 'id="gz-frame"')
+
+    def test_every_game_has_cover_art(self):
+        from django.contrib.staticfiles import finders
+        from .play import arcade_list
+        for g in arcade_list():
+            self.assertTrue(finders.find(f'img/games/{g["id"]}.svg'), g['id'])
+
+    def test_forms_return_to_their_own_tab(self):
+        r = self.client.post(self.hub + '?tab=rewards', {'action': 'save_callsign', 'callsign': 'Night Owl'})
+        self.assertRedirects(r, self.hub + '?tab=rewards')
+        r = self.client.post(self.hub + '?tab=//evil.example', {'action': 'save_callsign', 'callsign': 'Night Owl'})
+        self.assertRedirects(r, self.hub)
+
+    def test_menus_link_only_to_the_hub(self):
+        html = self.client.get(reverse('dashboard')).content.decode()
+        for name in ('arcade_hub', 'break_room', 'campus_life_play', 'campus_life_arcade'):
+            self.assertNotIn(f'href="{reverse(name)}"', html)
+
+    def test_state_names_todays_event_for_the_weather(self):
+        from . import naija
+        self.assertIn(self.client.get(reverse('campus_life_play_state')).json()['event']['key'], naija.EVENT_BY_KEY)

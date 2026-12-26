@@ -232,7 +232,7 @@ class AbuseProtectionTests(BaseCase):
 
 class BreakRoomTests(BaseCase):
     def test_academic_speed_typer_renders_controls_and_game_logic(self):
-        response = self.client.get(reverse('break_room'))
+        response = self.client.get(reverse('break_room'), {'embed': 1, 'game': 'typer'})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Academic Speed Typer')
         self.assertContains(response, 'id="score-typer"')

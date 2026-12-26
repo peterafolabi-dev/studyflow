@@ -278,8 +278,8 @@ export function dress(model, style, color, accent) {
 }
 
 // A fuller tree crown: overlapping clumps, darker underneath and lighter where the sun lands.
-export function treeCrown() {
-  const k = new Kit();
-  for (const [x, y, z, rad, c] of [[0, 2.15, 0, 1.15, '#3f8f3a'], [.75, 1.95, .3, .75, '#37822f'], [-.72, 2, -.25, .8, '#347a30'], [.1, 1.9, .8, .7, '#4a9c40'], [-.15, 1.95, -.8, .72, '#2f722b'], [.2, 2.85, .05, .72, '#57ab49']]) k.ball(rad, x, y, z, c, 1, .82, 1, 9);
+export function treeCrown(lite) {
+  const k = new Kit(), clumps = lite ? [[0, 2.1, 0, 1.3, '#3f8f3a'], [.15, 2.85, .1, .8, '#57ab49']] : [[0, 2.15, 0, 1.15, '#3f8f3a'], [.75, 1.95, .3, .75, '#37822f'], [-.72, 2, -.25, .8, '#347a30'], [.1, 1.9, .8, .7, '#4a9c40'], [-.15, 1.95, -.8, .72, '#2f722b'], [.2, 2.85, .05, .72, '#57ab49']];
+  for (const [x, y, z, rad, c] of clumps) k.ball(rad, x, y, z, c, 1, .82, 1, lite ? 7 : 8);
   return k.geometry();
 }

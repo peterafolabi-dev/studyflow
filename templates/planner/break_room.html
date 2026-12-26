@@ -2,7 +2,7 @@
 {% block title %}The Break Room · StudyFlow{% endblock %}
 {% block content %}
 <div class="break-room-page max-w-6xl mx-auto pb-12">
-  <div class="mb-8 fade-in-up">
+  <div class="mb-8 fade-in-up no-embed">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-purple-600 mb-2">
@@ -21,7 +21,7 @@
   </div>
 
   <!-- Game Selector -->
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-10 fade-in-up">
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-10 fade-in-up no-embed">
     <!-- 2048 Card -->
     <button onclick="switchGame('2048')" id="btn-game-2048" class="game-btn active text-left group relative overflow-hidden rounded-3xl p-6 border-2 transition-all duration-300 border-brand-500 bg-brand-50/50 dark:bg-brand-900/20 shadow-lg shadow-brand-500/20">
       <div class="absolute -right-10 -bottom-10 opacity-10 group-hover:opacity-20 transition-opacity text-9xl">🔢</div>
@@ -573,6 +573,7 @@ function checkMatch() {
 
 document.getElementById('restart-memory').addEventListener('click', initMemory);
 initMemory();
+switchGame('{{ game }}');
 
 </script>
 {% endblock %}

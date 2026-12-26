@@ -1,0 +1,56 @@
+<div class="space-y-8">
+  <section aria-labelledby="student-day-title">
+    <div class="rounded-2xl border border-slate-700 bg-gradient-to-br from-[#123c37] via-slate-900 to-[#15253c] p-5 sm:p-7">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Your student day · Day {{ game_profile.game_day }}</p>
+          <h2 id="student-day-title" class="mt-1 font-display text-2xl font-bold text-white">A little campus, a little hustle</h2>
+          <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Walk the town, study, work, eat, link up and travel across Nigeria. You get {{ moves_total }} moves a day and your story saves automatically, and your stats never drop while you are away.</p>
+        </div>
+        <div class="rounded-xl border border-emerald-400/30 bg-black/20 px-4 py-3 text-right">
+          <p class="text-[11px] uppercase tracking-wide text-slate-400">Game wallet</p>
+          <p class="text-xl font-extrabold text-emerald-300">₦{{ game_profile.game_wallet|floatformat:"0g" }}</p>
+          <p class="text-[10px] text-slate-400">Fictional · no cash value</p>
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-xl bg-black/20 p-3"><div class="flex justify-between text-xs text-slate-300"><span>Energy</span><span>{{ game_profile.energy }}%</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-sky-400" style="width: {{ game_profile.energy }}%"></div></div></div>
+        <div class="rounded-xl bg-black/20 p-3"><div class="flex justify-between text-xs text-slate-300"><span>Fullness</span><span>{{ game_profile.hunger }}%</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-amber-400" style="width: {{ game_profile.hunger }}%"></div></div></div>
+        <div class="rounded-xl bg-black/20 p-3"><div class="flex justify-between text-xs text-slate-300"><span>Community</span><span>{{ game_profile.community }}%</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-fuchsia-400" style="width: {{ game_profile.community }}%"></div></div></div>
+        <div class="rounded-xl bg-black/20 p-3"><div class="flex justify-between text-xs text-slate-300"><span>Wellbeing</span><span>{{ game_profile.wellbeing }}%</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-emerald-400" style="width: {{ game_profile.wellbeing }}%"></div></div></div>
+      </div>
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
+        <div><p class="text-xs font-bold uppercase tracking-wide text-amber-300">Daily side quest</p><p class="mt-1 font-semibold text-white">{{ mission.title }} {% if mission_complete %}<span class="text-emerald-300">· Complete ✓</span>{% endif %}</p><p class="mt-1 text-xs text-slate-300">{{ mission.description }} · first completion earns ₦3,000 game cash</p></div>
+        <a href="{% url 'campus_life_home' %}" class="ops-btn" style="text-decoration:none">▶ Back to town · {{ moves_left }}/{{ moves_total }} moves</a>
+      </div>
+    </div>
+
+  </section>
+
+  <section aria-labelledby="passport-title" id="passport" class="ops-panel">
+    <div class="relative flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Naija passport</span><h2 id="passport-title" class="mt-1 text-2xl font-bold text-white">{{ city.stamps }} of {{ city.total }} stamps</h2>
+      <p class="text-xs text-slate-400">Visit a place and see its landmark in the World tab to collect the stamp.</p></div>
+      <div class="flex flex-wrap gap-2">{% for t in passport_titles %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="equip_item"><input type="hidden" name="item" value="{{ t.key }}"><button class="ops-btn" {% if profile.equipped_title == t.name %}disabled{% endif %}>{% if profile.equipped_title == t.name %}Equipped: {{ t.name }}{% else %}Equip {{ t.name }}{% endif %}</button></form>{% empty %}<span class="text-xs text-slate-400">10 stamps: Naija Insider · 25: Road Warrior · all {{ city.total }}: Naija Legend</span>{% endfor %}</div></div>
+    {% for z in city.zones %}
+    <div class="relative mt-5">
+      <h3 class="flex items-center gap-2 text-sm font-bold text-white"><span aria-hidden="true">{{ z.icon }}</span>{{ z.name }} <span class="font-normal text-slate-400">{{ z.stamped }}/{{ z.total }}</span></h3>
+      <ul class="eko-stamps mt-2">
+        {% for n in z.places %}<li class="eko-stamp {% if n.stamped %}on{% endif %}" title="{{ n.landmark.name }}"><span aria-hidden="true">{{ n.landmark.icon }}</span><b>{{ n.name }}</b><small>{% if n.stamped %}{{ n.landmark.name }}{% elif n.locked %}Rank {{ n.need_rank }}{% else %}Not visited{% endif %}</small></li>{% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </section>
+
+  {% if game_log %}
+  <section class="rounded-2xl border border-slate-700 bg-slate-900/70 p-5" aria-labelledby="story-log-title">
+    <div class="mb-3 flex items-center justify-between"><h2 id="story-log-title" class="font-display text-xl font-bold text-white">Your recent story</h2><span class="text-xs text-slate-400">Latest 5 moments</span></div>
+    <ol class="space-y-2">{% for entry in game_log %}<li class="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-slate-800/70 px-3 py-2.5"><p class="text-sm text-slate-200">{{ entry.message }}</p><span class="shrink-0 text-[11px] font-semibold text-slate-400">Day {{ entry.game_day }}{% if entry.wallet_delta > 0 %} · +₦{{ entry.wallet_delta|floatformat:"0g" }}{% elif entry.wallet_delta < 0 %} · ₦{{ entry.wallet_delta|floatformat:"0g" }}{% endif %}</span></li>{% endfor %}</ol>
+  </section>
+  {% endif %}
+
+  <details class="ops-panel">
+    <summary class="ops-h cursor-pointer text-sm font-bold uppercase tracking-widest text-amber-300">How Credits work</summary>
+    <p class="relative mt-3 text-sm text-slate-300">Credits come only from real study in StudyFlow and are never deducted: 10 focused minutes = 1 Credit, an on-time task = 5, a flashcard review = 1 per card per day, and daily study activity = 1. Game cash is fictional and has no cash value.</p>
+  </details>
+</div>

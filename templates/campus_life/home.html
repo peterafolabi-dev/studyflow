@@ -1,8 +1,30 @@
 {% extends 'base.html' %}
 {% block title %}Naija Life · StudyFlow{% endblock %}
 {% block content %}
+{# The one home of the game. Tabs and old addresses are described in campus_life/hub.py. #}
 <style>
-.ops-root{--ops-amber:#f5a524;--ops-lime:#a3e635;--ops-line:rgba(245,165,36,.28);position:relative}
+main:has(.nh){padding-top:.75rem}
+#page-help{display:none!important}/* the game explains itself; this tip would push it off a phone screen */
+.nh-top{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.nh-title{font-size:1.6rem;line-height:1.1;font-weight:800;color:#fff;white-space:nowrap}
+.nh-facts{display:flex;gap:1rem;font-size:.8rem;color:#cbd5e1;white-space:nowrap}.nh-facts b{color:#ffd45a}
+.nh-tabs{display:flex;margin:.6rem 0 1rem;background:#f5b80e;border-bottom:5px solid #15171c;box-shadow:0 8px 0 -3px #f5b80e;border-radius:8px 8px 4px 4px;overflow:hidden}
+.nh-tabs a{flex:1;display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:46px;padding:.3rem .4rem;font-weight:800;font-size:.95rem;color:#241a00;text-decoration:none}
+.nh-tabs a+a{border-left:2px solid rgba(21,23,28,.22)}.nh-tabs a:hover{background:#ffcb35}
+.nh-tabs a[aria-current]{background:#15171c;color:#ffd45a}.nh-tabs a:focus-visible{outline:3px solid #15803d;outline-offset:-3px}
+.nh-dot{min-width:1.25rem;padding:0 .3rem;border-radius:99px;background:#15803d;color:#fff;font-size:.72rem;line-height:1.25rem;text-align:center}
+@media(max-width:640px){.nh-title{font-size:1.25rem}.nh-tabs a{font-size:.8rem;gap:.2rem;flex:auto}.nh-tabs a i{display:none}.nh-facts{gap:.6rem;font-size:.75rem}.nh-facts .nh-opt{display:none}}
+.nh-tabs i{font-style:normal}
+.gz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:.9rem}
+.gz-card{display:flex;flex-direction:column;overflow:hidden;border-radius:12px;background:#101a2b;border:1px solid #24324a;text-decoration:none;transition:transform .15s,border-color .15s}
+.gz-card:hover,.gz-card:focus-visible{transform:translateY(-3px);border-color:#f5b80e}.gz-card img,.gz-daily img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}
+.gz-body{display:flex;flex-direction:column;flex:1;padding:.7rem .8rem .75rem}.gz-body b{color:#fff;font-size:1rem;line-height:1.2}.gz-blurb{margin-top:.25rem;font-size:.82rem;line-height:1.4;color:#a9b6c9}.gz-meta{margin-top:auto;padding-top:.5rem;font-size:.78rem;font-weight:700;color:#ffd45a}
+.gz-daily{display:grid;grid-template-columns:minmax(120px,260px) 1fr;align-items:center;gap:1.1rem;padding:.75rem;border-radius:14px;background:#14352b;border:1px solid #2a6b52;text-decoration:none}.gz-daily img{border-radius:9px}.gz-daily:hover{border-color:#f5b80e}
+.gz-back{display:inline-flex;align-items:center;min-height:44px;padding:0 .9rem;border-radius:9px;background:#1b2940;color:#e8eef8;font-size:.85rem;font-weight:700;white-space:nowrap}.gz-back:hover{background:#26385a}
+.gz-frame{display:block;width:100%;height:calc(100dvh - 250px);min-height:470px;border:1px solid #24324a;border-radius:12px;background:#020617}
+@media(max-width:640px){.gz-daily{grid-template-columns:116px 1fr;gap:.8rem}.gz-daily strong{font-size:1.02rem;line-height:1.25}.gz-grid{grid-template-columns:1fr 1fr;gap:.6rem}.gz-blurb{display:none}.gz-body{padding:.55rem .6rem .6rem}.gz-body b{font-size:.92rem}.gz-frame{margin-inline:-.75rem;width:calc(100% + 1.5rem);border-radius:0}}
+@media(prefers-reduced-motion:reduce){.gz-card{transition:none}.gz-card:hover{transform:none}}
+{% if tab == 'rewards' or tab == 'passport' %}.ops-root{--ops-amber:#f5a524;--ops-lime:#a3e635;--ops-line:rgba(245,165,36,.28);position:relative}
 .ops-root h1,.ops-root h2,.ops-root .ops-h{font-family:'Rajdhani','Oswald','Bahnschrift','Arial Narrow',sans-serif;letter-spacing:.07em;text-transform:uppercase}
 .ops-root .rounded-2xl,.ops-root .rounded-xl,.ops-root .rounded-lg{border-radius:3px!important}
 .ops-root .rounded-full{border-radius:2px!important}
@@ -24,235 +46,24 @@
 .ops-tier.cur{box-shadow:0 0 0 2px var(--ops-lime)}
 .ops-glow{text-shadow:0 0 14px rgba(245,165,36,.55)}
 @media (prefers-reduced-motion:no-preference){.ops-pulse{animation:opsPulse 2.2s ease-in-out infinite}@keyframes opsPulse{50%{box-shadow:0 0 0 4px rgba(163,230,53,.25)}}}
-
-.eko-hero{position:relative;overflow:hidden;border:1px solid rgba(245,165,36,.35);min-height:380px;background:#120d29}
-.eko-svg{position:absolute;inset:0;width:100%;height:100%}
-.eko-overlay{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;padding:1.5rem;min-height:380px;background:linear-gradient(180deg,rgba(10,8,30,.55),transparent 45%,rgba(10,8,30,.75))}
-.eko-title{font-size:clamp(2.6rem,9vw,5rem);line-height:.95;font-weight:900;color:#fff;text-shadow:0 4px 0 #f5a524,0 0 30px rgba(255,160,60,.55);margin-top:.4rem}
-.eko-play{display:inline-block;background:#f5a524;color:#111;font-weight:900;letter-spacing:.12em;text-transform:uppercase;padding:.8rem 1.4rem;font-size:1rem;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));box-shadow:0 0 30px rgba(245,165,36,.5);text-decoration:none}.eko-play:hover{filter:brightness(1.12)}
-.eko-sub{margin-top:.6rem;display:inline-block;background:rgba(10,8,30,.6);padding:.2rem .5rem;font-size:.85rem;color:#ffe9c7;text-shadow:0 1px 6px #000}
-.eko-stats{display:grid;grid-template-columns:repeat(4,auto);gap:.5rem}
-.eko-stats div{background:rgba(8,6,24,.72);border:1px solid rgba(245,165,36,.4);padding:.4rem .7rem;backdrop-filter:blur(4px);clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
-.eko-stats span{display:block;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:#cbd5e1}.eko-stats strong{font-size:1.05rem;color:#ffd36b}
-.eko-event{position:absolute;top:.8rem;right:.8rem;display:flex;gap:.6rem;align-items:center;max-width:min(22rem,70%);background:rgba(8,6,24,.78);border:1px solid rgba(163,230,53,.5);padding:.5rem .75rem;color:#fff;font-size:.75rem;backdrop-filter:blur(4px)}
-.eko-event span{font-size:1.5rem}.eko-event strong{display:block;color:#bef264}.eko-event em{font-style:normal;color:#cbd5e1;font-size:.68rem;line-height:1.3;display:block}
-@media(max-width:640px){.eko-stats{grid-template-columns:repeat(2,1fr);width:100%}.eko-event{position:relative;top:0;right:0;margin:.6rem;max-width:none}}
-@media (prefers-reduced-motion:no-preference){.eko-danfo{animation:ekoDrive 22s linear infinite}@keyframes ekoDrive{from{transform:translateX(-160px)}to{transform:translateX(1260px)}}.eko-node.is-here .eko-pin{animation:opsPulse 2s infinite}}
-.eko-map{position:relative;min-height:340px;aspect-ratio:4/3.4;border:1px solid var(--ops-line);overflow:hidden;background:#0b1410}
-.eko-map>svg{position:absolute;inset:0;width:100%;height:100%}
-.eko-label{position:absolute;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(203,213,225,.45)}
-.eko-node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none}
-.eko-pin{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;background:rgba(10,12,16,.92);border:2px solid #475569;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.eko-pin i{position:absolute;top:-3px;right:2px;font-style:normal;font-size:.7rem;color:#f5a524}
-.eko-name{font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#e2e8f0;background:rgba(0,0,0,.6);padding:0 .3rem;white-space:nowrap}
-.eko-node:hover .eko-pin{border-color:#f5a524}.eko-node.is-selected .eko-pin{border-color:#f5a524;background:rgba(245,165,36,.22)}.eko-node.is-here .eko-pin{border-color:#a3e635}.eko-node.is-locked{opacity:.55}
-.eko-spot{position:relative;display:flex;align-items:center;gap:.75rem;border:1px solid rgba(148,163,184,.25);background:rgba(0,0,0,.35);padding:.6rem .75rem}
-.eko-landmark{border-color:rgba(245,165,36,.55);background:rgba(245,165,36,.08)}
-.eko-ride{border:1px solid rgba(148,163,184,.25);background:rgba(0,0,0,.35);padding:.6rem}
-.eko-stamp{border:1px dashed rgba(148,163,184,.35);padding:.5rem .3rem;text-align:center;opacity:.55}.eko-stamp span{display:block;font-size:1.4rem}.eko-stamp b{display:block;font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;color:#cbd5e1}
-.eko-stamp.on{opacity:1;border:2px solid #f5a524;border-style:solid;background:rgba(245,165,36,.12);transform:rotate(-2deg)}
-
-.naija-zones{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem}
-@media(max-width:900px){.naija-zones{grid-template-columns:repeat(3,1fr)}}@media(max-width:520px){.naija-zones{grid-template-columns:repeat(2,1fr)}}
-.naija-zone{display:flex;flex-direction:column;gap:.1rem;padding:.6rem .7rem;border:1px solid rgba(148,163,184,.25);background:rgba(0,0,0,.35);text-decoration:none;transition:border-color .15s}
-.naija-zone:hover{border-color:var(--ops-amber)}.naija-zone.is-active{border-color:var(--ops-amber);background:linear-gradient(180deg,rgba(245,165,36,.18),rgba(0,0,0,.35));box-shadow:inset 0 -3px 0 var(--ops-amber)}
-.naija-zone-name{font-weight:800;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:#fff}.naija-zone-name i{font-style:normal;font-size:.55rem;background:var(--ops-lime);color:#111;padding:0 .3rem;margin-left:.2rem}
-.naija-zone-count{font-size:.65rem;color:#94a3b8}
-.naija-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.5rem;align-content:start}
-.naija-tile{position:relative;display:flex;align-items:center;gap:.65rem;padding:.65rem .7rem;border:1px solid rgba(148,163,184,.22);background:linear-gradient(160deg,rgba(18,22,18,.9),rgba(10,12,16,.9));text-decoration:none;transition:transform .12s,border-color .12s}
-.naija-tile:hover{border-color:var(--ops-amber);transform:translateY(-1px)}.naija-tile.is-selected{border-color:var(--ops-amber);background:rgba(245,165,36,.12)}.naija-tile.is-here{border-color:var(--ops-lime)}.naija-tile.is-locked{opacity:.55}
-.naija-ico{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;background:rgba(0,0,0,.5);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.naija-tile b{display:block;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.naija-tile em{display:block;font-style:normal;font-size:.65rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.naija-badges{position:absolute;top:.25rem;right:.35rem;display:flex;gap:.25rem;align-items:center}.naija-badges u{text-decoration:none;font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;color:#a3e635}.naija-tile.is-locked .naija-badges u{color:#f5a524}.naija-badges s{text-decoration:none;color:var(--ops-amber);font-size:.8rem}
 .naija-pass{display:flex;align-items:center;gap:.6rem;border:1px solid rgba(148,163,184,.22);background:rgba(0,0,0,.3);padding:.55rem .7rem;text-decoration:none;color:#cbd5e1}.naija-pass b{font-size:.8rem;color:#fff}
-.naija-flag{position:absolute;top:0;left:0;right:0;z-index:3;height:5px;background:linear-gradient(90deg,#008751 0 33%,#fff 33% 66%,#008751 66%)}
-.today-moves{display:flex;align-items:center;gap:.35rem;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:#94a3b8}.today-moves i{width:18px;height:8px;background:rgba(255,255,255,.1);clip-path:polygon(0 0,100% 0,calc(100% - 4px) 100%,0 100%)}.today-moves i.on{background:linear-gradient(90deg,#d97706,var(--ops-lime))}.today-moves b{color:#fff;margin-left:.3rem}
-.today-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:11.5rem;padding:1rem;border:1px solid rgba(148,163,184,.22);background:linear-gradient(160deg,rgba(18,22,18,.94),rgba(10,12,16,.94));transition:border-color .15s,transform .15s}
-.today-card:hover:not(.is-blocked){border-color:var(--ops-amber);transform:translateY(-2px)}.today-card.is-blocked{opacity:.7}
-.today-ico{flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;background:rgba(245,165,36,.12);border:1px solid rgba(245,165,36,.35);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.today-chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.75rem}.today-chips span{font-size:.68rem;font-weight:700;padding:.12rem .45rem;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.2);color:#cbd5e1}.today-chips .pos{color:#bef264;border-color:rgba(163,230,53,.35)}.today-chips .neg{color:#fda4af;border-color:rgba(251,113,133,.3)}
-.chat-card{border:1px solid rgba(217,70,239,.35);background:linear-gradient(160deg,#1b1030,#0d0a1c);overflow:hidden}
-.chat-head{display:flex;align-items:center;gap:.5rem;padding:.65rem .9rem;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.25);color:#fff}.chat-head em{font-style:normal;margin-left:auto;font-size:.65rem;color:#c4b5fd}.chat-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
-.chat-body{padding:1rem;display:grid;gap:.7rem}.chat-row{display:flex;gap:.6rem;align-items:flex-start}.chat-av{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;color:#fff;background:linear-gradient(135deg,#a855f7,#ec4899)}
-.chat-row:nth-child(2n) .chat-av{background:linear-gradient(135deg,#0ea5e9,#22c55e)}.chat-row:nth-child(3n) .chat-av{background:linear-gradient(135deg,#f59e0b,#ef4444)}
-.chat-row small{display:block;font-size:.62rem;color:#94a3b8;margin-bottom:.1rem}.chat-row p{background:rgba(255,255,255,.08);border-radius:14px 14px 14px 4px;padding:.45rem .75rem;font-size:.82rem;color:#f1f5f9;max-width:30rem}
-.chat-scene{margin-top:.3rem;padding-top:.7rem;border-top:1px dashed rgba(255,255,255,.12);font-size:.82rem;line-height:1.55;color:#cbd5e1}
-.gist-choice{border:1px solid rgba(217,70,239,.3);background:rgba(0,0,0,.3);padding:.9rem 1rem;transition:border-color .15s}.gist-choice:hover{border-color:#e879f9}
-</style>
-<div class="ops-root max-w-5xl mx-auto space-y-8 pb-16">
-  {% include "campus_life/_hero.html" %}
-
-  <section class="ops-panel" aria-label="Operator status">
-    <div class="relative flex flex-wrap items-center gap-5">
-      <div class="ops-emblem" aria-hidden="true">{{ rank.glyph }}</div>
-      <div class="min-w-0 flex-1">
-        <span class="ops-tag">Operator · Rank {{ rank.index }}</span>
-        <p class="ops-h ops-glow mt-1 truncate text-3xl font-extrabold text-white">{% if profile.callsign %}{{ profile.callsign }}{% else %}{{ request.user.username }}{% endif %}</p>
-        {% if profile.equipped_title %}<p class="ops-h text-xs font-bold tracking-widest text-lime-300">&laquo; {{ profile.equipped_title }} &raquo;</p>{% endif %}
-        <p class="ops-h text-sm font-bold text-amber-400">{{ rank.name }} · {{ rank.xp }} XP{% if rank.next_name %} · {{ rank.xp_to_next }} to {{ rank.next_name }}{% else %} · max rank{% endif %}</p>
-        <div class="ops-bar mt-2" role="progressbar" aria-valuenow="{{ rank.pct }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ rank.pct }}%"></i></div>
-        <div class="mt-3 flex flex-wrap gap-1.5">{% for r in rank.ladder %}<span class="ops-chip {% if r.reached %}on{% endif %}" title="{{ r.xp }} XP">{{ r.glyph }} {{ r.name }}</span>{% endfor %}</div>
-      </div>
-      <form method="post" class="flex w-full items-end gap-2 sm:w-auto">
-        {% csrf_token %}<input type="hidden" name="action" value="save_callsign">
-        <label class="min-w-0 flex-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Callsign<input name="callsign" maxlength="20" value="{{ profile.callsign }}" placeholder="e.g. Night Owl" class="mt-1 block w-full min-w-0 border border-slate-600 bg-black/40 px-2 py-2 text-sm text-white"></label>
-        <button class="ops-btn">Set</button>
-      </form>
-    </div>
-    <p class="relative mt-3 text-[11px] text-slate-500">Rank comes from the XP you earn for real in StudyFlow: tasks, study sessions, flashcards, quizzes and games. Game cash is fictional and has no cash value.</p>
-  </section>
-
-  <section aria-labelledby="contracts-title">
-    <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
-      <div><span class="ops-tag">Daily contracts</span><h2 id="contracts-title" class="mt-1 text-2xl font-bold text-white">Today&rsquo;s contracts</h2></div>
-      <p class="text-xs text-slate-400">{{ contracts.done_count }} of 4 objectives done. Do the real thing in StudyFlow, then claim it here.</p>
-    </div>
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {% for c in contracts.items %}
-      <div class="ops-panel !p-4 {% if c.done and not c.claimed %}ops-pulse{% endif %}">
-        <div class="relative flex items-center justify-between"><span class="text-2xl" aria-hidden="true">{{ c.icon }}</span><span class="ops-chip {% if c.claimed %}on{% endif %}">{% if c.claimed %}Claimed{% elif c.done %}Ready{% else %}In progress{% endif %}</span></div>
-        <h3 class="ops-h relative mt-2 font-bold text-white">{{ c.title }}</h3>
-        <p class="relative text-xs text-slate-400">{{ c.brief }}</p>
-        <div class="ops-bar relative mt-3"><i style="width:{{ c.pct }}%"></i></div>
-        <p class="relative mt-1 text-[11px] text-slate-400">{{ c.value }} / {{ c.goal }} · reward ₦{{ c.reward|floatformat:"0g" }}</p>
-        <div class="relative mt-3">
-          {% if c.claimed %}<button class="ops-btn w-full" disabled>Collected</button>
-          {% elif c.done %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="claim_contract"><input type="hidden" name="contract" value="{{ c.key }}"><button class="ops-btn w-full">Claim reward</button></form>
-          {% else %}<a href="{% url c.link %}" class="ops-btn block w-full text-center">Go do it</a>{% endif %}
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-    <div class="ops-panel mt-3 !p-4 flex flex-wrap items-center justify-between gap-3">
-      <p class="relative text-sm text-slate-200"><strong class="ops-h text-amber-400">Clean sweep</strong> · claim all four contracts today for a bonus of ₦{{ contracts.sweep_bonus|floatformat:"0g" }}.</p>
-      <form method="post" class="relative">{% csrf_token %}<input type="hidden" name="action" value="claim_contract"><input type="hidden" name="contract" value="sweep"><button class="ops-btn" {% if not contracts.sweep_ready %}disabled{% endif %}>{% if contracts.sweep_claimed %}Collected{% else %}Claim bonus{% endif %}</button></form>
-    </div>
-  </section>
-
-
-  <section aria-labelledby="weekly-title">
-    <div class="mb-3"><span class="ops-tag">Weekly operations</span><h2 id="weekly-title" class="mt-1 text-2xl font-bold text-white">Big goals, bigger rewards</h2><p class="text-xs text-slate-400">Reset every Monday.</p></div>
-    <div class="grid gap-3 md:grid-cols-3">
-      {% for w in weekly_ops %}
-      <div class="ops-panel !p-4 {% if w.done and not w.claimed %}ops-pulse{% endif %}">
-        <div class="relative flex items-center justify-between"><span class="text-2xl" aria-hidden="true">{{ w.icon }}</span><span class="ops-chip {% if w.claimed %}on{% endif %}">{% if w.claimed %}Claimed{% elif w.done %}Ready{% else %}In progress{% endif %}</span></div>
-        <h3 class="ops-h relative mt-2 font-bold text-white">{{ w.title }}</h3>
-        <p class="relative text-xs text-slate-400">{{ w.brief }}</p>
-        <div class="ops-bar relative mt-3"><i style="width:{{ w.pct }}%"></i></div>
-        <p class="relative mt-1 text-[11px] text-slate-400">{{ w.value }} / {{ w.goal }} · reward ₦{{ w.reward|floatformat:"0g" }}</p>
-        <form method="post" class="relative mt-3">{% csrf_token %}<input type="hidden" name="action" value="claim_weekly"><input type="hidden" name="operation" value="{{ w.key }}"><button class="ops-btn w-full" {% if not w.done or w.claimed %}disabled{% endif %}>{% if w.claimed %}Collected{% elif w.done %}Claim reward{% else %}Locked{% endif %}</button></form>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-
-  <section aria-labelledby="medals-title">
-    <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Calling cards</span><h2 id="medals-title" class="mt-1 text-2xl font-bold text-white">Medals</h2></div><p class="text-xs text-slate-400">{{ medals.earned }} of {{ medals.max }} tiers earned. They come from your real StudyFlow stats.</p></div>
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-      {% for m in medals.cards %}
-      <div class="ops-tier !flex-none text-left {% if m.level %}on{% endif %}">
-        <div class="flex items-center justify-between"><span class="text-2xl {% if not m.level %}opacity-40 grayscale{% endif %}" aria-hidden="true">{{ m.icon }}</span>
-          <span class="ops-chip {% if m.level %}on{% endif %}">{{ m.tier }}</span></div>
-        <p class="ops-h mt-1 text-sm font-bold text-white">{{ m.name }}</p>
-        <div class="ops-bar mt-2"><i style="width:{{ m.pct }}%"></i></div>
-        <p class="mt-1 text-[10px] text-slate-400">{{ m.value }}{% if m.next %} / {{ m.next }} for the next tier{% else %} · max tier{% endif %}</p>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section aria-labelledby="shop-title">
-    <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Loadout</span><h2 id="shop-title" class="mt-1 text-2xl font-bold text-white">Titles shop</h2></div><p class="text-xs text-slate-400">Wallet: ₦{{ game_profile.game_wallet|floatformat:"0g" }} (fictional). Titles show under your callsign.</p></div>
-    <div class="ops-panel mb-3 !p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="relative flex items-center gap-3"><span class="text-3xl" aria-hidden="true">🛡️</span><div><p class="ops-h font-bold text-white">Streak shield <span class="text-lime-300">x{{ shield.count }}</span></p><p class="text-xs text-slate-400">Forgives one missed study day so your real streak survives ({{ shield.streak }}-day streak now). Hold up to {{ shield.max }}. ₦{{ shield.price|floatformat:"0g" }} each.</p></div></div>
-      <form method="post" class="relative">{% csrf_token %}<input type="hidden" name="action" value="buy_shield"><button class="ops-btn" {% if shield.count >= shield.max or game_profile.game_wallet < shield.price %}disabled{% endif %}>Buy shield</button></form>
-    </div>
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {% for i in shop %}
-      <div class="ops-panel !p-4 flex items-center justify-between gap-3">
-        <div class="relative flex items-center gap-3"><span class="text-2xl" aria-hidden="true">{{ i.icon }}</span><div><p class="ops-h font-bold text-white">{{ i.name }}</p><p class="text-[11px] text-slate-400">₦{{ i.price|floatformat:"0g" }}</p></div></div>
-        <form method="post" class="relative">{% csrf_token %}
-          {% if i.owned %}<input type="hidden" name="action" value="equip_item"><input type="hidden" name="item" value="{{ i.key }}"><button class="ops-btn" {% if i.equipped %}disabled{% endif %}>{% if i.equipped %}Equipped{% else %}Equip{% endif %}</button>
-          {% else %}<input type="hidden" name="action" value="buy_item"><input type="hidden" name="item" value="{{ i.key }}"><button class="ops-btn" {% if not i.affordable %}disabled{% endif %}>Buy</button>{% endif %}
-        </form>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section aria-labelledby="season-title">
-    <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
-      <div><span class="ops-tag">Season pass</span><h2 id="season-title" class="mt-1 text-2xl font-bold text-white">Tier {{ season.tier }} of {{ season.max }}</h2></div>
-      <p class="text-xs text-slate-400">{% if season.to_next %}{{ season.to_next }} XP to the next tier. Every tier is free.{% else %}Season complete. Legend.{% endif %}</p>
-    </div>
-    <div class="ops-bar mb-3"><i style="width:{% if season.to_next %}{{ season.pct }}{% else %}100{% endif %}%"></i></div>
-    <div class="flex gap-2 overflow-x-auto pb-2">
-      {% for t in season.tiers %}
-      <div class="ops-tier {% if t.unlocked %}on{% endif %} {% if t.current %}cur{% endif %}">
-        <p class="ops-h text-[10px] font-bold text-slate-400">Tier {{ t.n }}</p>
-        <p class="my-1 text-2xl {% if not t.unlocked %}opacity-40 grayscale{% endif %}" aria-hidden="true">{{ t.icon }}</p>
-        <p class="text-[11px] leading-tight {% if t.unlocked %}text-white{% else %}text-slate-500{% endif %}">{{ t.name }}</p>
-        {% if t.cash and t.unlocked %}
-          {% if t.claimed %}<p class="mt-2 text-[10px] font-bold uppercase text-lime-300">Collected</p>
-          {% else %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="claim_tier"><input type="hidden" name="tier" value="{{ t.n }}"><button class="ops-btn !px-2 !py-1 !text-[10px]">Collect</button></form>{% endif %}
-        {% elif not t.unlocked %}<p class="mt-2 text-[10px] uppercase text-slate-600">Locked</p>{% endif %}
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section class="ops-panel" aria-labelledby="squad-title">
-    <div class="relative flex flex-wrap items-end justify-between gap-2"><div><span class="ops-tag">Squad board</span><h2 id="squad-title" class="mt-1 text-2xl font-bold text-white">Top operators this week</h2></div>
-      <p class="text-xs text-slate-400">{% if squad.my_rank %}You are #{{ squad.my_rank }} of {{ squad.participants }}.{% else %}Earn XP this week to get on the board.{% endif %} <a href="{% url 'squad_home' %}" class="font-bold text-amber-400 underline">Squads: team up with friends →</a></p></div>
-    <ol class="relative mt-3 space-y-1.5">
-      {% for r in squad.board %}<li class="flex items-center justify-between gap-3 border-l-2 {% if r.me %}border-lime-400 bg-lime-400/10{% else %}border-slate-600 bg-white/5{% endif %} px-3 py-2 text-sm"><span class="truncate"><span class="ops-h mr-3 font-bold text-amber-400">#{{ r.rank }}</span>{{ r.name }}{% if r.me %} <span class="text-[10px] text-lime-300">(you)</span>{% endif %}</span><span class="ops-h font-bold text-white">{{ r.xp }} XP</span></li>
-      {% empty %}<li class="text-sm text-slate-400">No XP earned yet this week. Be the first.</li>{% endfor %}
-    </ol>
-  </section>
-  {% if show_career_celebration %}<p class="rounded-lg border border-emerald-500/40 bg-emerald-950/40 p-3 text-sm font-semibold text-emerald-200" role="status">Career milestone reached: {{ career_title }}. Your progress never goes backward.</p>{% endif %}
-
-  <section aria-labelledby="student-day-title">
-    <div class="rounded-2xl border border-slate-700 bg-gradient-to-br from-[#123c37] via-slate-900 to-[#15253c] p-5 sm:p-7">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Your student day · Day {{ game_profile.game_day }}</p>
-          <h2 id="student-day-title" class="mt-1 font-display text-2xl font-bold text-white">A little campus, a little hustle</h2>
-          <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Walk the town, study, work, eat, link up and travel across Nigeria. You get {{ moves_total }} moves a day and your story saves automatically, and your stats never drop while you are away.</p>
-        </div>
-        <div class="rounded-xl border border-emerald-400/30 bg-black/20 px-4 py-3 text-right">
-          <p class="text-[11px] uppercase tracking-wide text-slate-400">Game wallet</p>
-          <p class="text-xl font-extrabold text-emerald-300">₦{{ game_profile.game_wallet|floatformat:"0g" }}</p>
-          <p class="text-[10px] text-slate-400">Fictional · no cash value</p>
-        </div>
-      </div>
-
-      <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div class="rounded-xl bg-black/20 p-3"><div class="flex justify-between text-xs text-slate-300"><span>Energy</span><span>{{ game_profile.energy }}%</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-sky-400" style="width: {{ game_profile.energy }}%"></div></div></div>
-        <div class="rounded-xl bg-black/20 p-3"><div class="flex justify-between text-xs text-slate-300"><span>Fullness</span><span>{{ game_profile.hunger }}%</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-amber-400" style="width: {{ game_profile.hunger }}%"></div></div></div>
-        <div class="rounded-xl bg-black/20 p-3"><div class="flex justify-between text-xs text-slate-300"><span>Community</span><span>{{ game_profile.community }}%</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-fuchsia-400" style="width: {{ game_profile.community }}%"></div></div></div>
-        <div class="rounded-xl bg-black/20 p-3"><div class="flex justify-between text-xs text-slate-300"><span>Wellbeing</span><span>{{ game_profile.wellbeing }}%</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-emerald-400" style="width: {{ game_profile.wellbeing }}%"></div></div></div>
-      </div>
-      <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
-        <div><p class="text-xs font-bold uppercase tracking-wide text-amber-300">Daily side quest</p><p class="mt-1 font-semibold text-white">{{ mission.title }} {% if mission_complete %}<span class="text-emerald-300">· Complete ✓</span>{% endif %}</p><p class="mt-1 text-xs text-slate-300">{{ mission.description }} · first completion earns ₦3,000 game cash</p></div>
-        <a href="{% url 'campus_life_play' %}" class="ops-btn" style="text-decoration:none">▶ Continue playing · {{ moves_left }}/{{ moves_total }} moves</a>
-      </div>
-    </div>
-
-  </section>
-
-  {% include "campus_life/_hq_world.html" %}
-
-  {% if game_log %}
-  <section class="rounded-2xl border border-slate-700 bg-slate-900/70 p-5" aria-labelledby="story-log-title">
-    <div class="mb-3 flex items-center justify-between"><h2 id="story-log-title" class="font-display text-xl font-bold text-white">Your recent story</h2><span class="text-xs text-slate-400">Latest 5 moments</span></div>
-    <ol class="space-y-2">{% for entry in game_log %}<li class="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-slate-800/70 px-3 py-2.5"><p class="text-sm text-slate-200">{{ entry.message }}</p><span class="shrink-0 text-[11px] font-semibold text-slate-400">Day {{ entry.game_day }}{% if entry.wallet_delta > 0 %} · +₦{{ entry.wallet_delta|floatformat:"0g" }}{% elif entry.wallet_delta < 0 %} · ₦{{ entry.wallet_delta|floatformat:"0g" }}{% endif %}</span></li>{% endfor %}</ol>
-  </section>
-  {% endif %}
-
-  <details class="ops-panel">
-    <summary class="ops-h cursor-pointer text-sm font-bold uppercase tracking-widest text-amber-300">How Credits work</summary>
-    <p class="relative mt-3 text-sm text-slate-300">Credits come only from real study in StudyFlow and are never deducted: 10 focused minutes = 1 Credit, an on-time task = 5, a flashcard review = 1 per card per day, and daily study activity = 1. Game cash is fictional and has no cash value.</p>
-  </details>
+.eko-stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:.5rem}
+.eko-stamp{border:1px dashed rgba(148,163,184,.4);padding:.55rem .35rem;text-align:center}.eko-stamp span{display:block;font-size:1.5rem;filter:grayscale(1);opacity:.55}
+.eko-stamp b{display:block;font-size:.72rem;color:#e2e8f0}.eko-stamp small{display:block;font-size:.66rem;line-height:1.25;color:#94a3b8}
+.eko-stamp.on{border:2px solid #f5b80e;background:rgba(245,184,14,.12);transform:rotate(-1.5deg)}.eko-stamp.on span{filter:none;opacity:1}
+{% endif %}</style>
+<div class="nh">
+  <header class="nh-top">
+    <h1 class="nh-title font-display">Naija Life</h1>
+    <p class="nh-facts"><span class="nh-opt">{{ event.icon }} {{ event.name }}</span><span>Rank <b>{{ rank.name }}</b></span>{% if tab != 'world' %}<span><b>₦{{ game_profile.game_wallet|floatformat:"0g" }}</b></span><span><b>{{ moves_left }}/{{ moves_total }}</b> moves</span>{% endif %}</p>
+  </header>
+  <nav class="nh-tabs" aria-label="Naija Life">
+    {% for key, icon, label in tabs %}<a href="{% url 'campus_life_home' %}{% if key != 'world' %}?tab={{ key }}{% endif %}" {% if key == tab %}aria-current="page"{% endif %}><i aria-hidden="true">{{ icon }}</i>{{ label }}{% if key == 'rewards' and ready_count %} <span class="nh-dot" title="Ready to claim">{{ ready_count }}<span class="sr-only"> ready to claim</span></span>{% endif %}</a>{% endfor %}
+  </nav>
+  {% if show_career_celebration %}<p class="mb-4 rounded-lg border border-emerald-500/40 bg-emerald-950/40 p-3 text-sm font-semibold text-emerald-200" role="status">Career milestone reached: {{ career_title }}. Your progress never goes backward.</p>{% endif %}
+  {% if tab == 'games' %}{% include "campus_life/_games.html" %}
+  {% elif tab == 'rewards' %}<div class="ops-root">{% include "campus_life/_rewards.html" %}</div>
+  {% elif tab == 'passport' %}<div class="ops-root">{% include "campus_life/_passport.html" %}</div>
+  {% else %}{% include "campus_life/_world.html" %}{% endif %}
 </div>
 {% endblock %}

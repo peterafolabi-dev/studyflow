@@ -14,7 +14,7 @@
       <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">You have {{ my_week_xp }} XP this week. Tap "Show me on the leaderboard" below to appear.</p>
     {% else %}
       <p class="font-semibold text-slate-900 dark:text-white">You are not on the board yet: 0 XP this week.</p>
-      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Earn XP to appear: finish a task (+15), complete a Pomodoro (+20), review flashcards (+5 each) or play in the <a class="underline" href="{% url 'arcade_hub' %}">Game Zone</a>.</p>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Earn XP to appear: finish a task (+15), complete a Pomodoro (+20), review flashcards (+5 each) or play in the <a class="underline" href="{% url 'campus_life_home' %}?tab=games">games</a>.</p>
     {% endif %}
     <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">All-time XP: {{ my_total_xp }}</p>
   </div>

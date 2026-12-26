@@ -44,8 +44,8 @@
   <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
   <!-- Markdown parser and sanitizer for AI chat -->
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="{% static 'js/vendor/marked.min.js' %}?v=15.0.12"></script>
+  <script src="{% static 'js/vendor/purify.min.js' %}?v=3.5.2"></script>
   <!-- KaTeX for math typesetting -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -96,9 +96,9 @@
   </script>
 
 <style>.nav-dd-panel::before{content:"";position:absolute;left:0;right:0;top:-.6rem;height:.6rem}.nav-dd.open>.nav-dd-panel{display:block!important}</style>
-<style>/* Mobile standards: 16px inputs stop iOS zoom-on-focus; 44px minimum touch targets (WCAG 2.5.5 / Apple HIG) */@media (max-width:640px){input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{font-size:16px!important}header button,header a[href],#feedback-widget button,#ai-chat-widget>button,main button:not(.inline-btn),main a.btn,main a[class*=rounded]{min-height:44px;min-width:44px;display:inline-flex;align-items:center}footer a[href],main li>a[href],main a[href]:only-child{display:inline-block;padding-block:.45rem}[id*=menu] a[href]{min-height:44px;display:flex;align-items:center}#feedback-widget button{width:44px;height:44px}}</style>
+<style>/* Mobile standards: 16px inputs stop iOS zoom-on-focus; 44px minimum touch targets (WCAG 2.5.5 / Apple HIG) */@media (max-width:640px){input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{font-size:16px!important}header button,header a[href],#feedback-widget button,#ai-chat-widget>button,main a.btn{min-height:44px;min-width:44px;display:inline-flex;align-items:center}main button:not(.inline-btn),main a[class*=rounded]{min-height:44px;min-width:44px}main a[class*=rounded]:not(:has(*)):not([class*=block]):not([class*=flex]):not([class*=grid]):not([class*=hidden]){display:inline-flex;align-items:center}footer a[href],main li>a[href]:not([class*=flex]):not([class*=block]):not([class*=grid]),main a[href]:only-child:not([class*=flex]):not([class*=block]):not([class*=grid]):not([class*=rounded]){display:inline-block;padding-block:.45rem}[id*=menu] a[href]{min-height:44px;display:flex;align-items:center}#feedback-widget button{width:44px;height:44px}}</style>
 <style>@media (min-width:640px){#command-palette-trigger:not(:hover):not(:focus-visible) .cp-label{display:none}}body.mobile-menu-open #command-palette-trigger,body.mobile-menu-open #feedback-widget,body.mobile-menu-open #ai-chat-widget{display:none !important}</style>
-{% if request.GET.embed %}<style>body>header,body>footer,#ai-chat-widget,#feedback-widget,#command-palette-trigger,#page-help{display:none!important}body{min-height:0}</style>{% endif %}
+{% if request.GET.embed %}<style>body>header,body>footer,#ai-chat-widget,#feedback-widget,#command-palette-trigger,#page-help,.no-embed{display:none!important}body{min-height:0}main{padding:.75rem!important}</style>{% endif %}
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased flex flex-col font-sans transition-colors">
 
@@ -140,8 +140,7 @@
             </button>
             <div class="hidden group-hover:block nav-dd-panel absolute left-0 mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-xl py-2 text-sm z-40">
               <a href="{% url 'campus_hub' %}" class="block px-4 py-2 hover:bg-slate-800 font-semibold text-brand-300">Campus Hub 🏛️</a>
-              <a href="{% url 'campus_life_play' %}" class="block px-4 py-2 hover:bg-slate-800">▶ Play Naija Life 🎮</a>
-              <a href="{% url 'campus_life_home' %}" class="block px-4 py-2 hover:bg-slate-800">Naija Life HQ and rewards</a>
+              <a href="{% url 'campus_life_home' %}" class="block px-4 py-2 hover:bg-slate-800">▶ Play Naija Life 🎮</a>
               <div class="border-t border-slate-800 my-1"></div>
               <a href="{% url 'power_tracker' %}" class="block px-4 py-2 hover:bg-slate-800">Where is Light? ⚡</a>
               <a href="{% url 'notice_board' %}" class="block px-4 py-2 hover:bg-slate-800">Notice Board 📢</a>
@@ -240,8 +239,7 @@
       <!-- Mobile Campus Life Header & Sublinks -->
       <div class="pt-2 border-t border-slate-800/80">
         <a href="{% url 'campus_hub' %}" class="block px-3 py-2 rounded-lg hover:bg-slate-800 text-brand-300 font-semibold">Campus Life 🏛️</a>
-        <a href="{% url 'campus_life_play' %}" class="block px-3 py-1.5 rounded-lg hover:bg-slate-800 text-sm text-slate-300 pl-4">▶ Play Naija Life 🎮</a>
-        <a href="{% url 'campus_life_home' %}" class="block px-3 py-1.5 rounded-lg hover:bg-slate-800 text-sm text-slate-300 pl-4">Naija Life HQ and rewards</a>
+        <a href="{% url 'campus_life_home' %}" class="block px-3 py-1.5 rounded-lg hover:bg-slate-800 text-sm text-slate-300 pl-4">▶ Play Naija Life 🎮</a>
         <div class="pl-4 space-y-1 mt-1">
           <a href="{% url 'power_tracker' %}" class="block px-3 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-300">Where is Light? ⚡</a>
           <a href="{% url 'notice_board' %}" class="block px-3 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-300">Notice Board 📢</a>
@@ -346,15 +344,15 @@
         <a data-command-item data-search="timetable schedule" href="{% url 'timetable' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Timetable</a>
         <a data-command-item data-search="weekly plan study schedule" href="{% url 'weekly_plan' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Weekly Plan</a>
         <a data-command-item data-search="profile settings" href="{% url 'profile' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">My Profile</a>
-        <a data-command-item data-search="play game naija life walk world" href="{% url 'campus_life_play' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Play Naija Life 🎮</a>
-        <a data-command-item data-search="campus life credits avatar dorm" href="{% url 'campus_life_home' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Naija Life HQ</a>
+        <a data-command-item data-search="play game naija life walk world campus credits avatar" href="{% url 'campus_life_home' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Play Naija Life 🎮</a>
+        <a data-command-item data-search="games game zone break room arcade 2048 snake ayo danfo quiz memory typing" href="{% url 'campus_life_home' %}?tab=games" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">All games</a>
+        <a data-command-item data-search="rewards contracts claim shop medals season rank" href="{% url 'campus_life_home' %}?tab=rewards" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Naija Life rewards</a>
         <a data-command-item data-search="campus hub minna" href="{% url 'campus_hub' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Campus Hub</a>
         <a data-command-item data-search="wrapped recap year semester story share" href="{% url 'wrapped' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">StudyFlow Wrapped</a>
         <a data-command-item data-search="exam target grade need ca score" href="{% url 'exam_target' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">What do I need in the exam?</a>
         <a data-command-item data-search="gpa grade calculator" href="{% url 'gpa_calculator' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">GPA Calculator</a>
         <a data-command-item data-search="cgpa tracker first class target semester results" href="{% url 'cgpa_tracker' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">CGPA Tracker</a>
         <a data-command-item data-search="attendance 75 percent classes" href="{% url 'attendance' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Attendance</a>
-        <a data-command-item data-search="game zone break room arcade" href="{% url 'arcade_hub' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Game Zone</a>
         <a data-command-item data-search="catalogue books library" href="{% url 'catalogue' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Catalogue</a>
         <a data-command-item data-search="my library saved books" href="{% url 'my_library' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">My Library</a>
         <a data-command-item data-search="postgraduate" href="{% url 'postgraduate' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Postgraduate Hub</a>
@@ -549,7 +547,7 @@
           <a href="{% url 'attendance' %}" class="hover:text-white transition-colors">Attendance</a>
           <a href="{% url 'timetable' %}" class="hover:text-white transition-colors">Timetable</a>
           <a href="{% url 'flashcards' %}" class="hover:text-white transition-colors">Flashcards</a>
-          <a href="{% url 'arcade_hub' %}" class="hover:text-white transition-colors">Game Zone 🎮</a>
+          <a href="{% url 'campus_life_home' %}" class="hover:text-white transition-colors">Naija Life 🎮</a>
         {% else %}
           <a href="{% url 'login' %}" class="hover:text-white transition-colors">Lo-Fi Study Room</a>
           <a href="{% url 'login' %}" class="hover:text-white transition-colors">GPA Calculator</a>
@@ -900,7 +898,8 @@
 
             // Parse Markdown
             let html = '';
-            if (typeof marked !== 'undefined') {
+            // Only build HTML when it can be cleaned afterwards; otherwise show the text as it is.
+            if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
                 marked.use({ breaks: true, gfm: true });
                 html = marked.parse(normalized);
             } else {
@@ -1736,5 +1735,10 @@
 })();
 </script>
 {% endif %}
+<style>@media(max-width:639px){footer.ft-acc>div:first-child{gap:.25rem;padding-block:1.5rem}footer.ft-acc nav{gap:0;border-top:1px solid #1e293b}footer.ft-acc h4{display:flex;justify-content:space-between;align-items:center;min-height:46px;margin:0;cursor:pointer}footer.ft-acc h4::after{content:"+";font-size:1.2rem}footer.ft-acc nav.open h4::after{content:"–"}footer.ft-acc nav:not(.open)>:not(h4){display:none}}</style>
+<script>/* On phones the footer folds into headings you tap to open, so pages are not three screens longer than their content. */
+(function(){var f=document.querySelector('body>footer');if(!f)return;f.classList.add('ft-acc');f.querySelectorAll('nav>h4').forEach(function(h){function sync(){h.setAttribute('aria-expanded',h.parentNode.classList.contains('open'));}
+function flip(){h.parentNode.classList.toggle('open');sync();}if(matchMedia('(max-width:639px)').matches){h.setAttribute('role','button');h.tabIndex=0;sync();}
+h.addEventListener('click',flip);h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}});});})();</script>
 </body>
 </html>

@@ -70,8 +70,9 @@ ABOUT_SECTIONS = [
     {'icon': '🏫', 'title': 'Campus life', 'items': [
         'Power tracker, notices, events, lost and found, marketplace, opportunities and emergency contacts',
         'Lodges and roommates, and a SIWES logbook']},
-    {'icon': '🎮', 'title': 'Game Zone', 'items': [
-        'Study games with XP, badges, a daily challenge and a weekly leaderboard']},
+    {'icon': '🎮', 'title': 'Naija Life: the game', 'items': [
+        'A 3D Nigerian town to walk, work and travel in, with weather, landmarks and all 36 states',
+        'Every mini-game in one place, from Ayò and Danfo Dash to Quiz Battle, with XP, badges, a daily challenge and a weekly leaderboard']},
     {'icon': '📱', 'title': 'Made for your phone', 'items': [
         'Installable on your home screen, dark mode, Google sign-in, email verification and a daily study digest',
         'Your data is yours: export it or delete your account at any time']},

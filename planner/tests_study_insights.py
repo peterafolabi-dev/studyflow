@@ -227,7 +227,7 @@ class AboutPageTests(TestCase):
         r = self.client.get(reverse('about'))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'What is StudyFlow?')
-        self.assertContains(r, 'Game Zone')
+        self.assertContains(r, 'Naija Life')
         self.assertContains(r, 'Not here yet')
         self.assertContains(r, 'Push notifications')
         self.assertContains(self.client.get(reverse('login')), 'href="/about/"')

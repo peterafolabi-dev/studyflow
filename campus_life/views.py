@@ -2,16 +2,17 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Sum
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.utils import timezone
 
 from accounts.models import Profile
 from planner.models import StudySession
 
 from .locks import locked_profile
-from .models import CampusGameLog, CampusProfile
+from .hub import TABS, clean_tab, to_hub
+from .models import CampusGameLog
 from .services import credit_balance
-from . import ops, naija, business
+from . import business, naija, ops
 
 MOVES_PER_DAY = 5
 
@@ -141,7 +142,7 @@ def apply_gist(profile, choice_key):
 
 @login_required
 def home(request):
-    """HQ page. Every POST runs in one transaction that holds the player's row lock, so wallet changes,
+    """The Naija Life hub (see hub.py for the tabs). Every POST runs in one transaction that holds the player's row lock, so wallet changes,
     purchases and the daily move limit cannot race each other or the game API."""
     if request.method == 'POST':
         with transaction.atomic():
@@ -150,6 +151,8 @@ def home(request):
 
 
 def _home(request):
+    tab = clean_tab(request.GET.get('tab'))
+    back = lambda: to_hub(tab)      # forms post to the tab they are on, and return to it
     profile = locked_profile(request.user)
     today = timezone.localdate()
     account_profile = Profile.objects.filter(user=request.user).first()
@@ -192,7 +195,7 @@ def _home(request):
             else:
                 msg = 'Callsign needs 3 to 20 letters, numbers or spaces.'
         (messages.success if ok else messages.error)(request, msg)
-        return redirect('campus_life_home')
+        return back()
 
     mission = MISSIONS[(profile.game_day - 1) % len(MISSIONS)]
     gist_event = gist_for(profile)
@@ -200,7 +203,7 @@ def _home(request):
     if request.method == 'POST' and request.POST.get('action') == 'play_game':
         if profile.actions_today >= MOVES_PER_DAY:
             messages.info(request, 'That is all your moves for today. Your next campus day opens tomorrow; nothing decays while you are away.')
-            return redirect('campus_life_home')
+            return back()
 
         game_action = request.POST.get('game_action', '')
         if game_action == 'gist':
@@ -208,11 +211,11 @@ def _home(request):
             choice = next((item for item in gist_event['choices'] if item['key'] == choice_key), None)
             if not choice:
                 messages.error(request, 'Choose one of today’s campus story options.')
-                return redirect('campus_life_home')
+                return back()
             ok, story, wallet_delta = apply_gist(profile, choice_key)
             if not ok:
                 messages.error(request, story)
-                return redirect('campus_life_home')
+                return back()
             code = 'gist_' + choice['key']
         elif game_action in ('travel', 'local'):
             if game_action == 'travel':
@@ -223,18 +226,18 @@ def _home(request):
                 code = 'local'
             if not ok:
                 messages.error(request, story)
-                return redirect('campus_life_home')
+                return back()
         else:
             action_data = GAME_ACTIONS.get(game_action)
             if not action_data:
                 messages.error(request, 'Choose one of the available campus activities.')
-                return redirect('campus_life_home')
+                return back()
             if profile.energy < max(0, -action_data['energy']):
                 messages.error(request, 'You are low on energy. Rest first, then take on another activity.')
-                return redirect('campus_life_home')
+                return back()
             if profile.game_wallet < action_data['cost']:
                 messages.error(request, 'Not enough game cash for that activity. Try class, library, a gig, or a rest.')
-                return redirect('campus_life_home')
+                return back()
             profile.game_wallet += action_data['wallet']
             profile.energy = max(0, min(100, profile.energy + action_data['energy']))
             profile.hunger = max(0, min(100, profile.hunger + action_data['hunger']))
@@ -259,7 +262,7 @@ def _home(request):
             wallet_delta=wallet_delta, game_day=profile.game_day,
         )
         messages.success(request, story)
-        return redirect('campus_life_home')
+        return back()
 
     credits = credit_balance(request.user)
     hours = StudySession.objects.filter(user=request.user).aggregate(
@@ -284,29 +287,36 @@ def _home(request):
         profile.career_celebration_pending = False
         profile.save(update_fields=['career_celebration_pending'])
 
-    return render(request, 'campus_life/home.html', {
-        'rank': rank,
-        'event': event,
-        'biz': business.view(request.user, profile, rank['index'], today),
-        'city': naija.city_view(request.user, profile, rank['index'], event, request.GET.get('d'), request.GET.get('z'), home),
-        'passport_titles': naija.passport_titles(request.user),
-        'season': ops.season_info(xp_total, ops.claimed_tiers(request.user)),
-        'contracts': ops.todays_contracts(request.user),
-        'weekly_ops': ops.weekly_operations(request.user),
-        'medals': ops.medals(request.user),
-        'shop': ops.shop_view(profile),
-        'shield': ops.shield_state(request.user),
-        'squad': ops.squad_board(request.user),
-        'profile': profile,
-        'credits': credits,
-        'career_title': title,
-        'show_career_celebration': show_career_celebration,
-        'study_hours': round(hours, 1),
-        'game_profile': profile,
-        'game_log': game_log,
-        'mission': mission,
-        'gist_event': gist_event,
-        'mission_complete': profile.mission_claim_day == profile.game_day,
-        'moves_left': max(0, MOVES_PER_DAY - profile.actions_today),
-        'moves_total': MOVES_PER_DAY,
-    })
+    contracts, weekly_ops = ops.todays_contracts(request.user), ops.weekly_operations(request.user)
+    season = ops.season_info(xp_total, ops.claimed_tiers(request.user))
+    ready = (sum(1 for c in contracts['items'] + weekly_ops if c['done'] and not c['claimed']) + bool(contracts['sweep_ready'])
+             + sum(1 for t in season['tiers'] if t['cash'] and t['unlocked'] and not t['claimed']))
+    context = {
+        'tab': tab, 'tabs': TABS, 'ready_count': ready,
+        'rank': rank, 'event': event, 'profile': profile, 'game_profile': profile, 'credits': credits,
+        'career_title': title, 'show_career_celebration': show_career_celebration, 'study_hours': round(hours, 1),
+        'moves_left': max(0, MOVES_PER_DAY - profile.actions_today), 'moves_total': MOVES_PER_DAY,
+    }
+    if tab == 'games':
+        context.update(_games_context(request))
+    elif tab == 'rewards':
+        context.update(contracts=contracts, weekly_ops=weekly_ops, season=season, medals=ops.medals(request.user),
+                       shop=ops.shop_view(profile), shield=ops.shield_state(request.user), squad=ops.squad_board(request.user))
+    elif tab == 'passport':
+        city = naija.city_view(request.user, profile, rank['index'], event, home=home)
+        for z in city['zones']:
+            z['places'] = [n for n in city['nodes'] if n['zone'] == z['key'] and n['key'] != 'home']
+        context.update(city=city, passport_titles=naija.passport_titles(request.user), game_log=game_log, mission=mission,
+                       mission_complete=profile.mission_claim_day == profile.game_day)
+    return render(request, 'campus_life/home.html', context)
+
+
+def _games_context(request):
+    from . import play      # play.py imports this module
+    from planner.games import zone_summary
+    zone, games = zone_summary(request.user), play.arcade_list()
+    for g in games:
+        g['best'] = zone['best'].get(g['id'])
+    playing = next((g for g in games if g['id'] == request.GET.get('play') and g['url']), None)
+    return {'zone': zone, 'playing': playing,
+            'sections': [(label, [g for g in games if g['section'] == key]) for key, label in play.GAME_SECTIONS]}

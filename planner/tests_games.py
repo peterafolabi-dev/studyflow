@@ -29,9 +29,10 @@ class GameZoneTests(TestCase):
         self.client.force_login(self.user)
 
     def test_pages_render(self):
-        self.assertContains(self.client.get(reverse('arcade_hub')), 'Daily challenge')
+        self.assertContains(self.client.get(reverse('arcade_hub'), follow=True), 'Daily challenge')
         for slug in games.GAMES:
-            self.assertEqual(self.client.get(reverse('arcade_game', args=[slug])).status_code, 200)
+            r = self.client.get(reverse('arcade_game', args=[slug]), {'embed': 1})
+            self.assertContains(r, f'js/arcade/{slug}.js')
         self.assertEqual(self.client.get('/arcade/nope/').status_code, 404)
 
     def test_login_required(self):
