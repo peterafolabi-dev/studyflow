@@ -1,7 +1,7 @@
 # 📚 StudyFlow
 
 [![Tests](https://github.com/peterafolabi-dev/studyflow/actions/workflows/tests.yml/badge.svg)](https://github.com/peterafolabi-dev/studyflow/actions/workflows/tests.yml)
-![Django tests](https://img.shields.io/badge/django%20tests-418%20passing-1F8A4C)
+![Django tests](https://img.shields.io/badge/django%20tests-550%2B%20passing-1F8A4C)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB)
 ![AI](https://img.shields.io/badge/AI-Groq%20LLM-F55036)
 
@@ -27,7 +27,7 @@ StudyFlow combines planning, AI help, resource sharing and focus tools in one re
 - **Connected, not isolated.** A private, revocable calendar link lets Google Calendar subscribe to a student's deadlines and weekly classes, with a reminder the day before. No Google API approval needed.
 - **Measured, not guessed.** The admin analytics page has an activation funnel (signed up, added a course, added a task, studied, tracked CGPA, came back) and week-one retention, so the next fix is chosen from data.
 - **Pinned dependencies.** Every package in `requirements.txt` is pinned, and a test keeps it that way, so a rebuild can't silently change what runs in production.
-- **Deploys only after green tests.** GitHub Actions runs `manage.py check`, a missing-migrations check and all 418 tests on every push, and Render can wait for CI before going live.
+- **Deploys only after green tests.** GitHub Actions runs `manage.py check`, a missing-migrations check and all 550+ tests on every push, and Render can wait for CI before going live.
 
 ---
 
