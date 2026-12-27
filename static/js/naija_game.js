@@ -552,7 +552,7 @@ let fightMod = null, fightTried = false, fightLevel = 0;
 function webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 async function loadFight() {
   if (fightMod) return fightMod; if (fightTried) return null; fightTried = true;
-  try { const base = window.NL_STATIC || '/static/js/'; const m = await import(base + 'fight3d.js?v=3'); fightMod = await m.createFight(base.replace(/js\/$/, 'models/') + 'boxer.glb?v=1'); } catch (e) { console.error(e); fightMod = null; }
+  try { const base = window.NL_STATIC || '/static/js/'; const m = await import(base + 'fight3d.js?v=4'); fightMod = await m.createFight(base.replace(/js\/$/, 'models/') + 'boxer.glb?v=1'); } catch (e) { console.error(e); fightMod = null; }
   return fightMod;
 }
 async function openFight() {
@@ -560,7 +560,7 @@ async function openFight() {
   openOv(head('🥊 ' + esc(tr('spar'))) + '<p class="nl-hint">Loading the ring…</p>');
   const fm = await loadFight(); if (!fm) return openSpar();
   const o = SPAR_OPP[fightLevel % 3], fee = '₦500';
-  openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .5rem">Soft ring, padded gloves, no injuries. 3 rounds of 40 seconds against ${esc(o.name)}. JAB and CROSS to hit, hold BLOCK to defend, ◀ ▶ to move. Each round you win pays ₦1,000. Costs 1 move, 15 energy and a ${fee} entry.</p>
+  openOv(head('🥊 ' + esc(tr('spar'))) + `<p class="nl-hint" style="margin:0 0 .5rem">Soft ring, padded gloves, no injuries. 3 rounds of 40 seconds against ${esc(o.name)}. JAB and CROSS to hit, hold BLOCK to defend, ◀ ▶ to move. Clean hits fill POWER: press it when it glows. Each round you win pays ₦1,000. Costs 1 move, 15 energy and a ${fee} entry.</p>
     <div id="fight-box"></div><p id="fight-msg" class="nl-hint" style="color:#fff;min-height:1.2em;margin:.4rem 0"></p><div id="fight-act"></div>`);
   $('fight-box').appendChild(fm.el); fm.resize();
   const go = await act({ type: 'spar_start' }, true); if (!go || !go.ok) { $('fight-msg').textContent = go ? go.message : 'Try again.'; return; }

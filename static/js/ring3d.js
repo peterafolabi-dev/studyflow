@@ -188,5 +188,5 @@ export function createRing() {
     for (const g of crowd) { const u = g.userData, ph = t * (cheer ? 10 : 2.2) + u.s; g.position.y = (g.userData.base ??= g.position.y) + (cheer ? Math.abs(Math.sin(ph)) * .3 : Math.sin(ph) * .03); u.aL.rotation.z = cheer ? 2.7 + Math.sin(ph) * .3 : .1; u.aR.rotation.z = cheer ? -2.7 - Math.sin(ph) * .3 : -.1; u.aL.position.y = cheer ? 1.4 : .95; u.aR.position.y = cheer ? 1.4 : .95; }
   }
   function hideProcedural() { proc = false; nearRopes.forEach(r => { r.visible = false; }); you.root.visible = false; ref.g.visible = false; if (opp) opp.root.visible = false; }
-  return { canvas, frame, resize, renderer, scene, cam, arenaTick, hideProcedural, dispose() { renderer.dispose(); } };
+  return { canvas, frame, resize, renderer, scene, cam, crowd, arenaTick, hideProcedural, dispose() { renderer.dispose(); } };
 }
