@@ -47,8 +47,8 @@
           <details class="text-xs">
             <summary class="cursor-pointer text-slate-500 hover:underline">Another day</summary>
             <form method="post" action="{% url 'attendance_mark' r.course.pk %}" class="mt-2 flex flex-wrap gap-2 items-center">{% csrf_token %}
-              <input type="date" name="date" max="{{ today|date:'Y-m-d' }}" required class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1">
-              <select name="attended" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1"><option value="1">Attended</option><option value="0">Missed</option></select>
+              <input type="date" name="date" aria-label="Class date" max="{{ today|date:'Y-m-d' }}" required class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1">
+              <select name="attended" aria-label="Attended or missed" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1"><option value="1">Attended</option><option value="0">Missed</option></select>
               <button class="rounded-lg bg-brand-600 text-white px-3 py-1">Save</button>
             </form>
           </details>

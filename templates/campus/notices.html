@@ -50,7 +50,7 @@
 
     <!-- Level Filter -->
     <div>
-      <select name="level" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+      <select name="level" aria-label="Level" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
         <option value="">All Academic Levels</option>
         <option value="100" {% if selected_level == '100' %}selected{% endif %}>100 Level</option>
         <option value="200" {% if selected_level == '200' %}selected{% endif %}>200 Level</option>
@@ -62,7 +62,7 @@
 
     <!-- Urgency Filter + Submit -->
     <div class="flex gap-2">
-      <select name="urgency" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+      <select name="urgency" aria-label="Urgency" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
         <option value="">All Urgencies</option>
         <option value="normal" {% if selected_urgency == 'normal' %}selected{% endif %}>General</option>
         <option value="venue_change" {% if selected_urgency == 'venue_change' %}selected{% endif %}>Venue/Time Shift 📍</option>
@@ -196,7 +196,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Target Academic Level</label>
-          <select name="level" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <select name="level" aria-label="Level" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
             <option value="0">All Levels</option>
             <option value="100">100 Level</option>
             <option value="200">200 Level</option>
@@ -207,7 +207,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Urgency Category</label>
-          <select name="urgency" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <select name="urgency" aria-label="Urgency" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
             <option value="normal">General Notice</option>
             <option value="venue_change">Venue / Time Shift 📍</option>
             <option value="urgent">Urgent Announcement ⚠️</option>

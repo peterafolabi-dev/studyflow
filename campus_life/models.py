@@ -141,3 +141,25 @@ class FightRun(models.Model):
     """A boxing bout the server knows has started. A result is only accepted for a run that exists and has lasted a real while."""
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='campus_fight_run')
     started_at = models.DateTimeField(default=timezone.now)
+
+
+class StreetsProfile(models.Model):
+    """A player's money, level, record and garage in the Naija Life open city."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='streets_profile')
+    hero = models.CharField(max_length=12, default='tunde')
+    cash = models.PositiveIntegerField(default=5000)
+    best_run = models.FloatField(default=0, db_index=True)   # seconds survived in Run Am
+    papers = models.JSONField(default=list, blank=True)
+    cars = models.JSONField(default=list, blank=True)
+    jobs_done = models.PositiveIntegerField(default=0)
+    xp = models.PositiveIntegerField(default=0)
+    story = models.PositiveSmallIntegerField(default=0)   # main missions finished
+    story_at = models.DateTimeField(null=True, blank=True)
+    city = models.CharField(max_length=12, default='minna')
+    job = models.CharField(max_length=12, blank=True, default='')
+    job_at = models.DateTimeField(null=True, blank=True)
+    run_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.user} · ₦{self.cash:,}'
