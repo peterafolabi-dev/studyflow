@@ -236,7 +236,7 @@
         const quote = msg.reply ? `<button type="button" data-act="jump" data-target="${msg.reply.id}" class="block w-full text-left mb-1.5 rounded-lg border-l-4 ${mine ? 'border-white/70 bg-white/15' : 'border-brand-400 bg-brand-50 dark:bg-slate-700/60'} px-2 py-1 text-xs opacity-90"><b>${escapeChat(msg.reply.username)}</b><br>${msg.reply.text ? escapeChat(msg.reply.text) : '<i>message deleted</i>'}</button>` : '';
         const mentionize = (h) => h.replace(/(^|\s)@([\w.+-]{2,})/g, '$1<span class="font-bold underline decoration-dotted">@$2</span>');
         let body = msg.deleted ? '🚫 This message was deleted' : mentionize(linkify(escapeChat(msg.text)));
-        if (msg.forwarded_from && !msg.deleted) body = `<span class="block text-[11px] opacity-70 mb-1">➦ Forwarded from ${escapeChat(msg.forwarded_from)}</span>` + body;
+        if (msg.forwarded_from && !msg.deleted) body = `<span class="block text-xs opacity-70 mb-1">➦ Forwarded from ${escapeChat(msg.forwarded_from)}</span>` + body;
         if (msg.attachment) {
             const a = msg.attachment;
             body = (a.kind === 'image'
@@ -249,11 +249,11 @@
                 <button type="button" data-act="vote" data-option="${o.id}" class="relative block w-full text-left overflow-hidden rounded-xl border ${p.mine === o.id ? 'border-emerald-400' : 'border-slate-300/60'} mb-1.5 px-3 py-2 text-sm">
                     <span class="absolute inset-y-0 left-0 ${mine ? 'bg-white/30' : 'bg-brand-200/70 dark:bg-brand-700/40'}" style="width:${o.pct}%"></span>
                     <span class="relative flex justify-between gap-3"><span>${p.mine === o.id ? '✓ ' : ''}${escapeChat(o.text)}</span><span class="font-semibold">${o.pct}%</span></span>
-                </button>`).join('') + `<span class="text-[11px] opacity-70">${p.total} vote${p.total === 1 ? '' : 's'} · tap to vote or change</span>`;
+                </button>`).join('') + `<span class="text-xs opacity-70">${p.total} vote${p.total === 1 ? '' : 's'} · tap to vote or change</span>`;
         }
         const chips = (msg.reactions || []).map(r => `<button type="button" data-act="react" data-emoji="${r.emoji}" class="text-xs rounded-full px-2 py-0.5 border ${r.mine ? 'bg-brand-100 dark:bg-brand-900/50 border-brand-400 text-brand-700 dark:text-brand-200' : 'bg-white/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">${r.emoji} ${r.count}</button>`).join('');
         return `<div id="msg-${msg.id}" data-id="${msg.id}" class="flex flex-col max-w-[85%] sm:max-w-[75%] ${msg.mentions_me ? 'ring-2 ring-amber-300 rounded-2xl ' : ''}${mine ? 'self-end items-end' : 'self-start items-start'}">
-            <span class="text-[10px] font-bold tracking-wide uppercase text-slate-400 dark:text-slate-500 mb-1.5 px-2">${mine ? 'You' : escapeChat(msg.username)} <span class="mx-1 opacity-50">•</span> ${escapeChat(msg.time)}${msg.edited && !msg.deleted ? ' <span class="normal-case font-medium opacity-70">(edited)</span>' : ''}${msg.pinned ? ' 📌' : ''}</span>
+            <span class="text-xs font-bold tracking-wide uppercase text-slate-400 dark:text-slate-500 mb-1.5 px-2">${mine ? 'You' : escapeChat(msg.username)} <span class="mx-1 opacity-50">•</span> ${escapeChat(msg.time)}${msg.edited && !msg.deleted ? ' <span class="normal-case font-medium opacity-70">(edited)</span>' : ''}${msg.pinned ? ' 📌' : ''}</span>
             <div data-act="select" class="${bubbleCls} px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap break-words cursor-pointer select-text max-w-full">${quote}<span class="msg-text">${body}</span></div>
             ${chips ? `<div class="flex flex-wrap gap-1 mt-1">${chips}</div>` : ''}
             ${selectedId === msg.id ? actionBar(msg, canModerate) : ''}
@@ -386,7 +386,7 @@
         const timeString = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
         chatMessages.insertAdjacentHTML('beforeend', `
             <div class="flex flex-col max-w-[85%] sm:max-w-[75%] self-end items-end opacity-70" id="temp-msg">
-                <span class="text-[10px] font-bold tracking-wide uppercase text-slate-400 mb-1.5 px-2">You <span class="mx-1 opacity-50">•</span> ${timeString}</span>
+                <span class="text-xs font-bold tracking-wide uppercase text-slate-400 mb-1.5 px-2">You <span class="mx-1 opacity-50">•</span> ${timeString}</span>
                 <div class="bg-gradient-to-br from-brand-500 to-brand-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap break-words">${linkify(escapeChat(text))}</div>
             </div>`);
         chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -497,7 +497,7 @@
     });
     async function loadSaved() {
         const res = await fetch(BASE + 'saved/'); const data = await res.json();
-        panelBody.innerHTML = data.saved.length ? data.saved.map(s => `<div class="rounded-xl p-2 border-b border-slate-100 dark:border-slate-800"><div class="flex justify-between"><b class="text-brand-600 dark:text-brand-300">${escapeChat(s.author)}</b><button type="button" data-unsave="${s.id}" class="text-xs text-rose-500">Remove</button></div><div class="text-slate-700 dark:text-slate-200 whitespace-pre-wrap break-words">${linkify(escapeChat(s.text))}${s.file ? '<br>📎 ' + escapeChat(s.file) : ''}</div><div class="text-[11px] text-slate-400">${escapeChat(s.when)}</div></div>`).join('') : '<p class="p-3 text-slate-400">Nothing saved yet. Tap a message, then Save, to keep it here.</p>';
+        panelBody.innerHTML = data.saved.length ? data.saved.map(s => `<div class="rounded-xl p-2 border-b border-slate-100 dark:border-slate-800"><div class="flex justify-between"><b class="text-brand-600 dark:text-brand-300">${escapeChat(s.author)}</b><button type="button" data-unsave="${s.id}" class="text-xs text-rose-500">Remove</button></div><div class="text-slate-700 dark:text-slate-200 whitespace-pre-wrap break-words">${linkify(escapeChat(s.text))}${s.file ? '<br>📎 ' + escapeChat(s.file) : ''}</div><div class="text-xs text-slate-400">${escapeChat(s.when)}</div></div>`).join('') : '<p class="p-3 text-slate-400">Nothing saved yet. Tap a message, then Save, to keep it here.</p>';
     }
     document.getElementById('btn-saved').addEventListener('click', () => {
         if (panelMode === 'saved') { closePanel(); return; }

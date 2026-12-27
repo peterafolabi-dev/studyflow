@@ -33,7 +33,7 @@
       <div class="h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-3 rounded-full bg-gradient-to-r from-brand-500 to-emerald-400" style="width:{{ c.goal_pct }}%"></div></div>
       {% if c.goal_pct >= 100 %}<p class="mt-1 text-sm font-semibold text-emerald-500">🎉 Squad goal smashed this week!</p>{% endif %}</div>
     <ol class="mt-4 space-y-2">
-      {% for r in c.rows %}<li><div class="flex justify-between text-sm"><span class="truncate">{{ forloop.counter }}. {{ r.username }}{% if r.owner %} <span class="text-[10px] text-amber-500">captain</span>{% endif %}{% if r.me_id == request.user.pk %} <span class="text-[10px] text-brand-500">(you)</span>{% endif %}</span><span class="font-semibold">{{ r.hours }} h · {{ r.xp }} XP</span></div>
+      {% for r in c.rows %}<li><div class="flex justify-between text-sm"><span class="truncate">{{ forloop.counter }}. {{ r.username }}{% if r.owner %} <span class="text-xs text-amber-500">captain</span>{% endif %}{% if r.me_id == request.user.pk %} <span class="text-xs text-brand-500">(you)</span>{% endif %}</span><span class="font-semibold">{{ r.hours }} h · {{ r.xp }} XP</span></div>
         <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 mt-1"><div class="h-1.5 rounded-full bg-brand-500" style="width:{{ r.pct }}%"></div></div></li>{% endfor %}
     </ol>
   </section>

@@ -166,7 +166,7 @@
         <div class="min-w-0 pr-3">
           <div class="flex items-center gap-2">
             <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">{{ spot.name }}</h4>
-            <span class="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+            <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
               {{ spot.campus }}
             </span>
           </div>
@@ -186,7 +186,7 @@
               🌑 Outage
             </span>
           {% endif %}
-          <div class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
+          <div class="text-xs text-slate-400 dark:text-slate-500 mt-1">
             {{ spot.last_reported_at|timesince }} ago
           </div>
         </div>
@@ -217,24 +217,24 @@
         <div class="flex items-start justify-between gap-2 mb-1.5">
           <div class="flex items-center gap-2 flex-wrap">
             {% if notice.course_code %}
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+              <span class="px-2 py-0.5 rounded text-xs font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                 {{ notice.course_code }}
               </span>
             {% endif %}
             <h4 class="font-bold text-sm text-slate-900 dark:text-white">{{ notice.title }}</h4>
           </div>
           {% if notice.urgency == 'urgent' %}
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0">⚠️ Urgent</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0">⚠️ Urgent</span>
           {% elif notice.urgency == 'venue_change' %}
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">📍 Shift</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">📍 Shift</span>
           {% elif notice.urgency == 'exam_alert' %}
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-600 dark:text-purple-400 shrink-0">📝 Test</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-500/15 text-purple-600 dark:text-purple-400 shrink-0">📝 Test</span>
           {% endif %}
         </div>
         <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed mb-2">
           {{ notice.body }}
         </p>
-        <div class="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
+        <div class="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
           <span>By <strong>{{ notice.author.username }}</strong> · {{ notice.department }}</span>
           <span>{{ notice.created_at|timesince }} ago</span>
         </div>
@@ -267,7 +267,7 @@
     <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between hover:shadow-md transition-shadow">
       <div>
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 uppercase">
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 uppercase">
             {{ item.get_condition_display }}
           </span>
           {% if item.is_free %}

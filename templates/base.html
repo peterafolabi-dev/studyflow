@@ -8,7 +8,7 @@
   <title>{% block title %}StudyFlow{% endblock %}</title>
 
   <link rel="manifest" href="{% url 'pwa_manifest' %}">
-  <meta name="theme-color" content="#7c3aed">
+  <meta name="theme-color" content="#150f26">
   <meta name="description" content="StudyFlow is a free study app for university students: planner, AI study coach, past questions, flashcards and focus tools.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="StudyFlow">
@@ -27,7 +27,7 @@
   <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
   <!-- Set the dark/light class before first paint, so there's no flash -->
   <script>
@@ -376,7 +376,7 @@
         <a data-command-item data-search="emergency helplines" href="{% url 'emergency_directory' %}" class="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Emergency Directory</a>
       </nav>
       <p id="command-palette-empty" class="hidden px-5 pb-4 text-sm text-slate-400">No matching pages. Press Enter to search books, resources and discussions.</p>
-      <p class="border-t border-slate-800 px-5 py-2 text-[11px] text-slate-500">↑ ↓ to move · Enter to open · Esc to close</p>
+      <p class="border-t border-slate-800 px-5 py-2 text-xs text-slate-500">↑ ↓ to move · Enter to open · Esc to close</p>
     </section>
   </div>
   <script>

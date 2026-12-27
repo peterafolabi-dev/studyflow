@@ -17,7 +17,7 @@
       {% for book in books %}
         <div class="rounded-2xl border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm p-5 flex flex-col relative">
           {% if book.is_new %}
-            <span class="absolute top-4 right-4 text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 px-2 py-0.5 rounded-full">New</span>
+            <span class="absolute top-4 right-4 text-xs font-bold uppercase tracking-wide bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 px-2 py-0.5 rounded-full">New</span>
           {% endif %}
           <div class="h-2 w-10 rounded-full mb-3 c{{ book.accent }}" style="background: var(--accent);"></div>
           <span class="text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">Postgraduate{% if book.subject %} &middot; {{ book.subject }}{% endif %}</span>

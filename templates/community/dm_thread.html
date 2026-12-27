@@ -8,7 +8,7 @@
   </div>
   <div id="dm-list" class="mt-4 flex h-[55vh] flex-col gap-2 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
     {% for m in msgs %}
-    <div data-id="{{ m.id }}" class="max-w-[80%] rounded-2xl px-3 py-2 text-sm {% if m.mine %}self-end bg-brand-600 text-white{% else %}self-start bg-slate-100 dark:bg-slate-800{% endif %}"><span class="dm-text"></span><span class="mt-1 block text-[10px] opacity-70">{{ m.when }}</span></div>
+    <div data-id="{{ m.id }}" class="max-w-[80%] rounded-2xl px-3 py-2 text-sm {% if m.mine %}self-end bg-brand-600 text-white{% else %}self-start bg-slate-100 dark:bg-slate-800{% endif %}"><span class="dm-text"></span><span class="mt-1 block text-xs opacity-70">{{ m.when }}</span></div>
     {% endfor %}
   </div>
   <form id="dm-form" class="mt-3 flex gap-2" autocomplete="off">
@@ -28,7 +28,7 @@
     node = node || document.createElement('div');
     node.dataset.id = m.id;
     node.className = 'max-w-[80%] rounded-2xl px-3 py-2 text-sm ' + (m.mine ? 'self-end bg-brand-600 text-white' : 'self-start bg-slate-100 dark:bg-slate-800');
-    node.innerHTML = '<span class="dm-text"></span><span class="mt-1 block text-[10px] opacity-70"></span>';
+    node.innerHTML = '<span class="dm-text"></span><span class="mt-1 block text-xs opacity-70"></span>';
     node.children[0].textContent = m.text; node.children[1].textContent = m.when;
     return node;
   }

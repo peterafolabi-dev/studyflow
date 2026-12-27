@@ -3,13 +3,15 @@
 {% block content %}
   <div class="mb-8 fade-in-up">
     <h1 class="font-display text-4xl font-bold tracking-tight text-slate-900 dark:text-white mb-2">
-      {% if is_new_user %}Welcome to StudyFlow, {{ user.username }} 🎉{% else %}Welcome back, {{ user.username }}{% endif %}
+      {% if is_new_user %}Welcome to StudyFlow, {{ user.username }}{% else %}Welcome back, {{ user.username }}{% endif %}
     </h1>
     <p class="text-lg text-slate-500 dark:text-slate-400">
-      You have <a href="{% if only_task %}{% url 'task_list' %}?focus={{ only_task.pk }}#task-{{ only_task.pk }}{% else %}{% url 'task_list' %}{% endif %}" class="font-bold text-brand-600 dark:text-brand-400 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded">{{ open_count }} open task{{ open_count|pluralize }}</a> across {{ course_count }} course{{ course_count|pluralize }}. Let's get to work.
+      You have <a href="{% if only_task %}{% url 'task_list' %}?focus={{ only_task.pk }}#task-{{ only_task.pk }}{% else %}{% url 'task_list' %}{% endif %}" class="font-bold text-brand-600 dark:text-brand-400 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded">{{ open_count }} open task{{ open_count|pluralize }}</a> across {{ course_count }} course{{ course_count|pluralize }}. 
     </p>
     {% include 'planner/_level_bar.html' %}
   </div>
+
+  {% include 'planner/_week_strip.html' %}
 
   {% if not user.email %}
     <div class="mb-6 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 flex flex-wrap items-center justify-between gap-3 fade-in-up" role="status">
@@ -36,23 +38,23 @@
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">
-              Spaced Repetition
+            <span class="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">
+              Flashcards
             </span>
-            <span class="text-xs text-amber-600 dark:text-amber-400 font-semibold animate-pulse">&bull; Due Today</span>
+            <span class="text-xs text-amber-600 dark:text-amber-400 font-semibold">due today</span>
           </div>
           <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-0.5">
             {{ due_flashcards_count }} Flashcard{{ due_flashcards_count|pluralize }} Ready for Review
           </h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Reinforce retention with SM-2 scheduled active recall.
+            A quick review today keeps them in your head for longer.
           </p>
         </div>
       </div>
 
       <a href="{% url 'flashcards' %}?queue=due"
          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-amber-500/20 transition-all hover:scale-105 shrink-0">
-        <span>🚀</span> Review Due Cards ({{ due_flashcards_count }}) &rarr;
+        Review Due Cards ({{ due_flashcards_count }}) &rarr;
       </a>
     </div>
   {% endif %}
@@ -87,7 +89,7 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-slate-800 dark:text-white">Campus Live Updates</span>
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           </div>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {% if campus_light_spots %}
@@ -126,7 +128,6 @@
     <div class="md:col-span-2 flex flex-col gap-6">
       
 {% include 'planner/_exam_countdown.html' with nudge_only=True %}
-      {% include 'planner/_week_strip.html' %}
       {% if upcoming_class %}
         <a href="{% url 'today' %}" class="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 p-4 hover:border-brand-400 transition">
           <span class="text-2xl" aria-hidden="true">🗓️</span>
@@ -154,7 +155,7 @@
             
             <div class="flex flex-col sm:flex-row items-center gap-6 mb-8 relative z-10">
                 <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 text-3xl shadow-inner shrink-0">
-                    🚀
+                    <span class="win on w-9" aria-hidden="true"></span>
                 </div>
                 <div class="flex-1 text-center sm:text-left">
                     <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-2">Account Setup: {{ onboarding_percentage }}%</h2>
@@ -175,7 +176,7 @@
                     <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full {% if step.done %}bg-emerald-500 text-white{% else %}bg-brand-100 dark:bg-slate-700 text-brand-600 dark:text-slate-300{% endif %} flex items-center justify-center font-bold shadow-sm">{% if step.done %}✓{% else %}{{ forloop.counter }}{% endif %}</div>
                     <div class="text-2xl mb-3">{{ step.icon }}</div>
                     <h3 class="font-bold text-slate-900 dark:text-white mb-1">{{ step.title }}</h3>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">{{ step.text }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">{{ step.text }}</p>
                     {% if not step.done %}<a href="{{ step.url }}" class="block w-full py-2 px-4 text-center text-xs font-bold bg-brand-50 dark:bg-slate-700 text-brand-700 dark:text-brand-300 rounded-xl hover:bg-brand-100 dark:hover:bg-slate-600 transition-colors">{{ step.cta }}</a>{% endif %}
                 </div>
               {% endfor %}
@@ -225,7 +226,7 @@
     <div class="flex flex-col gap-6">
 
         <!-- Quick Access Bento -->
-        <section class="rounded-3xl border border-brand-100 dark:border-slate-800 bg-brand-600 dark:bg-slate-800 p-6 fade-in-up shadow-xl shadow-brand-500/10 text-white" style="animation-delay: 0.15s">
+        <section class="rounded-3xl border border-brand-100 dark:border-slate-800 bg-brand-900 dark:bg-slate-900 p-6 text-white" style="animation-delay: 0.15s">
             <h2 class="font-display font-bold text-lg mb-4 text-brand-50 dark:text-white">Quick Tools</h2>
             <div class="grid grid-cols-2 gap-3">
             {% for label, icon, url_name in quick_links %}
@@ -251,7 +252,7 @@
             {% for r in trending_resources %}
                 <a href="{% url 'resource_download' r.pk %}" class="group rounded-2xl bg-white/80 dark:bg-slate-800 border border-amber-200/50 dark:border-slate-700 p-4 hover:shadow-md transition-all">
                 <div class="flex justify-between items-start mb-1">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 rounded-full">{{ r.get_resource_type_display }}</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 rounded-full">{{ r.get_resource_type_display }}</span>
                     <span class="text-xs text-slate-400 font-medium">{{ r.download_count }} dl</span>
                 </div>
                 <p class="font-semibold text-sm text-slate-800 dark:text-slate-200 group-hover:text-brand-600 transition-colors line-clamp-2 leading-snug">{{ r.title }}</p>

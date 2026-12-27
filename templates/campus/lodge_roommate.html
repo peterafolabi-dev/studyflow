@@ -79,7 +79,7 @@
       <div>
         <div class="flex items-start justify-between gap-3 mb-2">
           <div>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
               {{ lodge.get_area_display }}
             </span>
             <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white mt-1">
@@ -98,7 +98,7 @@
         {% endif %}
 
         <!-- Metric breakdown bars -->
-        <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-600 dark:text-slate-400 mb-4 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl">
+        <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 mb-4 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl">
           <div>💧 Water: <strong class="text-slate-900 dark:text-white">{{ lodge.water_rating }}/5</strong></div>
           <div>⚡ Power: <strong class="text-slate-900 dark:text-white">{{ lodge.power_rating }}/5</strong></div>
           <div>🛡️ Security: <strong class="text-slate-900 dark:text-white">{{ lodge.security_rating }}/5</strong></div>
@@ -111,7 +111,7 @@
         </p>
       </div>
 
-      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-400">
         <span>Reviewed by <strong>{{ lodge.reviewer.username }}</strong></span>
         <span>{{ lodge.created_at|date:"M Y" }}</span>
       </div>
@@ -315,15 +315,15 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Cleanliness</label>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Cleanliness</label>
           <input type="text" name="cleanliness" value="{{ user_roommate_profile.cleanliness|default:'Very Neat' }}" placeholder="Very Neat" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Sleep Habit</label>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Sleep Habit</label>
           <input type="text" name="sleep_habit" value="{{ user_roommate_profile.sleep_habit|default:'Night Owl' }}" placeholder="Night Owl" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Study Habit</label>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Study Habit</label>
           <input type="text" name="study_habit" value="{{ user_roommate_profile.study_habit|default:'Quiet / Serious' }}" placeholder="Quiet / Serious" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
         </div>
       </div>

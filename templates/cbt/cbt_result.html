@@ -41,14 +41,14 @@
           <span class="block font-black text-3xl sm:text-4xl {% if attempt.passed %}text-emerald-600 dark:text-emerald-400{% else %}text-rose-600 dark:text-rose-400{% endif %}">
             {{ attempt.score }}/{{ attempt.total_questions }}
           </span>
-          <span class="text-[11px] font-bold uppercase text-slate-400">Score ({{ attempt.percentage }}%)</span>
+          <span class="text-xs font-bold uppercase text-slate-400">Score ({{ attempt.percentage }}%)</span>
         </div>
         <div class="w-px h-10 bg-slate-200 dark:bg-slate-700"></div>
         <div>
           <span class="block font-black text-2xl sm:text-3xl text-slate-700 dark:text-slate-200">
             {{ attempt.formatted_time }}
           </span>
-          <span class="text-[11px] font-bold uppercase text-slate-400">Time Taken</span>
+          <span class="text-xs font-bold uppercase text-slate-400">Time Taken</span>
         </div>
       </div>
 
@@ -136,25 +136,25 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4 text-xs">
             <!-- Option A -->
             <div class="p-3 rounded-xl border flex items-start gap-2.5 {% if item.question.correct_option == 'A' %}border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold{% elif item.user_choice == 'A' and not item.is_correct %}border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100{% else %}border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300{% endif %}">
-              <span class="w-5 h-5 rounded-lg flex items-center justify-center font-bold text-[11px] shrink-0 {% if item.question.correct_option == 'A' %}bg-emerald-600 text-white{% elif item.user_choice == 'A' and not item.is_correct %}bg-rose-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">A</span>
+              <span class="w-5 h-5 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 {% if item.question.correct_option == 'A' %}bg-emerald-600 text-white{% elif item.user_choice == 'A' and not item.is_correct %}bg-rose-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">A</span>
               <span class="pt-0.5">{{ item.question.option_a }}</span>
             </div>
 
             <!-- Option B -->
             <div class="p-3 rounded-xl border flex items-start gap-2.5 {% if item.question.correct_option == 'B' %}border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold{% elif item.user_choice == 'B' and not item.is_correct %}border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100{% else %}border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300{% endif %}">
-              <span class="w-5 h-5 rounded-lg flex items-center justify-center font-bold text-[11px] shrink-0 {% if item.question.correct_option == 'B' %}bg-emerald-600 text-white{% elif item.user_choice == 'B' and not item.is_correct %}bg-rose-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">B</span>
+              <span class="w-5 h-5 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 {% if item.question.correct_option == 'B' %}bg-emerald-600 text-white{% elif item.user_choice == 'B' and not item.is_correct %}bg-rose-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">B</span>
               <span class="pt-0.5">{{ item.question.option_b }}</span>
             </div>
 
             <!-- Option C -->
             <div class="p-3 rounded-xl border flex items-start gap-2.5 {% if item.question.correct_option == 'C' %}border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold{% elif item.user_choice == 'C' and not item.is_correct %}border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100{% else %}border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300{% endif %}">
-              <span class="w-5 h-5 rounded-lg flex items-center justify-center font-bold text-[11px] shrink-0 {% if item.question.correct_option == 'C' %}bg-emerald-600 text-white{% elif item.user_choice == 'C' and not item.is_correct %}bg-rose-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">C</span>
+              <span class="w-5 h-5 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 {% if item.question.correct_option == 'C' %}bg-emerald-600 text-white{% elif item.user_choice == 'C' and not item.is_correct %}bg-rose-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">C</span>
               <span class="pt-0.5">{{ item.question.option_c }}</span>
             </div>
 
             <!-- Option D -->
             <div class="p-3 rounded-xl border flex items-start gap-2.5 {% if item.question.correct_option == 'D' %}border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold{% elif item.user_choice == 'D' and not item.is_correct %}border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100{% else %}border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300{% endif %}">
-              <span class="w-5 h-5 rounded-lg flex items-center justify-center font-bold text-[11px] shrink-0 {% if item.question.correct_option == 'D' %}bg-emerald-600 text-white{% elif item.user_choice == 'D' and not item.is_correct %}bg-rose-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">D</span>
+              <span class="w-5 h-5 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 {% if item.question.correct_option == 'D' %}bg-emerald-600 text-white{% elif item.user_choice == 'D' and not item.is_correct %}bg-rose-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">D</span>
               <span class="pt-0.5">{{ item.question.option_d }}</span>
             </div>
           </div>
@@ -185,7 +185,7 @@
               <span class="font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
                 <span>✨</span> AI Study Coach Breakdown:
               </span>
-              <span class="text-[10px] text-purple-500 font-semibold uppercase tracking-wider">Groq Powered</span>
+              <span class="text-xs text-purple-500 font-semibold uppercase tracking-wider">Groq Powered</span>
             </div>
             <div id="ai-exp-content-{{ item.question.id }}" class="leading-relaxed whitespace-pre-line chat-bubble-content"></div>
           </div>

@@ -87,7 +87,7 @@
           <h2 class="font-display font-bold text-lg text-amber-950 dark:text-amber-200">
             {{ due_count }} Card{{ due_count|pluralize }} Due for Spaced Review!
           </h2>
-          <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 rounded-full">
+          <span class="px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider bg-amber-200 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 rounded-full">
             SM-2 Algorithm
           </span>
         </div>
@@ -229,23 +229,23 @@
             <!-- Front -->
             <div class="sf-flashcard-front">
               <div class="w-full flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Question</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Question</span>
                 {% if card.is_due %}
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60">Due today</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60">Due today</span>
                 {% else %}
-                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300">In {{ card.interval_days }}d</span>
+                  <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300">In {{ card.interval_days }}d</span>
                 {% endif %}
               </div>
               <p class="font-medium text-slate-800 dark:text-slate-100 text-sm leading-relaxed">{{ card.front }}</p>
-              <span class="flip-hint text-[11px] text-slate-400 dark:text-slate-500 mt-auto pt-2 flex items-center gap-1">
+              <span class="flip-hint text-xs text-slate-400 dark:text-slate-500 mt-auto pt-2 flex items-center gap-1">
                 <span>🔄</span> Tap to reveal
               </span>
             </div>
             <!-- Back -->
             <div class="sf-flashcard-back">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-brand-200 mb-2">Answer</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-brand-200 mb-2">Answer</span>
               <p class="font-medium text-white text-sm leading-relaxed">{{ card.back }}</p>
-              <span class="flip-hint text-[11px] text-brand-200 mt-auto pt-2">Tap to flip back</span>
+              <span class="flip-hint text-xs text-brand-200 mt-auto pt-2">Tap to flip back</span>
             </div>
           </div>
 
@@ -357,7 +357,7 @@
           <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span>
           <span id="quiz-progress" class="whitespace-nowrap">Card 1 of 1</span>
         </div>
-        <div class="whitespace-nowrap rounded-full border border-white/10 bg-white/10 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-300 sm:px-3 sm:text-xs sm:tracking-widest" id="quiz-interval-tag">
+        <div class="whitespace-nowrap rounded-full border border-white/10 bg-white/10 px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-300 sm:px-3 sm:text-xs sm:tracking-widest" id="quiz-interval-tag">
           Interval: 1d
         </div>
         <button type="button" onclick="closeQuiz()" aria-label="Close flashcard review"
@@ -398,19 +398,19 @@
                     class="group flex flex-col items-center justify-center py-4 px-2 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-bold text-sm transition-all hover:scale-105 shadow-lg shadow-rose-500/10">
               <span class="text-2xl mb-1 group-hover:scale-110 transition-transform">😅</span>
               <span>Hard</span>
-              <span class="text-[10px] opacity-70 font-medium uppercase mt-1">1 day</span>
+              <span class="text-xs opacity-70 font-medium uppercase mt-1">1 day</span>
             </button>
             <button type="button" onclick="rateCard('medium')"
                     class="group flex flex-col items-center justify-center py-4 px-2 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 font-bold text-sm transition-all hover:scale-105 shadow-lg shadow-amber-500/10">
               <span class="text-2xl mb-1 group-hover:scale-110 transition-transform">🤔</span>
               <span>Good</span>
-              <span class="text-[10px] opacity-70 font-medium uppercase mt-1">Progress</span>
+              <span class="text-xs opacity-70 font-medium uppercase mt-1">Progress</span>
             </button>
             <button type="button" onclick="rateCard('easy')"
                     class="group flex flex-col items-center justify-center py-4 px-2 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-bold text-sm transition-all hover:scale-105 shadow-lg shadow-emerald-500/10">
               <span class="text-2xl mb-1 group-hover:scale-110 transition-transform">😎</span>
               <span>Easy</span>
-              <span class="text-[10px] opacity-70 font-medium uppercase mt-1">Mastered</span>
+              <span class="text-xs opacity-70 font-medium uppercase mt-1">Mastered</span>
             </button>
           </div>
         </div>

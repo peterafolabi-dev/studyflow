@@ -67,8 +67,8 @@
     <div class="sm:w-32 shrink-0 flex sm:block items-baseline gap-2 {% if day.items %}mb-3 sm:mb-0{% endif %}">
       <h2 class="font-display font-bold text-slate-900 dark:text-white">{{ day.label }}</h2>
       <p class="text-xs text-slate-500 dark:text-slate-400">{{ day.date|date:'M j' }}</p>
-      {% if day.is_today %}<span class="sm:mt-1 inline-block rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Today</span>
-      {% elif day.is_tomorrow %}<span class="sm:mt-1 inline-block rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Tomorrow</span>{% endif %}
+      {% if day.is_today %}<span class="sm:mt-1 inline-block rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white">Today</span>
+      {% elif day.is_tomorrow %}<span class="sm:mt-1 inline-block rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Tomorrow</span>{% endif %}
     </div>
     {% if day.items %}
     <div class="grid flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">

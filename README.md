@@ -13,7 +13,11 @@ StudyFlow combines planning, AI help, resource sharing and focus tools in one re
 
 **In use:** 400+ registered students. Single developer, end to end: product, Django backend, Tailwind front end, CI and deployment.
 
-<p><img src="screenshots/01-landing-mobile.png" width="260" alt="StudyFlow on a phone"> <img src="screenshots/03-research.png" width="520" alt="StudyFlow research page"></p>
+![The front page: a hostel block at night, one window for each night before the exam](screenshots/front.jpg)
+
+**The look: one window for each night.** The front page asks when you start reading, and a hostel block shows what time your light goes off each night. Inside, your own week is seven windows, lit by the minutes you really studied.
+
+![The dashboard, with a week of study shown as seven windows](screenshots/dashboard.jpg)
 
 ---
 

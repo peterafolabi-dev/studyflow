@@ -35,7 +35,23 @@ def week_summary(user):
         'percent': min(100, int(minutes * 100 / goal_minutes)) if goal_minutes else 0,
         'tasks_done': tasks_done,
         'streak': streak,
+        'windows': week_windows(user),
     }
+
+
+def week_windows(user):
+    """The last 7 nights as hostel windows: minutes studied each day, oldest first."""
+    today = timezone.localdate()
+    start = today - timedelta(days=6)
+    minutes = dict(StudySession.objects.filter(user=user, date__gte=start)
+                   .values('date').annotate(m=Sum('duration_minutes')).values_list('date', 'm'))
+    out = []
+    for i in range(7):
+        day = start + timedelta(days=i)
+        m = minutes.get(day, 0) or 0
+        out.append({'day': day, 'minutes': m, 'is_today': day == today,
+                    'light': '' if not m else 'on dim' if m < 30 else 'on mid' if m < 90 else 'on'})
+    return out
 
 
 def upcoming_exams(user, limit=3, today=None):
