@@ -32,6 +32,7 @@ export function speak(text, female, vol = 1, seed = 0) { if (!A || muted || vol 
   if (vox && vol > .35 && now > busyTill) try { const u = new SpeechSynthesisUtterance(text); u.voice = vox; u.lang = vox.lang; u.volume = Math.min(1, vol); u.pitch = (female ? 1.35 : .8) + (seed * 3 % 10) / 40; u.rate = 1.08; busyTill = now + 700 + text.length * 72; u.onend = u.onerror = () => (busyTill = 0); speechSynthesis.speak(u); return; } catch { vox = null; } murmur(text, pitch, .3 * vol * vol); }
 export const scream = female => tone(female ? 720 : 430, .5, 'sawtooth', .07, 0, female ? 420 : 210), laugh = female => { for (let i = 0; i < 4; i++) tone((female ? 420 : 230) * (1 - i * .05), .08, 'triangle', .07, i * .13, (female ? 330 : 180)); };
 export const hush = () => { busyTill = 0; try { speechSynthesis.cancel(); } catch { /* none */ } };
+export const beep = () => tone(980, .3, 'square', .028);
 export const ignite = () => { for (let i = 0; i < 5; i++) tone(62, .07, 'sawtooth', .2, i * .085, 48); tone(40, .5, 'sawtooth', .22, .45, 74); };
 /* the street around you: birds by day, crickets at night, market talk, far horns and a generator. All made here, no download */
 let am = null, amT = 0; export function street(T, night, crowd, inside) {
