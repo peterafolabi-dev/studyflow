@@ -10,13 +10,13 @@ const loader = new GLTFLoader(), texL = new THREE.TextureLoader();
 let BASE = '', LITE = false;
 const G = {}, T = {}, pend = {};
 export function setup(base, lite) { BASE = base; LITE = lite; }
-const glb = n => pend[n] || (pend[n] = loader.loadAsync(BASE + n + '.glb').then(g => (G[n] = g)));
-const tex = n => pend['t' + n] || (pend['t' + n] = texL.loadAsync(BASE + n + '.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (T[n] = t); }));
+const glb = n => pend[n] || (pend[n] = loader.loadAsync(BASE + n + '.glb?v=4').then(g => (G[n] = g)));
+const tex = n => pend['t' + n] || (pend['t' + n] = texL.loadAsync(BASE + n + '.webp?v=4').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (T[n] = t); }));
 
 /* ---------- moves ---------- */
 let CLIPS = {}; export const SPEED = {};
 async function moves() {
-  const buf = await (await fetch(BASE + 'moves.bin')).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
+  const buf = await (await fetch(BASE + 'moves.bin?v=4')).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
   const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), I = new Int16Array(buf, 4 + n), B = h.bones.map(b => b.replace(/ /g, '_'));
   for (const k in h.clips) {
     const c = h.clips[k], N = c.n, times = Float32Array.from({ length: N }, (_, i) => i * c.dt), tr = [];

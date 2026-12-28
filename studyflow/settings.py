@@ -212,6 +212,16 @@ STORAGES = {
     },
 }
 
+
+
+def _static_headers(headers, path, url):
+    """3D game files are large and asked for with a version number, so phones may keep them for a month."""
+    if '/streets/' in url and url.endswith(('.glb', '.webp', '.bin')):
+        headers['Cache-Control'] = 'public, max-age=2592000'
+
+
+WHITENOISE_ADD_HEADERS_FUNCTION = _static_headers
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
