@@ -151,6 +151,9 @@ class StreetsProfile(models.Model):
     best_run = models.FloatField(default=0, db_index=True)   # seconds survived in Run Am
     papers = models.JSONField(default=list, blank=True)
     cars = models.JSONField(default=list, blank=True)
+    homes = models.JSONField(default=list, blank=True)    # houses bought, like "minna-12"
+    paint = models.JSONField(default=dict, blank=True)    # car: colour
+    cloth = models.CharField(max_length=9, blank=True, default='')
     jobs_done = models.PositiveIntegerField(default=0)
     xp = models.PositiveIntegerField(default=0)
     story = models.PositiveSmallIntegerField(default=0)   # main missions finished

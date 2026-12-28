@@ -22,6 +22,7 @@ from .models import StreetsProfile
 
 HEROES = ('tunde', 'ada', 'femi', 'kabir')
 JOBS = {  # job: (pay, fewest seconds it can honestly take)
+    'taxi': (15000, 30), 'thief': (17000, 4),
     'exam': (9000, 10), 'jollof': (14000, 25), 'danfo': (18000, 30), 'fuel': (16000, 12), 'race': (22000, 35),
 }
 CARS = {'hatch': 90000, 'sedan': 150000, 'suv': 450000, 'dream': 1500000}
@@ -36,7 +37,11 @@ CITIES = ('minna', 'lagos')
 TRAVEL_FARE = 2500
 FOOD = {'water': 200, 'gala': 500, 'jollof': 1500, 'suya': 2500}
 JOB_XP, PAPER_XP, ANSWER_XP, STORY_XP = 120, 60, 40, 150
-STORY_STEPS, STORY_PAY, STORY_GAP = 8, 3000, 5   # main missions, reward each, fewest seconds between two
+SPRAY, TREAT, SHIRT, PAINT = 5000, 1500, 3000, 8000
+COLOURS = ('#c1121f', '#1d4ed8', '#15803d', '#f5b400', '#f4f1e8', '#1b1d22', '#7c3aed', '#ea7317')
+HOME_PRICE = (150000, 400000, 1200000)   # a house's size follows its number: small, medium, big
+MAX_HOME = 400
+STORY_STEPS, STORY_PAY, STORY_GAP = 10, 3000, 5   # main missions, reward each, fewest seconds between two
 
 FALLBACK = [
     ('Which of these stores data when a computer is switched off?', ['RAM', 'Hard disk', 'Cache', 'Register'], 1, 'Computer science'),
@@ -66,7 +71,8 @@ def _level(xp):
 
 def _state(p):
     return {'cash': p.cash, 'best': p.best_run, 'hero': p.hero, 'papers': p.papers, 'cars': p.cars, 'jobs': p.jobs_done,
-            'xp': p.xp, **_level(p.xp), 'story': p.story, 'city': p.city, 'name': _name(p.user)}
+            'xp': p.xp, **_level(p.xp), 'story': p.story, 'city': p.city,
+            'homes': p.homes, 'cloth': p.cloth, 'paint': p.paint, 'name': _name(p.user)}
 
 
 def _fine(p):
@@ -209,17 +215,19 @@ def _buy(p, data, request):
 def _ask(p, data, request):
     text, opts, right, subject = _question(request.user)
     request.session['streets_q'] = right
+    request.session['streets_study'] = data.get('study') is True   # a class question never costs money
     return {'question': text, 'options': opts, 'subject': subject}
 
 
 def _answer(p, data, request):
     right = request.session.pop('streets_q', None)
+    study = request.session.pop('streets_study', False)
     if not right:
         return _no('No question is open.')
     correct = data.get('choice') == right
     if correct:
         p.xp += ANSWER_XP
-    return {'correct': correct, 'answer': right, 'fine': 0 if correct else _fine(p)}
+    return {'correct': correct, 'answer': right, 'fine': 0 if correct or study else _fine(p)}
 
 
 def _clinic(p, data, request):
@@ -234,6 +242,59 @@ def _eat(p, data, request):
         return _no('Your money never reach.')
     p.cash -= FOOD[item]
     return {'item': item}
+
+
+def _pay(p, cost):
+    if p.cash < cost:
+        return False
+    p.cash -= cost
+    return True
+
+
+def _spray(p, data, request):
+    return {} if _pay(p, SPRAY) else _no('Your money never reach.')
+
+
+def _treat(p, data, request):
+    return {} if _pay(p, TREAT) else _no('Your money never reach.')
+
+
+def _shirt(p, data, request):
+    c = data.get('colour')
+    if c == '':
+        p.cloth = ''   # the first shirt is free
+        return {}
+    if c not in COLOURS or c == p.cloth:
+        return _no('We no get that one.')
+    if not _pay(p, SHIRT):
+        return _no('Your money never reach.')
+    p.cloth = c
+    return {}
+
+
+def _paint(p, data, request):
+    car, c = data.get('car'), data.get('colour')
+    if not isinstance(car, str) or car not in p.cars:
+        return _no('Buy the car first.')
+    if c not in COLOURS or p.paint.get(car) == c:
+        return _no('We no get that paint.')
+    if not _pay(p, PAINT):
+        return _no('Your money never reach.')
+    p.paint = {**p.paint, car: c}
+    return {}
+
+
+def _home(p, data, request):
+    city, _, number = str(data.get('id', '')).partition('-')
+    if city != p.city or not number.isascii() or not number.isdigit() or len(number) > 3 or int(number) >= MAX_HOME:
+        return _no('No house there.')
+    key = f'{city}-{int(number)}'
+    if key in p.homes:
+        return _no('You already own it.')
+    if not _pay(p, HOME_PRICE[int(number) % 3]):
+        return _no('Your money never reach.')
+    p.homes = p.homes + [key]
+    return {}
 
 
 def _travel(p, data, request):
@@ -266,4 +327,5 @@ def _board(p, data, request):
 
 ACTIONS = {'hero': _hero, 'job_start': _job_start, 'job_done': _job_done, 'paper': _paper, 'run_start': _run_start,
            'run_end': _run_end, 'buy': _buy, 'question': _ask, 'answer': _answer, 'clinic': _clinic, 'board': _board,
+           'spray': _spray, 'treat': _treat, 'shirt': _shirt, 'paint': _paint, 'home': _home,
            'eat': _eat, 'travel': _travel, 'story': _story}

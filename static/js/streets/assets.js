@@ -11,7 +11,7 @@ let BASE = '', LITE = false;
 const G = {}, T = {}, pend = {};
 export function setup(base, lite) { BASE = base; LITE = lite; }
 const glb = n => pend[n] || (pend[n] = loader.loadAsync(BASE + n + '.glb').then(g => (G[n] = g)));
-const tex = n => pend['t' + n] || (pend['t' + n] = texL.loadAsync(BASE + n + '.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = LITE ? 2 : 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (T[n] = t); }));
+const tex = n => pend['t' + n] || (pend['t' + n] = texL.loadAsync(BASE + n + '.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (T[n] = t); }));
 
 /* ---------- moves ---------- */
 let CLIPS = {}; export const SPEED = {};
@@ -28,7 +28,7 @@ async function moves() {
 /* ---------- people ---------- */
 export const HEROES = [['tunde', 'Tunde', '300 level, Computer Science'], ['ada', 'Ada', '400 level, Law'], ['femi', 'Femi', '200 level, Fine Art'], ['kabir', 'Kabir', '300 level, Geology']];
 const FEMALE = { ada: 1, ngozi: 1, aisha: 1, zee: 1, bisi: 1 };
-export const CROWD = ['ngozi', 'aisha', 'oga']; const MORE = ['zee', 'tobi', 'bisi', 'uche', 'dayo'];
+export const CROWD = ['ngozi', 'aisha', 'oga']; const MORE = ['zee', 'tobi', 'bisi', 'uche', 'dayo', 'emeka', 'sani']; export const ready = n => !!G[n];
 export const moreCrowd = async () => { for (const n of MORE) try { await glb(n); CROWD.push(n, n); } catch { /* carry on with fewer faces */ } };
 export function loadPerson(n) { return glb(n); }
 const TINTS = ['#ffffff', '#ffd9a8', '#b8d8ff', '#ffc2c2', '#c9f2c7', '#e8d0ff', '#fff2a8'];
@@ -37,7 +37,8 @@ export function person(name, tint) {
   m.traverse(o => {
     if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
     const s = o.material, op = s.name === 'opacity', body = s.name === 'body';
-    o.material = new THREE.MeshStandardMaterial({ map: s.map, roughness: .82, metalness: 0, envMapIntensity: .55, alphaTest: op ? .45 : 0, side: op ? THREE.DoubleSide : THREE.FrontSide });
+    o.material = new THREE.MeshStandardMaterial({ map: s.map, roughness: .82, metalness: 0, envMapIntensity: .55, alphaTest: op ? .45 : 0, alphaToCoverage: op, side: op ? THREE.DoubleSide : THREE.FrontSide });
+    if (s.map) s.map.anisotropy = 8; if (body && tint === undefined) shirtShader(o.material);
     if (body && tint) o.material.color.set(tint === true ? pick(TINTS) : tint);
   });
   const mixer = new THREE.AnimationMixer(m), acts = {}, p = { root, model: m, mixer, name, cur: '', female: !!FEMALE[name] };
@@ -51,6 +52,15 @@ export function person(name, tint) {
   p.play('idle', rnd(.85, 1.1), 0); mixer.update(Math.random() * 6);
   return p;
 }
+/* hero shirts: only cloth above the waist changes colour, never skin */
+function shirtShader(m) {
+  const u = { value: new THREE.Color('#fff') }, on = { value: 0 }; m.userData.shirt = c => { on.value = c ? 1 : 0; if (c) u.value.set(c); };
+  m.onBeforeCompile = s => { s.uniforms.uSh = u; s.uniforms.uOn = on; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSh; uniform float uOn; varying vec3 vRest;').replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 k = diffuseColor.rgb; float mx = max(k.r, max(k.g, k.b)), mn = min(k.r, min(k.g, k.b)), skin = smoothstep(.34, .5, (mx - mn) / (mx + .001)) * step(k.b, k.g) * step(k.g, k.r), cloth = smoothstep(.93, .96, vRest.y) * (1. - skin); float l = dot(k, vec3(.3, .59, .11)); diffuseColor.rgb = mix(k, uSh * (.28 + 1.5 * sqrt(l)), uOn * cloth); }`); };
+  m.customProgramCacheKey = () => 'shirt';
+}
+export const shirt = (p, c) => p.model.traverse(o => { if (o.isMesh && o.material.userData.shirt) o.material.userData.shirt(c); });
 export function dropPerson(p) { p.mixer.stopAllAction(); p.mixer.uncacheRoot(p.model); p.root.removeFromParent(); p.model.traverse(o => { if (o.isMesh) { o.material.dispose(); if (o.skeleton) o.skeleton.dispose(); } }); }
 
 /* point a bone (its length runs along local x) towards a world direction, by weight w */

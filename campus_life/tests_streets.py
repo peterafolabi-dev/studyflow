@@ -142,6 +142,50 @@ class StreetsTests(TestCase):
         b = self.call('board')['board']
         self.assertEqual([(x['name'], x['me']) for x in b], [('fast', False), ('driver', True)])
 
+    def test_houses_are_bought_once_at_the_price_for_their_size(self):
+        self.assertFalse(self.call('home', id='minna-3')['ok'])            # 5,000 is not enough
+        StreetsProfile.objects.update(cash=2_000_000)
+        r = self.call('home', id='minna-3')
+        self.assertEqual((r['state']['homes'], r['state']['cash']), (['minna-3'], 1_850_000))
+        self.assertEqual(self.call('home', id='minna-5')['state']['cash'], 650_000)
+        for bad in ('minna-3', 'minna-03', 'lagos-3', 'minna-400', 'minna-x', 'minna-', 'minna-²', '', None, ['minna-6'], {'a': 1}):
+            self.assertFalse(self.call('home', id=bad)['ok'], bad)
+
+    def test_shirts_paint_repairs_and_treatment(self):
+        StreetsProfile.objects.update_or_create(user=self.user, defaults={'cash': 30000})
+        red = streets.COLOURS[0]
+        self.assertEqual(self.call('shirt', colour=red)['state']['cash'], 27000)
+        for bad in (red, '#123456', None, 7, ['#c1121f']):
+            self.assertFalse(self.call('shirt', colour=bad)['ok'], bad)
+        self.assertEqual(self.call('shirt', colour='')['state']['cloth'], '')
+        self.assertFalse(self.call('paint', car='sedan', colour=red)['ok'])   # not owned
+        StreetsProfile.objects.update(cars=['sedan'])
+        r = self.call('paint', car='sedan', colour=red)
+        self.assertEqual((r['state']['paint'], r['state']['cash']), ({'sedan': red}, 19000))
+        self.assertFalse(self.call('paint', car='sedan', colour=red)['ok'])
+        self.assertEqual(self.call('spray')['state']['cash'], 14000)
+        self.assertEqual(self.call('treat')['state']['cash'], 12500)
+        StreetsProfile.objects.update(cash=100)
+        self.assertFalse(self.call('spray')['ok'])
+        self.assertFalse(self.call('treat')['ok'])
+
+    def test_a_class_question_never_costs_money(self):
+        self.call('question', study=True)
+        r = self.call('answer', choice='Z')
+        self.assertEqual((r['correct'], r['fine'], r['state']['cash']), (False, 0, 5000))
+        self.call('question')                                                 # the police question still does
+        self.assertEqual(self.call('answer', choice='Z', study=True)['fine'], 1000)
+
+    def test_shop_prices_match_the_page(self):
+        js = Path(settings.BASE_DIR) / 'static/js/streets'
+        self.assertIn(f"HOME_PRICE = [{', '.join(map(str, streets.HOME_PRICE))}]", (js / 'rooms.js').read_text())
+        self.assertIn('COLOURS = [' + ', '.join(f"'{c}'" for c in streets.COLOURS) + ']', (js / 'game.js').read_text())
+        page = (Path(settings.BASE_DIR) / 'templates/campus_life/streets.html').read_text()
+        self.assertIn(f'₦{streets.SHIRT:,}', page)
+        self.assertIn(f'₦{streets.PAINT:,}', page)
+        self.assertIn(f'₦{streets.SPRAY:,}', (js / 'game.js').read_text())
+        self.assertIn(f'₦{streets.TREAT:,}', (js / 'rooms.js').read_text())
+
     def test_prices_match_the_ones_shown_in_the_game(self):
         js = Path(settings.BASE_DIR) / 'static/js/streets'
         shown = {k: int(v) for k, v in re.findall(r"\['(\w+)', '[^']+', (\d+), \d+, \d+\]", (js / 'game.js').read_text())}

@@ -51,7 +51,7 @@ StudyFlow combines planning, AI help, resource sharing and focus tools in one re
 | 🎓 CGPA Tracker | Saved semester results, running CGPA and degree class, and a "what do I need" calculator for a target CGPA |
 | ✅ Attendance | One-tap marking after each class; warns below the 75% exam rule and says how many classes you can miss or must attend |
 | 🗓️ Timetable | Build and manage your weekly class timetable |
-| 🚕 Naija Life city | A small open world in 3D: walk or drive in Minna and Lagos, do jobs, and outrun the police. If they catch you, one exam question sets you free |
+| 🚕 Naija Life city | A small open world in 3D: walk or drive in Minna and Lagos, enter 130+ houses, shops and classrooms, buy a home, do jobs, and outrun the police. If they catch you, one exam question sets you free |
 | 🎮 Break Room | 2048 mini-game with persistent high score for 5-minute Pomodoro breaks |
 | 🔐 Google OAuth | 1-tap sign in with Google via django-allauth |
 | 🌙 Dark Mode | Instant light/dark theme toggle, persisted in localStorage |

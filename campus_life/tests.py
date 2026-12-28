@@ -21,14 +21,9 @@ class CampusLifeTests(TestCase):
         self.assertEqual(credit_balance(self.user), 2)
         self.assertEqual(CreditEvent.objects.filter(user=self.user).count(), 1)
 
-    def test_campus_life_page_renders(self):
-        response = self.client.get(reverse('campus_life_home'))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'No cash value')
-        self.assertNotContains(response, 'Your campus avatar')
-        self.assertContains(response, 'Play Naija Life')
-        self.assertNotContains(response, '{{')
-        self.assertNotContains(response, '{%')
+    def test_old_hq_address_opens_the_city(self):
+        self.assertRedirects(self.client.get(reverse('campus_life_home')), reverse('campus_life_streets'))
+        self.assertNotContains(self.client.get(reverse('campus_life_arcade')), 'Naija Life HQ')
 
     def test_existing_study_pages_still_render(self):
         self.assertEqual(self.client.get(reverse('study_room')).status_code, 200)
@@ -90,12 +85,6 @@ class CampusOpsTests(TestCase):
         self.assertEqual(ops.season_info(449)['tier'], 2)
         self.assertEqual(ops.season_info(450)['tier'], 3)
 
-    def test_page_shows_hud(self):
-        r = self.client.get(reverse('campus_life_home'))
-        self.assertContains(r, 'Today&rsquo;s contracts')
-        self.assertContains(r, 'Top operators this week')
-        self.assertNotContains(r, '{{')
-
     def test_contract_claim_requires_real_activity_and_is_once(self):
         from planner.models import XPLog
         from campus_life.models import CampusProfile
@@ -154,7 +143,6 @@ class CampusWeeklyShopTests(TestCase):
         self.client.post(self.url, {'action': 'buy_item', 'item': 'title_scholar'})
         self.client.post(self.url, {'action': 'buy_item', 'item': 'title_scholar'})  # no double charge
         self.assertEqual(self.wallet(), 10000)
-        self.assertContains(self.client.get(self.url), 'The Scholar')
         self.client.post(self.url, {'action': 'equip_item', 'item': 'title_ghost'})  # not owned
         self.assertEqual(CampusProfile.objects.get(user=self.user).equipped_title, 'The Scholar')
 
@@ -169,8 +157,6 @@ class CampusMedalTests(TestCase):
             XPLog.objects.create(user=user, reason='task_done', points=15)
         closer = next(m for m in ops.medals(user)['cards'] if m['name'] == 'Closer')
         self.assertEqual((closer['tier'], closer['next']), ('Silver', 100))
-        self.client.login(username='medal', password='pw12345!x')
-        self.assertContains(self.client.get(reverse('campus_life_home')), 'Calling cards')
 
 
 class StreakShieldTests(TestCase):
@@ -215,8 +201,7 @@ class NaijaLifeTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user('naijan', password='pw12345!')
         self.client.force_login(self.user)
-        self.client.get(reverse('campus_life_home'))
-        self.profile = CampusProfile.objects.get(user=self.user)
+        self.profile, _ = CampusProfile.objects.get_or_create(user=self.user)
 
     def _post(self, **data):
         return self.client.post(reverse('campus_life_home'), {'action': 'play_game', **data}, follow=True)
@@ -233,14 +218,6 @@ class NaijaLifeTests(TestCase):
         for code, _ in Profile.UNIVERSITY_CHOICES:
             home = naija.home_info(code)
             self.assertIn(home['zone'], naija.ZONE_BY_KEY)
-
-    def test_hq_page_is_clean(self):
-        r = self.client.get(reverse('campus_life_home'))
-        self.assertContains(r, 'Naija Life')
-        self.assertContains(r, 'Play Naija Life')
-        self.assertContains(r, 'Naija passport')
-        for gone in ('Dorm room', 'FUT Minna landmarks', 'Study savings goal', 'Your campus avatar'):
-            self.assertNotContains(r, gone)
 
     def test_event_is_deterministic(self):
         from datetime import date
@@ -310,8 +287,7 @@ class EkoBusinessTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user('biz', password='pw12345!')
         self.client.force_login(self.user)
-        self.client.get(reverse('campus_life_home'))
-        self.profile = CampusProfile.objects.get(user=self.user)
+        self.profile, _ = CampusProfile.objects.get_or_create(user=self.user)
 
     def post(self, **d):
         return self.client.post(reverse('campus_life_home'), d, follow=True)
@@ -735,8 +711,9 @@ class HQChatCornerTests(TestCase):
     def test_hq_reply_matches_the_game_rules_and_log(self):
         user = get_user_model().objects.create_user('hqgist', password='pw12345!x')
         self.client.force_login(user)
-        page = self.client.get(reverse('campus_life_home'))
-        warm = max(page.context['gist_event']['choices'], key=lambda c: c['community'])
+        from .views import gist_for
+        profile, _ = CampusProfile.objects.get_or_create(user=user)
+        warm = max(gist_for(profile)['choices'], key=lambda c: c['community'])
         self.client.post(reverse('campus_life_home'), {'action': 'play_game', 'game_action': 'gist', 'gist_choice': warm['key']})
         p = CampusProfile.objects.get(user=user)
         self.assertEqual((p.game_wallet, p.actions_today), (25000 - 500, 1))

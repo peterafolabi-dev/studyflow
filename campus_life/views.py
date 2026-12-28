@@ -141,12 +141,13 @@ def apply_gist(profile, choice_key):
 
 @login_required
 def home(request):
-    """HQ page. Every POST runs in one transaction that holds the player's row lock, so wallet changes,
+    """The old HQ page is retired: opening it now goes to the open city. Its actions still work, so nothing a
+    student earned is lost. Every POST runs in one transaction that holds the player's row lock, so wallet changes,
     purchases and the daily move limit cannot race each other or the game API."""
     if request.method == 'POST':
         with transaction.atomic():
             return _home(request)
-    return _home(request)
+    return redirect('campus_life_streets')
 
 
 def _home(request):
@@ -261,52 +262,4 @@ def _home(request):
         messages.success(request, story)
         return redirect('campus_life_home')
 
-    credits = credit_balance(request.user)
-    hours = StudySession.objects.filter(user=request.user).aggregate(
-        total=Sum('duration_minutes')
-    )['total'] or 0
-    hours = hours / 60
-    title = 'Fresher'
-    if hours >= 100:
-        title = 'Final Year Finisher'
-    elif hours >= 50:
-        title = "Dean's List Contender"
-    elif hours >= 10:
-        title = 'Sophomore Hustler'
-    career_levels = ['Fresher', 'Sophomore Hustler', "Dean's List Contender", 'Final Year Finisher']
-    if career_levels.index(title) > career_levels.index(profile.career_title):
-        profile.career_title = title
-        profile.career_celebration_pending = True
-        profile.save(update_fields=['career_title', 'career_celebration_pending'])
-    title = profile.career_title
-    show_career_celebration = profile.career_celebration_pending
-    if show_career_celebration:
-        profile.career_celebration_pending = False
-        profile.save(update_fields=['career_celebration_pending'])
-
-    return render(request, 'campus_life/home.html', {
-        'rank': rank,
-        'event': event,
-        'biz': business.view(request.user, profile, rank['index'], today),
-        'city': naija.city_view(request.user, profile, rank['index'], event, request.GET.get('d'), request.GET.get('z'), home),
-        'passport_titles': naija.passport_titles(request.user),
-        'season': ops.season_info(xp_total, ops.claimed_tiers(request.user)),
-        'contracts': ops.todays_contracts(request.user),
-        'weekly_ops': ops.weekly_operations(request.user),
-        'medals': ops.medals(request.user),
-        'shop': ops.shop_view(profile),
-        'shield': ops.shield_state(request.user),
-        'squad': ops.squad_board(request.user),
-        'profile': profile,
-        'credits': credits,
-        'career_title': title,
-        'show_career_celebration': show_career_celebration,
-        'study_hours': round(hours, 1),
-        'game_profile': profile,
-        'game_log': game_log,
-        'mission': mission,
-        'gist_event': gist_event,
-        'mission_complete': profile.mission_claim_day == profile.game_day,
-        'moves_left': max(0, MOVES_PER_DAY - profile.actions_today),
-        'moves_total': MOVES_PER_DAY,
-    })
+    return redirect('campus_life_home')
