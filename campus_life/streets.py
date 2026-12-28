@@ -37,6 +37,7 @@ CITIES = ('minna', 'lagos')
 TRAVEL_FARE = 2500
 FOOD = {'water': 200, 'gala': 500, 'jollof': 1500, 'suya': 2500}
 JOB_XP, PAPER_XP, ANSWER_XP, STORY_XP = 120, 60, 40, 150
+MAX_QTY, MAX_OFF = 5, 20   # most plates at once, best discount a seller can give
 SPRAY, TREAT, SHIRT, PAINT = 5000, 1500, 3000, 8000
 COLOURS = ('#c1121f', '#1d4ed8', '#15803d', '#f5b400', '#f4f1e8', '#1b1d22', '#7c3aed', '#ea7317')
 HOME_PRICE = (150000, 400000, 1200000)   # a house's size follows its number: small, medium, big
@@ -238,10 +239,12 @@ def _eat(p, data, request):
     item = data.get('item')
     if not isinstance(item, str) or item not in FOOD:
         return _no('They do not sell that here.')
-    if p.cash < FOOD[item]:
+    qty, off = data.get('qty', 1), data.get('off', 0)   # off: percent agreed after pricing with the seller
+    if type(qty) is not int or type(off) is not int or not 1 <= qty <= MAX_QTY or not 0 <= off <= MAX_OFF:
+        return _no('The seller no agree.')
+    if not _pay(p, FOOD[item] * qty * (100 - off) // 100):
         return _no('Your money never reach.')
-    p.cash -= FOOD[item]
-    return {'item': item}
+    return {'item': item, 'qty': qty}
 
 
 def _pay(p, cost):

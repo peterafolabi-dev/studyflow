@@ -151,6 +151,13 @@ class StreetsTests(TestCase):
         for bad in ('minna-3', 'minna-03', 'lagos-3', 'minna-400', 'minna-x', 'minna-', 'minna-²', '', None, ['minna-6'], {'a': 1}):
             self.assertFalse(self.call('home', id=bad)['ok'], bad)
 
+    def test_pricing_with_a_seller_stays_inside_the_limits(self):
+        StreetsProfile.objects.update_or_create(user=self.user, defaults={'cash': 10000})
+        self.assertEqual(self.call('eat', item='jollof', qty=2, off=20)['state']['cash'], 7600)
+        for bad in ({'off': 21}, {'off': -1}, {'off': 1.5}, {'off': True}, {'qty': 0}, {'qty': 6}, {'qty': '2'}, {'qty': None}):
+            self.assertFalse(self.call('eat', item='water', **bad)['ok'], bad)
+        self.assertEqual(self.profile().cash, 7600)
+
     def test_shirts_paint_repairs_and_treatment(self):
         StreetsProfile.objects.update_or_create(user=self.user, defaults={'cash': 30000})
         red = streets.COLOURS[0]
