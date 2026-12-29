@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 
 from studyflow.http import redirect_next
 
+from .dates import LATEST_YEAR, year_ok
 from .models import AttendanceRecord, Course, Flashcard, StudySession, Task, TimetableEntry
 
 
@@ -113,6 +114,8 @@ def quick_task(request):
         due = timezone.localdate()
     if not title or course is None:
         messages.error(request, 'Pick a course and give the task a name.')
+    elif not year_ok(due):
+        messages.error(request, 'Check the year of the due date.')
     else:
         Task.objects.create(course=course, title=title, due_date=due)
         messages.success(request, f'Added "{title}" to {course.code or course.name}.')
@@ -125,7 +128,7 @@ def task_snooze(request, pk):
     """Push a deadline back by 1 day or 1 week. Overdue tasks count from today."""
     task = get_object_or_404(Task, pk=pk, course__user=request.user, is_done=False)
     days = 7 if request.POST.get('days') == '7' else 1
-    task.due_date = max(task.due_date, timezone.localdate()) + timedelta(days=days)
+    task.due_date = max(min(task.due_date, date(LATEST_YEAR, 1, 1)), timezone.localdate()) + timedelta(days=days)
     task.save(update_fields=['due_date'])
     messages.success(request, f'"{task.title}" moved to {task.due_date:%a %d %b}.')
     return redirect_next(request, reverse('task_list'))

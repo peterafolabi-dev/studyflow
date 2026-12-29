@@ -146,9 +146,22 @@ class BrowserTests(StaticLiveServerTestCase):
         page = self.open_page(PHONE)
         self.log_in(page)
         expect(page).to_have_url(f'{self.live_server_url}/')
-        for path in ('/', '/today/', '/tasks/', '/courses/'):
+        for path in ('/', '/today/', '/tasks/', '/courses/', '/search/', '/messages/', '/resources/notes/'):
             with self.subTest(path=path):
                 self.assertEqual(page.goto(self.live_server_url + path).status, 200)
                 extra = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
                 self.assertLessEqual(extra, 1, f'{path} is {extra}px wider than the phone screen')
         self.assertEqual(self.page_errors, [])
+
+    def test_a_long_pasted_link_does_not_stretch_the_page(self):
+        link = 'https://example.com/' + 'week-four-notes-' * 10
+        Course.objects.filter(pk=self.course.pk).update(name=link[:100])
+        self.add_task(link)
+        page = self.open_page(PHONE)
+        self.log_in(page)
+        expect(page).to_have_url(f'{self.live_server_url}/')
+        for path in ('/', '/tasks/', f'/courses/{self.course.pk}/', '/weekly-plan/'):
+            with self.subTest(path=path):
+                page.goto(self.live_server_url + path)
+                extra = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+                self.assertLessEqual(extra, 1, f'{path} is {extra}px wider than the phone screen')

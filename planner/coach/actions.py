@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 from django.utils import timezone
 
+from planner.dates import year_ok
 from planner.models import CoachMemory, Course, Flashcard, FlashcardDeck, Task
 
 ACTION_LINE = re.compile(r'^\s*\[\[\s*(task|remember)\s*:\s*(.+?)\s*\]\]\s*$', re.IGNORECASE | re.MULTILINE)
@@ -104,6 +105,8 @@ def create_task(user, course_label, title, due_iso):
     due = date.fromisoformat(due_iso)
     if due < timezone.localdate():
         raise ValueError('That date has passed.')
+    if not year_ok(due):
+        raise ValueError('Check the year of that date.')
     course = match_course(user, course_label)
     task, created = Task.objects.get_or_create(course=course, title=title.strip()[:200], due_date=due)
     return task, created

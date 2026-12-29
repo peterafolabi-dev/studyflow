@@ -560,3 +560,11 @@ html:not(.dark) body { background-color: #f1eef6; color: #1f1735; }
 html:not(.dark) body > header, html:not(.dark) body > footer { color: #f1eef6; }
 body > header, body > footer { --primary: #b39cff; --primary-dark: #c9b8ff; }
 body > header.sticky { background-color: #1f1735; }
+
+/* ---------- Long text must never push a page wider than the phone ----------
+   Flex and grid children refuse to shrink below their content unless told to, so one pasted link in a title,
+   or a search box beside a button, made whole pages scroll sideways. */
+main :not(.flex-wrap) > .flex-1, main .grid > *, main .tasks > *, main form:not(.flex-wrap) > input { min-width: 0; }
+main select { max-width: 100%; }
+main h1, main h2, main h3, main p, main .font-medium, main .font-semibold { overflow-wrap: break-word; }
+main .grid > a > p { overflow-wrap: anywhere; }

@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from .dates import next_day
 from .models import Course, Task, TimetableEntry
 
 TZ = 'Africa/Lagos'
@@ -23,7 +24,7 @@ def build_calendar(user, include_timetable=False, name='StudyFlow'):
     tasks = Task.objects.filter(course__user=user, is_done=False).select_related('course')
     for task in tasks:
         start = task.due_date.strftime('%Y%m%d')
-        end = (task.due_date + timedelta(days=1)).strftime('%Y%m%d')
+        end = next_day(task.due_date).strftime('%Y%m%d')
         lines += [
             'BEGIN:VEVENT', f'UID:studyflow-task-{task.pk}@studyflow.local', f'DTSTAMP:{stamp}',
             f'DTSTART;VALUE=DATE:{start}', f'DTEND;VALUE=DATE:{end}',
@@ -33,7 +34,7 @@ def build_calendar(user, include_timetable=False, name='StudyFlow'):
         ]
     for c in Course.objects.filter(user=user, exam_date__gte=timezone.localdate()):
         start = c.exam_date.strftime('%Y%m%d')
-        end = (c.exam_date + timedelta(days=1)).strftime('%Y%m%d')
+        end = next_day(c.exam_date).strftime('%Y%m%d')
         lines += [
             'BEGIN:VEVENT', f'UID:studyflow-exam-{c.pk}@studyflow.local', f'DTSTAMP:{stamp}',
             f'DTSTART;VALUE=DATE:{start}', f'DTEND;VALUE=DATE:{end}',

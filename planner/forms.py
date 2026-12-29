@@ -1,5 +1,6 @@
 from django import forms
 
+from .dates import check_year
 from .models import Course, Task, TimetableEntry
 
 
@@ -14,6 +15,9 @@ class CourseForm(forms.ModelForm):
             'code': forms.TextInput(attrs={'placeholder': 'e.g. EEE 301'}),
         }
 
+    def clean_exam_date(self):
+        return check_year(self.cleaned_data['exam_date'])
+
 
 class TaskForm(forms.ModelForm):
     class Meta:
@@ -24,6 +28,9 @@ class TaskForm(forms.ModelForm):
             'title': forms.TextInput(attrs={'placeholder': 'e.g. Assignment 2'}),
             'due_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
+
+    def clean_due_date(self):
+        return check_year(self.cleaned_data['due_date'])
 
 
 class TimetableEntryForm(forms.ModelForm):
