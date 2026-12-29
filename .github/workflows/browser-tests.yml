@@ -1,0 +1,31 @@
+# Clicks through StudyFlow in a real browser (Playwright + Chromium) on a throwaway database.
+name: Browser tests
+
+on:
+  push:
+    branches: [main, qa-browser-tests]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SECRET_KEY: ci-only-not-a-real-secret
+      DEBUG: 'True'
+      GROQ_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt playwright==1.63.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Run browser tests
+        run: python manage.py test e2e --pattern "browser_*.py" --noinput -v 2
