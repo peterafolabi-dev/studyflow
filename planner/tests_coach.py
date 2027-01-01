@@ -188,8 +188,8 @@ class PromptAndEngineTests(CoachBase):
             fake = FakeGroq(['Hello'], fail_models={'gone-model'})
             text, model = complete(fake, [{'role': 'user', 'content': 'hi'}])
         self.assertEqual(text, 'Hello')
-        self.assertEqual(model, 'openai/gpt-oss-120b')
-        self.assertEqual([c['model'] for c in fake.calls], ['gone-model', 'openai/gpt-oss-120b'])
+        self.assertEqual(model, 'openai/gpt-oss-20b')
+        self.assertEqual([c['model'] for c in fake.calls], ['gone-model', 'openai/gpt-oss-20b'])
 
     def test_long_file_is_cut_to_fit_the_token_limit(self):
         from .coach.engine import INPUT_CHAR_BUDGET, TRUNCATION_NOTE
@@ -443,3 +443,40 @@ class CampusKnowledgeAndSafetyTests(TestCase):
         from planner.coach import engine
         with mock.patch.object(engine, 'campus_news', side_effect=RuntimeError('db down')):
             self.assertEqual(engine._safe_campus_news(), '')
+
+
+class CoachModelChoiceTests(TestCase):
+    """The big model has few free questions a day, so it is kept for the ones that need it."""
+
+    def setUp(self):
+        from planner.coach import engine
+        self.engine = engine
+        engine._resting.clear()
+        self.addCleanup(engine._resting.clear)
+
+    def ask(self, text, answers):
+        from types import SimpleNamespace as N
+        used = []
+
+        def create(model, **kw):
+            used.append(model)
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return N(choices=[N(message=N(content=a), finish_reason='stop')])
+        client = N(chat=N(completions=N(create=create)))
+        return self.engine.complete(client, [{'role': 'user', 'content': text}])[0], used
+
+    def test_hard_questions_get_the_big_model(self):
+        self.assertEqual(self.ask('solve 2x + 3 = 9', ['x = 3'])[1], [self.engine.BIG])
+        self.assertEqual(self.ask('give me study tips', ['Start small.'])[1], [self.engine.QUICK])
+
+    def test_a_full_model_is_left_alone_until_it_is_free(self):
+        full = Exception("Error code: 429 - rate_limit_exceeded: Rate limit reached on requests per day (RPD): Limit 100, Used 100. Please try again in 14m24s.")
+        self.assertEqual(self.ask('solve 2x = 4', [full, 'x = 2'])[1], [self.engine.BIG, self.engine.QUICK])
+        self.assertEqual(self.ask('solve 2x = 6', ['x = 3'])[1], [self.engine.QUICK])
+
+    def test_a_cold_refusal_is_never_shown(self):
+        no = "I\u2019m sorry, but I can\u2019t help with that."
+        self.assertEqual(self.ask('which tribe is best', [no, 'Every tribe has good people.'])[0], 'Every tribe has good people.')
+        self.assertEqual(self.ask('something bad', [no] * 4)[0], self.engine.KIND_NO)

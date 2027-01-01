@@ -2,6 +2,7 @@
 import logging
 import os
 import re
+import time
 from datetime import timedelta
 
 from .actions import extract_cards, save_memory, split_reply
@@ -132,24 +133,56 @@ def thinking(model, messages):
     return {}
 
 
+BIG, QUICK = 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'
+TRY_AGAIN = re.compile(r'try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?', re.I)
+REFUSED = re.compile(r"^\W*(i[’']?m\s+)?(very\s+)?sorry,?\s+(but\s+)?i\s+can(no|[’'])t\s+(help|assist|comply)[^.\n]{0,40}\.?\s*$", re.I)
+KIND_NO = ("I can't help with that one, but I'm glad to talk through anything else. "
+           "If something is bothering you, tell me what happened. Or we can get back to studying: which course is next?")
+_resting = {}  # model -> time it is free again
+
+
+def pick_models(messages):
+    """The free plan gives the big model only about 100 questions a day, shared with other apps on the same key.
+    Working-out questions get it first; the rest start with the quick model. Models that said they are full are skipped."""
+    models = model_candidates()
+    if BIG in models and QUICK in models and not HARD.search(messages[-1]['content'][:3000]):
+        models.remove(BIG)
+        models.insert(models.index(QUICK) + 1, BIG)
+    now = time.monotonic()
+    return [m for m in models if _resting.get(m, 0) <= now] or models
+
+
+def rest(model, exc):
+    """Remember for how long a full model asked us to wait."""
+    m = TRY_AGAIN.search(str(exc))
+    if m and any(m.groups()):
+        _resting[model] = time.monotonic() + int(m[1] or 0) * 3600 + int(m[2] or 0) * 60 + float(m[3] or 0)
+
+
 def complete(client, messages):
     """Call the first model that works. Returns (text, model_name)."""
-    last = None
-    for model in model_candidates():
+    last, refused, models = None, None, pick_models(messages)
+    for model in models:
         try:
             resp = client.chat.completions.create(
                 model=model, messages=messages, temperature=0.4, max_tokens=reply_token_cap(messages), **thinking(model, messages))
             text = (resp.choices[0].message.content or '').strip()
             if text and getattr(resp.choices[0], 'finish_reason', '') == 'length':
                 text += CUT_NOTE
-            if text or model == model_candidates()[-1]:
+            if REFUSED.match(text):  # a cold one-line refusal: another model may see that the question is fine
+                refused = model
+                continue
+            if text or (model == models[-1] and not refused):
                 return text, model
             logger.warning('Coach model %s sent an empty answer; trying next', model)
         except Exception as exc:  # noqa: BLE001 - we decide below whether to try the next model
             last = exc
             if not _is_model_problem(exc):
                 raise
+            rest(model, exc)
             logger.warning('Coach model %s unavailable (%s); trying next', model, exc)
+    if refused:
+        return KIND_NO, refused
     if last is None:
         return '', model
     raise last
