@@ -28,7 +28,8 @@ TRUNCATION_MARK = "\n\n[... the rest of this text was cut to fit the AI's size l
 TRUNCATION_NOTE = "\n\n_Note: your text was long, so I only read the first part of it. Send the next section to continue._"
 # Tried in order if the configured model is missing or overloaded.
 DEFAULT_MODEL = 'openai/gpt-oss-120b'
-FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b']
+# Each model has its own free limit, so the next one helps when the first is full.
+FALLBACK_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile']
 
 
 def model_candidates():
@@ -117,18 +118,40 @@ def reply_token_cap(messages):
     return max(MIN_OUTPUT_TOKENS, min(MAX_OUTPUT_TOKENS_CEILING, TPM_LIMIT - 400 - est_input))
 
 
+CUT_NOTE = "\n\n_That is as much as fits in one answer. Say \"continue\" for the rest._"
+HARD = re.compile(r'[=^∫√]|\d\s*[-+*/×÷]\s*\d|\b(solve|prove|derive|calculate|integrat\w*|differentiat\w*|code|debug|function|equation|working)\b', re.I)
+
+
+def thinking(model, messages):
+    """How hard the model thinks before it writes. Its thinking uses the same token room as the answer,
+    so it thinks longer only for working-out questions."""
+    if 'gpt-oss' in model:
+        return {'reasoning_effort': 'medium' if HARD.search(messages[-1]['content'][:3000]) else 'low'}
+    if model.startswith('qwen/'):
+        return {'reasoning_effort': 'none'}
+    return {}
+
+
 def complete(client, messages):
     """Call the first model that works. Returns (text, model_name)."""
     last = None
     for model in model_candidates():
         try:
-            resp = client.chat.completions.create(model=model, messages=messages, temperature=0.5, max_tokens=reply_token_cap(messages))
-            return (resp.choices[0].message.content or '').strip(), model
+            resp = client.chat.completions.create(
+                model=model, messages=messages, temperature=0.4, max_tokens=reply_token_cap(messages), **thinking(model, messages))
+            text = (resp.choices[0].message.content or '').strip()
+            if text and getattr(resp.choices[0], 'finish_reason', '') == 'length':
+                text += CUT_NOTE
+            if text or model == model_candidates()[-1]:
+                return text, model
+            logger.warning('Coach model %s sent an empty answer; trying next', model)
         except Exception as exc:  # noqa: BLE001 - we decide below whether to try the next model
             last = exc
             if not _is_model_problem(exc):
                 raise
             logger.warning('Coach model %s unavailable (%s); trying next', model, exc)
+    if last is None:
+        return '', model
     raise last
 
 

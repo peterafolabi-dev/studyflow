@@ -224,7 +224,27 @@ class PromptAndEngineTests(CoachBase):
         big.chat = SimpleNamespace(completions=SimpleNamespace(create=big._create))
         text, model = complete(big, [{'role': 'user', 'content': 'hi'}])
         self.assertEqual(text, 'ok')
-        self.assertEqual(model, 'llama-3.3-70b-versatile')
+        self.assertEqual(model, 'openai/gpt-oss-20b')
+
+    def test_empty_answer_goes_to_the_next_model(self):
+        fake = FakeGroq(['', 'Here it is.'])
+        self.assertEqual(complete(fake, [{'role': 'user', 'content': 'hi'}])[0], 'Here it is.')
+        self.assertNotEqual(fake.calls[0]['model'], fake.calls[1]['model'])
+
+    def test_thinks_longer_only_for_working_out(self):
+        from planner.coach.engine import thinking
+
+        def effort(text):
+            return thinking('openai/gpt-oss-120b', [{'role': 'user', 'content': text}])['reasoning_effort']
+        self.assertEqual(effort('solve 2x + 3 = 11'), 'medium')
+        self.assertEqual(effort('differentiate sin x'), 'medium')
+        self.assertEqual(effort('where can I buy lunch'), 'low')
+        self.assertEqual(thinking('some/other-model', [{'role': 'user', 'content': 'hi'}]), {})
+
+    def test_summaries_and_cards_have_no_markdown_marks(self):
+        from resources.ai_service import plain
+        self.assertEqual(plain({'summary': '**Cells** are *small*', 'key_points': ['* One', '- Two', 'x ** 2 and l*w']}),
+                         {'summary': 'Cells are small', 'key_points': ['One', 'Two', 'x ** 2 and l*w']})
 
     def test_other_errors_are_not_swallowed(self):
         class Boom(FakeGroq):

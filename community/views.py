@@ -61,7 +61,7 @@ def generate_ai_answer_for_thread(thread, question_context=''):
             f"follow the question, not the code. If the topic is a whole course (for example 'Math 101'), give a short map of "
             f"the main topics in the order they are usually taught, then teach the first topic from the basics with one worked example "
             f"and finish by asking which part they want next. Do not add a generic list of study tips unless they asked for tips. "
-            f"Keep it under 350 words. Use clean markdown with short headings and bullets. "
+            f"Keep it under 350 words. Follow your writing rules. "
             f"Write math in LaTeX using $...$ for inline and $$...$$ for display formulas, each formula on a single line."
         )
 

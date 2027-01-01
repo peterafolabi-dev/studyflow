@@ -267,7 +267,9 @@
     .then(res => res.json())
     .then(data => {
       if (data.success && data.ai_explanation) {
-        content.textContent = data.ai_explanation;
+        const html = window.studyflowRenderMarkdown && window.studyflowRenderMarkdown(data.ai_explanation);
+        if (html) { content.innerHTML = html; content.classList.add('ai-md'); content.classList.remove('whitespace-pre-wrap', 'whitespace-pre-line'); }
+        else content.textContent = data.ai_explanation;
       } else {
         content.textContent = data.error || 'Could not fetch explanation.';
       }

@@ -84,7 +84,7 @@ def parse_strict_json(raw_text):
 # Groq's free tier allows ~8000 tokens/minute per model and counts (input + max_tokens), so size both.
 AI_MAX_OUTPUT_TOKENS = 2500
 AI_MAX_INPUT_CHARS = 9000
-AI_FALLBACK_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile']
+AI_FALLBACK_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile']
 FRIENDLY_BUSY = "The AI is busy right now (free-tier limit). Please wait a minute and try again."
 
 
@@ -111,6 +111,8 @@ def _chat(client, messages, temperature, max_tokens=None):
         kwargs = dict(model=model, messages=messages, temperature=temperature, max_tokens=max_tokens or AI_MAX_OUTPUT_TOKENS)
         if 'gpt-oss' in model:
             kwargs['reasoning_effort'] = 'low'  # keep thinking short so the JSON isn't cut off
+        elif model.startswith('qwen/'):
+            kwargs['reasoning_effort'] = 'none'
         try:
             return client.chat.completions.create(**kwargs).choices[0].message.content
         except Exception as exc:  # noqa: BLE001 - decide below whether to try the next model
@@ -119,6 +121,19 @@ def _chat(client, messages, temperature, max_tokens=None):
                 raise
             logger.warning('AI model %s unavailable (%s); trying next', model, exc)
     raise last
+
+
+def plain(value):
+    """Summaries, cards and quizzes are shown as plain text, so markdown marks are removed from every part of them."""
+    if isinstance(value, dict):
+        return {k: plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [plain(v) for v in value]
+    if not isinstance(value, str):
+        return value
+    value = re.sub(r'(?m)^\s*(#{1,6}|[*•●▪-])\s+', '', value)
+    value = re.sub(r'\*\*(\S(?:[^*\n]*\S)?)\*\*', r'\1', value)
+    return re.sub(r'(?<![\w*])\*([^*\n]+?)\*(?![\w*])', r'\1', value)
 
 
 def _clip(text):
@@ -137,7 +152,7 @@ def _call_groq_with_retry(messages, expected_schema_description, temperature=0.3
     content = ''
     try:
         content = _chat(client, messages, temperature)
-        return parse_strict_json(content)
+        return plain(parse_strict_json(content))
     except (json.JSONDecodeError, ValueError) as err:
         logger.warning(f"Initial JSON parse failed: {err}. Retrying with repair prompt...")
         repair_messages = list(messages) + [
@@ -152,7 +167,7 @@ def _call_groq_with_retry(messages, expected_schema_description, temperature=0.3
             }
         ]
         try:
-            return parse_strict_json(_chat(client, repair_messages, 0.1))
+            return plain(parse_strict_json(_chat(client, repair_messages, 0.1)))
         except Exception as retry_err:  # noqa: BLE001
             logger.error(f"Retry failed: {retry_err}")
             if _is_model_problem(retry_err):
@@ -391,19 +406,18 @@ def explain_cbt_answer_with_ai(question_text, option_a, option_b, option_c, opti
     if base_explanation:
         prompt += f"Preliminary note: {base_explanation}\n"
 
+    from planner.coach.prompt import FORMAT_RULES, IDENTITY
     system_prompt = (
-        "You are StudyFlow's encouraging, expert university AI Study Coach. "
-        "Explain step-by-step why the correct option is indeed correct, and briefly explain "
-        "where the misconception lies if the student chose the wrong option. "
-        "Write in a warm, motivating tone. Use LaTeX ($...$) for mathematical formulas. "
-        "Keep your entire answer concise, formatted with clear bullets or short paragraphs (under 160 words)."
+        IDENTITY + "\n\n" + FORMAT_RULES + "\n\nTHIS TASK: explain one test question after the test. First say why the correct option is right, "
+        "with the key step or fact. Then, if they chose another option, say in one or two sentences what mistake usually leads to it. "
+        "Work the question out yourself first. If the marked answer looks wrong, say so politely and show why. Under 150 words, no headings."
     )
 
     try:
         reply = _chat(client, [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt}
-        ], 0.4, max_tokens=600)
+        ], 0.3, max_tokens=1100)
         return (reply or '').strip() or base_explanation
     except Exception as e:
         logger.error(f"Error fetching AI explanation: {e}")
@@ -481,7 +495,7 @@ def generate_study_asset(kind, text, title="Study Material"):
 
 
 def _s(value, limit=400):
-    return str(value or '').strip()[:limit]
+    return plain(str(value or '')).strip()[:limit]
 
 
 def _validate_studio(kind, data):
